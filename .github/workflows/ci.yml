@@ -38,9 +38,17 @@ jobs:
   host-tools:
     name: host-tools (Linux)
     runs-on: ubuntu-24.04
+    env:
+      # While the SDK repo is private, CI reads it with a read-only deploy key stored in this
+      # secret. Without the secret the build steps are skipped (not failed).
+      HAS_SDK_KEY: ${{ secrets.SDK_DEPLOY_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
+      - name: SDK access not configured
+        if: env.HAS_SDK_KEY != 'true'
+        run: echo "::notice::SDK_DEPLOY_KEY secret not set; skipping the host-tools build."
       - name: Check out the private SDK submodule with its deploy key
+        if: env.HAS_SDK_KEY == 'true'
         env:
           SDK_DEPLOY_KEY: ${{ secrets.SDK_DEPLOY_KEY }}
         run: |
@@ -54,12 +62,15 @@ jobs:
           GIT_SSH_COMMAND='ssh -i ~/.ssh/sdk_key -o IdentitiesOnly=yes' git submodule update --depth 1
           rm -f ~/.ssh/sdk_key
       - name: Install build tools
+        if: env.HAS_SDK_KEY == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build python3
       - name: Configure host tools
+        if: env.HAS_SDK_KEY == 'true'
         run: cmake --preset host-tools
       - name: Build host tools
+        if: env.HAS_SDK_KEY == 'true'
         run: cmake --build --preset host-tools
       - name: Python tools parse
         run: python3 -m py_compile tools/*.py
