@@ -1,0 +1,53 @@
+# ---------------------------------------------------------------------------
+# NEVER COMMIT GAME DATA. This project ships no game code or assets.
+# The CI "hygiene" job fails if any of these are tracked.
+# ---------------------------------------------------------------------------
+/assets/
+*.iso
+*.ISO
+*.xbe
+*.XBE
+*.xiso
+*.hxs
+*.xmv
+*.xpr
+*.bik
+
+# Console firmware / keys / HDD images
+*.bin
+*.qcow2
+eeprom*
+mcpx*
+*.key
+
+# Recompiler output (derived from the game's code)
+/generated/
+/out/
+/build/
+
+# Local research: run logs, RAM dumps, captures, decompilation, oracle state.
+# Keep these on your machine only; see docs/local-workflow.md.
+/local/
+/runlogs/
+/oracle/
+*.bmp
+*.ppm
+*.pgm
+*.raw
+*.pal
+*.dump
+
+# Fetched third-party headers
+/vendor/
+
+# Per-machine tool config
+scripts/rea-env.local.sh
+.env
+
+# Editors / OS / Python
+.vscode/
+.idea/
+*.swp
+.DS_Store
+__pycache__/
+*.pyc

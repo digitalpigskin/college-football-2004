@@ -1,0 +1,65 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: hygiene (no game data)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject game data, firmware and generated code
+        run: |
+          set -euo pipefail
+          bad=$(git ls-files | grep -iE '\.(iso|xiso|xbe|xex|bin|hxs|xmv|xpr|bik|qcow2|bmp|ppm|raw|dump)$|^(assets|generated|out|local|runlogs|oracle)/' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Forbidden files are tracked (see CONTRIBUTING.md):"; echo "$bad"; exit 1
+          fi
+      - name: Reject large files (> 1 MiB)
+        run: |
+          set -euo pipefail
+          big=$(git ls-files -s | awk '$1 != "160000" {print $4}' | xargs -r du -k | awk '$1 > 1024 {print $2}')
+          if [ -n "$big" ]; then echo "::error::Files over 1 MiB:"; echo "$big"; exit 1; fi
+      - name: Reject decompiler output and opcode-byte listings
+        run: |
+          set -euo pipefail
+          hits=$(git grep -nE '\b(FUN|DAT|LAB)_[0-9a-fA-F]{8}\b.*[({;=]|^[0-9a-fA-F]{6,8}:? +([0-9a-fA-F]{2} ){2,}' -- ':!.github/' || true)
+          if [ -n "$hits" ]; then
+            echo "::error::Looks like pasted decompiler/disassembler output:"; echo "$hits"; exit 1
+          fi
+
+  host-tools:
+    name: host-tools (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the private SDK submodule with its deploy key
+        env:
+          SDK_DEPLOY_KEY: ${{ secrets.SDK_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SDK_DEPLOY_KEY" > ~/.ssh/sdk_key
+          chmod 600 ~/.ssh/sdk_key
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          git submodule init
+          git config submodule.sdk.url git@github.com:digitalpigskin/XboxXBERecomp.git
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/sdk_key -o IdentitiesOnly=yes' git submodule update --depth 1
+          rm -f ~/.ssh/sdk_key
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build python3
+      - name: Configure host tools
+        run: cmake --preset host-tools
+      - name: Build host tools
+        run: cmake --build --preset host-tools
+      - name: Python tools parse
+        run: python3 -m py_compile tools/*.py

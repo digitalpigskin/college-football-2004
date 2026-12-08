@@ -1,0 +1,19 @@
+name: Research / bring-up task
+description: An investigation step (a blocker, a symbol to identify, a subsystem to bring up).
+labels: [research]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question or goal
+    validations:
+      required: true
+  - type: textarea
+    id: known
+    attributes:
+      label: Evidence so far
+      description: Addresses, observations, prior runs. Describe in prose; no decompiler output.
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when

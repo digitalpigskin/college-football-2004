@@ -1,0 +1,111 @@
+# College Football 2004 — native PC recompilation
+
+A work-in-progress **static recompilation** of *NCAA Football 2004* for the original Xbox (USA)
+into a native Linux (and later Windows) program. The game's x86 code is translated to C++ at
+build time and runs against the [XboxXBERecomp](https://github.com/digitalpigskin/XboxXBERecomp)
+host runtime, which provides Vulkan graphics and SDL3 windowing, input and audio. It is not an emulator and needs
+no original Xbox hardware, BIOS or Wine.
+
+> [!IMPORTANT]
+> **This repository contains no game code or game assets.** You must own the game and supply
+> your own disc image. The build reads your copy and generates the translated code locally;
+> generated code is never committed or distributed.
+
+> [!WARNING]
+> **Not playable yet.** This is a bring-up build for developers. See [Status](#status).
+
+## Status
+
+| Area | State |
+| --- | --- |
+| Build | Configures and builds with clang, CMake and Ninja on Linux. |
+| Boot | Loads `default.xbe`, resolves all 163 kernel imports, runs the title thread and frame loop. |
+| Graphics | D3D8 on Vulkan. The intro, the front-end menus and team select render. Textures are washed out in places. |
+| Input | XInput through SDL3 (keyboard and gamepad). A scripted pad drives automated runs. |
+| Audio | DirectSound through SDL3; voices mix without faults. |
+| Gameplay | Kickoff and coin toss have been reached in automated runs. The play field draws correctly only with a diagnostic override; the open blockers are in [docs/roadmap.md](docs/roadmap.md). |
+
+For a one-page resume of the current investigation, read [docs/handoff.md](docs/handoff.md).
+
+## Supported game version
+
+Only one release is supported:
+
+| | |
+| --- | --- |
+| Title | NCAA Football 2004 (USA), original Xbox |
+| Title ID | `0x45410035` (EA-53) |
+| `default.xbe` SHA-1 | `479dac8b5430c74438aa0a2a3dbb4fc006ff0ccb` |
+| XDK | 5455 |
+
+Check your copy with `sha1sum assets/default.xbe` after extraction.
+
+## Building (Linux)
+
+Requirements: x86-64 Linux, a Vulkan GPU driver, clang, CMake 3.25+, Ninja, Python 3, Git,
+SDL3 and glslang. On Arch Linux:
+
+```sh
+sudo pacman -S --needed clang cmake ninja git python vulkan-icd-loader sdl3 glslang zlib
+```
+
+Then:
+
+```sh
+git clone --recurse-submodules https://github.com/digitalpigskin/college-football-2004.git
+cd college-football-2004
+./scripts/dev-setup.sh          # submodule + Vulkan headers if your distro lacks them
+cp /path/to/your/NCAA-Football-2004.iso assets/
+./build.sh                      # extracts default.xbe, generates code, builds
+./scripts/run-headless.sh 30    # or run out/build/linux-release/NCAA2004 directly
+```
+
+The first build translates the entire game executable and takes a while.
+
+## Repository layout
+
+| Path | What it is |
+| --- | --- |
+| `sdk/` | XboxXBERecomp runtime and recompiler (git submodule, MIT) |
+| `config/game.toml` | Per-game recompiler config: symbol addresses, partitions, HLE bindings |
+| `src/game/` | Hand-written hooks that replace or wrap individual recompiled functions |
+| `src/common/` | Host-side code: keyboard/mouse input, overlay, game info |
+| `tools/` | Python tools: XISO extraction, XBE info, symbol alignment, emulator-comparison and probe harnesses; C++ regression tests |
+| `scripts/` | Setup, headless run and reverse-engineering environment scripts |
+| `docs/` | Design notes, XDK 5455 symbol work, oracle/compare workflow, roadmap |
+| `assets/`, `local/`, `out/`, `generated/` | **Gitignored.** Your game files, local research data, build output and generated code |
+
+## How the work is done
+
+Behaviour is checked against the retail game running in the
+[xbased](https://github.com/crazyriddler/xbased) emulator. Paired savestates and RAM dumps are
+compared with the recompiled build ([docs/tandem.md](docs/tandem.md),
+[docs/xbased-oracle.md](docs/xbased-oracle.md)). Reverse-engineering questions are answered
+with Ghidra through [REA](https://github.com/morluto/rea) ([docs/rea.md](docs/rea.md)).
+None of the outputs of those tools (decompiled code, dumps, screenshots) are committed;
+see [docs/local-workflow.md](docs/local-workflow.md).
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first, especially the rules on what must never be
+committed.
+
+## License
+
+The code in this repository is licensed under the [GNU GPL v3.0](LICENSE). The SDK submodule is
+MIT-licensed. *NCAA Football 2004* and all of its code and assets remain the property of their
+owners and are not covered by this license.
+
+## Disclaimer
+
+This is an unofficial fan project. It is not affiliated with, endorsed by, or sponsored by
+Electronic Arts, EA Sports, the NCAA, Microsoft or any college or university. All trademarks
+belong to their respective owners. Official builds, when they exist, will only be published on
+this repository's GitHub Releases page.
+
+## Acknowledgements
+
+- [XboxXBERecomp](https://github.com/abilliontokens/XboxXBERecomp) by TGP482 and contributors: the recompiler and runtime this port is built on.
+- [xbased](https://github.com/crazyriddler/xbased): the retail reference emulator used for comparisons.
+- [REA](https://github.com/morluto/rea) and [Ghidra](https://github.com/NationalSecurityAgency/ghidra): reverse-engineering tooling.
+- [xboxrecomp](https://github.com/sp00nznet/xboxrecomp), [UnleashedRecomp](https://github.com/hedge-dev/UnleashedRecomp) and [NCAAFootball14Recomp](https://github.com/LegendaryDoors/NCAAFootball14Recomp): prior art for how recompilation projects are run.

@@ -1,0 +1,47 @@
+name: Bug report
+description: Something in the recompiled build behaves differently from the original game.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do **not** attach game files, savestates, RAM dumps or decompiled code.
+        Screenshots of the problem are fine in issues, but keep them out of commits.
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: Output of `git rev-parse --short HEAD`
+    validations:
+      required: true
+  - type: input
+    id: xbe
+    attributes:
+      label: default.xbe SHA-1
+      description: Output of `sha1sum assets/default.xbe` (supported is 479dac8b5430c74438aa0a2a3dbb4fc006ff0ccb)
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: OS, GPU and driver
+      placeholder: Arch Linux, AMD RX 7800 XT, Mesa 26.x RADV
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what the original game does instead
+      description: If you checked against xbased or real hardware, say so.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The menu route, or the probe command and environment variables
+  - type: textarea
+    id: log
+    attributes:
+      label: Log excerpt
+      render: text

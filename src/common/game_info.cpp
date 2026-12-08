@@ -1,0 +1,183 @@
+// What the runtime asks of this game. Strings must be set; hooks may stay null.
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+#include <string>
+
+#include "app/app.h"
+#include "core/input.h"
+#include "core/log.h"
+
+bool PadSuppressActive();  // SDK input layer
+
+namespace {
+
+// Opt-in self-test (NCAA_AUTOSTART): a scripted pad on port 0, a repeating 8 s cycle from
+// ~2 s after the first poll: Start held 0-0.5 s, then A (analog[0] = 0xFF, the Xbox
+// pressure byte) at 3.0-3.5 s and 5.0-5.5 s. A title that sits on an attract/loading screen
+// waits for either; the cycle keeps offering both. Only ORs bits/bytes in.
+
+// Step mode (NCAA_STEP=<path>): each new token in the file is a timed pulse train on port 0,
+// so a headless driver can do press -> capture -> decide -> press. Tokens: START, A, B, X, Y,
+// BACK, UP, DOWN, LEFT, RIGHT, LSUP, LSDOWN, LSLEFT, LSRIGHT, BLACK, WHITE, LT, RT, LTHUMB,
+// RTHUMB; NAMExN sends N pulses. Anything else releases the buttons. The
+// scripted controller stays connected on port 0 between pulses.
+
+bool StepPad(int port, input::Pad& pad) {
+    static const char* path = std::getenv("NCAA_STEP");
+    if (!path || !path[0] || port != 0) return false;
+    pad.connected = true;
+    using namespace std::chrono;
+    static std::mutex lock;
+    std::lock_guard<std::mutex> guard(lock);
+    static std::string held;
+    static int64_t last_read = 0, held_since = 0;
+    static long applied_seq = -1;
+    static unsigned long poll_no = 0;
+    const double timeScale = [] {
+        const char* v = std::getenv("XBE_TIME_SCALE");
+        double d = v ? std::atof(v) : 1.0;
+        return d > 0.0 ? d : 1.0;
+    }();
+    const int64_t now = duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+    if (now - last_read >= int64_t(50 / timeScale)) {
+        last_read = now;
+        std::string token;
+        if (FILE* f = std::fopen(path, "r")) {
+            char buf[48] = {};
+            if (std::fgets(buf, sizeof buf, f)) token = buf;
+            std::fclose(f);
+        }
+        while (!token.empty() && (token.back() == '\n' || token.back() == '\r' || token.back() == ' ')) token.pop_back();
+        // Optional "seq token" form: ack the applied sequence at the guest poll.
+        long seq = -1;
+        const size_t sp = token.find(' ');
+        if (sp != std::string::npos && sp > 0 && token.find_first_not_of("0123456789") == sp) {
+            seq = std::atol(token.c_str());
+            token = token.substr(sp + 1);
+        }
+        if (token != held || (seq >= 0 && seq != applied_seq)) {
+            held = token;
+            held_since = now;
+            if (seq >= 0) applied_seq = seq;
+            if (std::getenv("XBE_TRACE_PADSTALE")) {
+                LOGI("PADACK seq=%ld token=%s poll=%lu now_ms=%lld",
+                     seq, held.c_str(), poll_no, (long long)now);
+            }
+        }
+    }
+    if (held.empty() || held == "NONE") return true;
+    if (::PadSuppressActive() && held != "ARM") {
+        static std::string last_dropped;
+        if (held != last_dropped) {
+            last_dropped = held;
+            LOGI("SUPPRESSED seq=%ld token=%s", applied_seq, held.c_str());
+        }
+        return true;
+    }
+    std::string name = held;
+    int count = 1;
+    if (const size_t x = held.rfind('x'); x != std::string::npos && x + 1 < held.size() &&
+        held.find_first_not_of("0123456789", x + 1) == std::string::npos) {
+        count = std::atoi(held.c_str() + x + 1);
+        name = held.substr(0, x);
+        if (count < 1) count = 1;
+        if (count > 40) count = 40;
+    }
+    poll_no++;
+    const bool stick = name.starts_with("LS");
+    const int64_t half = int64_t((stick ? 500 : 600) / timeScale);
+    const int64_t phase = (now - held_since) / half;
+    if (phase >= 2 * count || (phase & 1)) return true;
+    if (name == "START") pad.buttons = uint16_t(pad.buttons | 0x0010);
+    else if (name == "BACK") pad.buttons = uint16_t(pad.buttons | 0x0020);
+    else if (name == "UP") pad.buttons = uint16_t(pad.buttons | 0x0001);
+    else if (name == "DOWN") pad.buttons = uint16_t(pad.buttons | 0x0002);
+    else if (name == "LEFT") pad.buttons = uint16_t(pad.buttons | 0x0004);
+    else if (name == "RIGHT") pad.buttons = uint16_t(pad.buttons | 0x0008);
+    else if (name == "A") { pad.analog[0] = 0xFF; pad.buttons = uint16_t(pad.buttons | 0x1000); }
+    else if (name == "B") { pad.analog[1] = 0xFF; pad.buttons = uint16_t(pad.buttons | 0x2000); }
+    else if (name == "X") { pad.analog[2] = 0xFF; pad.buttons = uint16_t(pad.buttons | 0x4000); }
+    else if (name == "Y") { pad.analog[3] = 0xFF; pad.buttons = uint16_t(pad.buttons | 0x8000); }
+    else if (name == "LSUP") pad.ly = 30000;
+    else if (name == "LSDOWN") pad.ly = -30000;
+    else if (name == "LSLEFT") pad.lx = -30000;
+    else if (name == "LSRIGHT") pad.lx = 30000;
+    // Black/White are analog pressure buttons on the original pad; the game's
+    // Coach Cam reads the White pressure byte, so do not set the digital bits.
+    else if (name == "BLACK") pad.analog[4] = 0xFF;
+    else if (name == "WHITE") pad.analog[5] = 0xFF;
+    else if (name == "LT") pad.analog[6] = 0xFF;
+    else if (name == "RT") pad.analog[7] = 0xFF;
+    else if (name == "LTHUMB") pad.buttons = uint16_t(pad.buttons | 0x0040);
+    else if (name == "RTHUMB") pad.buttons = uint16_t(pad.buttons | 0x0080);
+    return true;
+}
+
+void AutostartPad(int port, input::Pad& pad) {
+    if (StepPad(port, pad)) return;
+    static const bool enabled = [] {
+        const char* v = std::getenv("NCAA_AUTOSTART");
+        return v && v[0] && std::strcmp(v, "0") != 0;
+    }();
+    if (!enabled || port != 0) return;
+    using namespace std::chrono;
+    static std::atomic<int64_t> first_ms{0};
+    static std::atomic<bool> start_down{false}, a_down{false};
+    const int64_t now = duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+    int64_t expected = 0;
+    if (first_ms.compare_exchange_strong(expected, now)) {
+        LOGI("ncaa2004 autostart: enabled, scripted Start/A cycle from ~2 s");
+        return;
+    }
+    const int64_t elapsed = now - first_ms.load(std::memory_order_relaxed);
+    const int64_t phase = elapsed >= 2000 ? (elapsed - 2000) % 8000 : -1;
+    const bool start = phase >= 0 && phase < 500;
+    const bool a = (phase >= 3000 && phase < 3500) || (phase >= 5000 && phase < 5500);
+    if (start) {
+        pad.connected = true;
+        pad.buttons = uint16_t(pad.buttons | 0x0010);
+        if (!start_down.exchange(true)) LOGI("ncaa2004 autostart: synthetic Start");
+    } else if (start_down.exchange(false)) {
+        LOGI("ncaa2004 autostart: Start released");
+    }
+    if (a) {
+        pad.connected = true;
+        if (pad.analog[0] < 0xFF) pad.analog[0] = 0xFF;
+        if (!a_down.exchange(true)) LOGI("ncaa2004 autostart: synthetic A");
+    } else if (a_down.exchange(false)) {
+        LOGI("ncaa2004 autostart: A released");
+    }
+}
+
+}  // namespace
+
+const app::GameInfo app::kGame = {
+    .title = L"NCAA Football 2004",
+    .short_title = L"NCAA Football 2004",
+    .name = L"NCAA2004",
+    .log = "ncaa2004",
+    .settings = "settings.toml",
+    .splash = L"splash",
+    .missing = L"Put the game in the assets folder: its disc image (.iso), or default.xbe with its Data folder beside it.",
+    .images = {{"default.xbe", "NCAA2004"}},
+    .options = {},
+    .load = nullptr,
+    .save = nullptr,
+    .init = nullptr,
+    .loaded = nullptr,
+    .window = nullptr,
+#if defined(_WIN32)
+    .message = nullptr,
+#else
+    .message = nullptr,
+#endif
+    .ui = nullptr,
+    .pad = &AutostartPad,
+    .rumble = nullptr,
+    .picture_top = 0,
+    .picture_height = 0,
+};
