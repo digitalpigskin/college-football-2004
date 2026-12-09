@@ -3000,3 +3000,50 @@ X86_FUNC(sub_001B7110) {
     }
     __imp__sub_001B7110(ctx, base);
 }
+
+// XAPI process startup (0x2C4DA5) maps T: and U: through 0x2C4A5A(title id, ...).
+// NCAA_TRACE_XAPIINIT=1 logs both and the mapper's NTSTATUS.
+X86_FUNC(__imp__sub_002C4DA5);
+X86_FUNC(sub_002C4DA5) {
+    static const bool trace = std::getenv("NCAA_TRACE_XAPIINIT") != nullptr;
+    if (trace) LOGI("XAPIINIT 2C4DA5 enter initflags=%08X", X86_MEM32(0x10124u));
+    __imp__sub_002C4DA5(ctx, base);
+    if (trace) LOGI("XAPIINIT 2C4DA5 leave eax=%08X", ctx.eax);
+}
+X86_FUNC(__imp__sub_002C4A5A);
+X86_FUNC(sub_002C4A5A) {
+    static const bool trace = std::getenv("NCAA_TRACE_XAPIINIT") != nullptr;
+    const uint32_t title = X86_MEM32(ctx.esp + 4);
+    __imp__sub_002C4A5A(ctx, base);
+    if (trace) LOGI("XAPIINIT map title drives title=%08X status=%08X", title, ctx.eax);
+}
+X86_FUNC(__imp__sub_002BFD49);
+X86_FUNC(sub_002BFD49) {
+    static const bool trace = std::getenv("NCAA_TRACE_XAPIINIT") != nullptr;
+    const uint32_t a0 = X86_MEM32(ctx.esp + 4), a1 = X86_MEM32(ctx.esp + 8), a2 = X86_MEM32(ctx.esp + 12);
+    __imp__sub_002BFD49(ctx, base);
+    if (trace) LOGI("XAPIINIT 002BFD49 a=%08X %08X %08X eax=%08X", a0, a1, a2, ctx.eax);
+}
+// XAPI startup's disc authentication (reads the DVD drive's security page and the disc's signed
+// security sector). A recompiled title runs without a disc, so it does not run: report success
+// and let the startup go on to map T: and U: (0x2C4A5A) as it would on a console.
+X86_FUNC(sub_002C4BCB) {
+    (void)base;
+    if (std::getenv("NCAA_TRACE_XAPIINIT")) LOGI("XAPIINIT disc check skipped");
+    ctx.eax = 0;
+    ctx.esp += 4;  // ret: pop the return address
+}
+X86_FUNC(__imp__sub_002C4D94);
+X86_FUNC(sub_002C4D94) {
+    static const bool trace = std::getenv("NCAA_TRACE_XAPIINIT") != nullptr;
+    const uint32_t a0 = X86_MEM32(ctx.esp + 4), a1 = X86_MEM32(ctx.esp + 8), a2 = X86_MEM32(ctx.esp + 12);
+    __imp__sub_002C4D94(ctx, base);
+    if (trace) LOGI("XAPIINIT 002C4D94 a=%08X %08X %08X eax=%08X", a0, a1, a2, ctx.eax);
+}
+X86_FUNC(__imp__sub_002C4AAF);
+X86_FUNC(sub_002C4AAF) {
+    static const bool trace = std::getenv("NCAA_TRACE_XAPIINIT") != nullptr;
+    const uint32_t a0 = X86_MEM32(ctx.esp + 4), a1 = X86_MEM32(ctx.esp + 8), a2 = X86_MEM32(ctx.esp + 12);
+    __imp__sub_002C4AAF(ctx, base);
+    if (trace) LOGI("XAPIINIT 002C4AAF a=%08X %08X %08X eax=%08X", a0, a1, a2, ctx.eax);
+}
