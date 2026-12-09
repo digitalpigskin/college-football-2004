@@ -738,21 +738,26 @@ X86_FUNC(sub_00222950) {
 // 0x23CD0 starts a recording, 0x23D40 ends it, 0x23A30 replays it. The replay no
 // longer emits the guest's segment records through 0x1DFE0: the host list for
 // that buffer base is executed instead.
+// Host-side record/replay of the push-buffer batches (SDK hle::rec). On by default:
+// the HLE'd D3D8 never writes method words into a redirected push context, so without it
+// every replayed batch (the stadium and field) draws nothing. XBE_PUSHREC_HOST=0 turns it
+// off; the hooks then pass through to the original functions.
+static bool PushRecHost() {
+    static const bool on = [] { const char* v = std::getenv("XBE_PUSHREC_HOST"); return !(v && v[0] == '0'); }();
+    return on;
+}
 X86_FUNC(__imp__sub_00023CD0);
 X86_FUNC(sub_00023CD0) {
     static const bool trace = std::getenv("XBE_TRACE_PUSHREC") != nullptr;
     const uint32_t buf = X86_MEM32(ctx.esp + 4u);
     const uint32_t bufbase = buf ? X86_MEM32(buf + 4u) : 0u;
     if (trace) LOGE("PUSHREC 23CD0 begin buf=%08X bufbase=%08X", buf, bufbase);
-    if (std::getenv("XBE_PUSHREC_HOST")) d3d::RecBegin(bufbase);
+    if (PushRecHost()) d3d::RecBegin(bufbase);
     __imp__sub_00023CD0(ctx, base);
     if (trace) LOGE("PUSHREC 23CD0 after ctx=%08X cursor=%08X flags=%08X", X86_MEM32(0x31A58u),
                     X86_MEM32(X86_MEM32(0x31A58u)), X86_MEM32(X86_MEM32(0x31A58u) + 8u));
 }
 X86_FUNC(__imp__sub_00023D40);
-// Experimental host-side record/replay. Off by default: without XBE_PUSHREC_HOST=1
-// both hooks below are pure pass-throughs (plus optional XBE_TRACE_PUSHREC logging).
-static bool PushRecHost() { static const bool on = std::getenv("XBE_PUSHREC_HOST") != nullptr; return on; }
 X86_FUNC(sub_00023D40) {
     static const bool trace = std::getenv("XBE_TRACE_PUSHREC") != nullptr;
     __imp__sub_00023D40(ctx, base);
