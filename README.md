@@ -70,7 +70,7 @@ The first build translates the entire game executable and takes a while.
 | `config/game.toml` | Per-game recompiler config: symbol addresses, partitions, HLE bindings |
 | `src/game/` | Hand-written hooks that replace or wrap individual recompiled functions |
 | `src/common/` | Host-side code: keyboard/mouse input, overlay, game info |
-| `tools/` | Python tools: XISO extraction, XBE info, symbol alignment, emulator-comparison and probe harnesses; C++ regression tests |
+| `tools/` | Python tools: XISO extraction, XBE info, symbol alignment, emulator-comparison and probe harnesses, an optional scoreboard reader (`scoreboard_watch.py`); C++ regression tests |
 | `scripts/` | Setup, headless run, the scripted play route (`play-route.sh`) and reverse-engineering environment scripts |
 | `docs/` | Design notes, XDK 5455 symbol work, oracle/compare workflow, roadmap |
 | `assets/`, `local/`, `out/`, `generated/` | **Gitignored.** Your game files, local research data, build output and generated code |

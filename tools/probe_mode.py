@@ -200,6 +200,8 @@ def main():
                     help="maximum A pulses to try on Team Select (1-40)")
     ap.add_argument("--menu-start-pulses", type=int, default=3,
                     help="START pulses to try on Team Select if A pulses do not reach Controller Select (0-10)")
+    ap.add_argument("--menu-retry", type=float, default=0,
+                    help="after the A and START pulses, keep alternating them on Team Select for up to this many seconds")
     ap.add_argument("--practice-script",
                     help="comma-separated tokens sent after the practice entry (WHITE@0.5 style delays)")
     ap.add_argument("--practice-y-delay", type=float, default=0.0,
@@ -582,6 +584,20 @@ def main():
                             set_pad("NONE")
                             if running and not result["controller_select"]:
                                 running = wait(0.2)
+                        # Some boots ignore every early press on Team Select;
+                        # keep trying, a slow cadence, until the next screen.
+                        retry_end = time.monotonic() + args.menu_retry / TS
+                        retry_n = 0
+                        while running and not result["controller_select"] and time.monotonic() < retry_end:
+                            set_pad("START" if retry_n % 3 == 2 else "A")
+                            running = wait(0.5)
+                            set_pad("NONE")
+                            retry_n += 1
+                            until = time.monotonic() + 1.5 / TS
+                            while running and not result["controller_select"] and time.monotonic() < until:
+                                running = wait(min(0.1, until - time.monotonic()))
+                        if retry_n:
+                            print(f"menu-retry: {retry_n} presses, controller_select={result['controller_select']}", flush=True)
                     until = time.monotonic() + args.engine_wait / TS
                     while (running and not result["controller_select"] and
                            time.monotonic() < until):
