@@ -19,7 +19,7 @@ no original Xbox hardware, BIOS or Wine.
 | Area | State |
 | --- | --- |
 | Build | Configures and builds with clang, CMake and Ninja on Linux. |
-| Boot | Loads `default.xbe`, resolves all 163 kernel imports, runs the title thread and frame loop. |
+| Boot | Loads `default.xbe`, resolves all 163 kernel imports, runs the title thread and frame loop. The title maps its own save drives, and settings save and load. |
 | Graphics | D3D8 on Vulkan. The intro, the front-end menus, team select and gameplay render. |
 | Input | XInput through SDL3 (keyboard and gamepad). A scripted pad drives automated runs. |
 | Audio | DirectSound through SDL3; voices mix without faults. |
