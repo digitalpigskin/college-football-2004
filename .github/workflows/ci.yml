@@ -14,7 +14,7 @@ jobs:
     name: hygiene (no game data)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Reject game data, firmware and generated code
         run: |
           set -euo pipefail
@@ -43,7 +43,7 @@ jobs:
       # secret. Without the secret the build steps are skipped (not failed).
       HAS_SDK_KEY: ${{ secrets.SDK_DEPLOY_KEY != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: SDK access not configured
         if: env.HAS_SDK_KEY != 'true'
         run: echo "::notice::SDK_DEPLOY_KEY secret not set; skipping the host-tools build."
