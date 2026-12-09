@@ -750,25 +750,35 @@ X86_FUNC(sub_00023CD0) {
                     X86_MEM32(X86_MEM32(0x31A58u)), X86_MEM32(X86_MEM32(0x31A58u) + 8u));
 }
 X86_FUNC(__imp__sub_00023D40);
+// Experimental host-side record/replay. Off by default: without XBE_PUSHREC_HOST=1
+// both hooks below are pure pass-throughs (plus optional XBE_TRACE_PUSHREC logging).
+static bool PushRecHost() { static const bool on = std::getenv("XBE_PUSHREC_HOST") != nullptr; return on; }
 X86_FUNC(sub_00023D40) {
+    static const bool trace = std::getenv("XBE_TRACE_PUSHREC") != nullptr;
     __imp__sub_00023D40(ctx, base);
+    if (!PushRecHost() && !trace) return;
     const uint32_t ctxp = X86_MEM32(0x31A58u);
     const uint32_t recbuf = ctxp ? X86_MEM32(ctxp + 0x34Cu) : 0u;
     const uint32_t bufbase = recbuf ? X86_MEM32(recbuf + 4u) : 0u;
-    if (std::getenv("XBE_PUSHREC_HOST")) d3d::RecEnd(bufbase);
-    // a small, valid, nonzero recorded size: the replay branch is taken and any
-    // guest-side copy stays bounded
-    if (recbuf) X86_MEM32(recbuf + 0xCu) = 0x420u;
-    if (std::getenv("XBE_TRACE_PUSHREC"))
-        LOGE("PUSHREC 23D40 done recbuf=%08X base=%08X size=00000420", recbuf, bufbase);
+    if (PushRecHost()) {
+        d3d::RecEnd(bufbase);
+        // a small, valid, nonzero recorded size: the replay branch is taken and any
+        // guest-side copy stays bounded
+        if (recbuf) X86_MEM32(recbuf + 0xCu) = 0x420u;
+    }
+    if (trace)
+        LOGE("PUSHREC 23D40 done recbuf=%08X base=%08X size=%08X", recbuf, bufbase,
+             recbuf ? X86_MEM32(recbuf + 0xCu) : 0u);
 }
 X86_FUNC(__imp__sub_00023A30);
 X86_FUNC(sub_00023A30) {
+    if (!PushRecHost()) { __imp__sub_00023A30(ctx, base); return; }
     const uint32_t buf = X86_MEM32(ctx.esp + 4u);
     const uint32_t bufbase = buf ? X86_MEM32(buf + 4u) : 0u;
     uint32_t calls = 0, draws = 0;
-    const bool ok = std::getenv("XBE_PUSHREC_HOST") ? d3d::RecReplay(ctx, bufbase, &calls, &draws) : false;
-    LOGE("REPLAY base=%08X calls=%u draws=%u%s", bufbase, calls, draws, ok ? "" : " REPLAY_EMPTY");
+    const bool ok = d3d::RecReplay(ctx, bufbase, &calls, &draws);
+    if (std::getenv("XBE_TRACE_PUSHREC"))
+        LOGE("REPLAY base=%08X calls=%u draws=%u%s", bufbase, calls, draws, ok ? "" : " REPLAY_EMPTY");
     // stdcall ret 8 without the guest segment emission (no 0x1DFE0 copy)
     ::kernel::Return(ctx, 0, 2);
 }
