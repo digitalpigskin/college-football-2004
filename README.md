@@ -23,7 +23,7 @@ no original Xbox hardware, BIOS or Wine.
 | Graphics | D3D8 on Vulkan. The intro, the front-end menus and team select render. Textures are washed out in places. |
 | Input | XInput through SDL3 (keyboard and gamepad). A scripted pad drives automated runs. |
 | Audio | DirectSound through SDL3; voices mix without faults. |
-| Gameplay | Automated runs reach the coin toss, play calling and kickoff, with the stadium, field, crowd and players rendering. A full down has not been played yet; open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
+| Gameplay | Scripted runs (`scripts/play-route.sh`) play real downs: play calling, snaps, a running clock, punts and scoring, with the stadium, field, crowd and players rendering. Parts of the field draw grey (#11). Human stick control and longer sessions are untested. Open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
 
 For a one-page resume of the current investigation, read [docs/handoff.md](docs/handoff.md).
 
@@ -71,7 +71,7 @@ The first build translates the entire game executable and takes a while.
 | `src/game/` | Hand-written hooks that replace or wrap individual recompiled functions |
 | `src/common/` | Host-side code: keyboard/mouse input, overlay, game info |
 | `tools/` | Python tools: XISO extraction, XBE info, symbol alignment, emulator-comparison and probe harnesses; C++ regression tests |
-| `scripts/` | Setup, headless run and reverse-engineering environment scripts |
+| `scripts/` | Setup, headless run, the scripted play route (`play-route.sh`) and reverse-engineering environment scripts |
 | `docs/` | Design notes, XDK 5455 symbol work, oracle/compare workflow, roadmap |
 | `assets/`, `local/`, `out/`, `generated/` | **Gitignored.** Your game files, local research data, build output and generated code |
 
