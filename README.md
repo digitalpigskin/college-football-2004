@@ -23,7 +23,7 @@ no original Xbox hardware, BIOS or Wine.
 | Graphics | D3D8 on Vulkan. The intro, the front-end menus and team select render. Textures are washed out in places. |
 | Input | XInput through SDL3 (keyboard and gamepad). A scripted pad drives automated runs. |
 | Audio | DirectSound through SDL3; voices mix without faults. |
-| Gameplay | Scripted runs (`scripts/play-route.sh`) play real downs: play calling, snaps, a running clock, punts and scoring, with the stadium, field, crowd and players rendering. Parts of the field draw grey (#11). Human stick control and longer sessions are untested. Open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
+| Gameplay | Scripted runs (`scripts/play-route.sh`) play real downs: play calling, snaps, a running clock, punts and scoring, with the stadium, field, crowd and players rendering. Human stick control and longer sessions are untested. Open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
 
 For a one-page resume of the current investigation, read [docs/handoff.md](docs/handoff.md).
 

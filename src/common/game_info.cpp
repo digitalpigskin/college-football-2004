@@ -13,6 +13,12 @@
 
 bool PadSuppressActive();  // SDK input layer
 
+// The field's base (3526-index) and grass (190-index) meshes lie on the same z = 0 plane and both
+// draw with depth func LESS; the grass must win. Host GPUs (and the xbased reference) round each
+// vertex's depth differently and leave grey bands (issue #11), so this title lets depth ties
+// pass. XBE_VK_ZLESS_AS_LEQUAL=0 restores the console's literal LESS.
+[[maybe_unused]] static const int kZlessDefault = [] { return setenv("XBE_VK_ZLESS_AS_LEQUAL", "1", 0); }();
+
 namespace {
 
 // Opt-in self-test (NCAA_AUTOSTART): a scripted pad on port 0, a repeating 8 s cycle from
