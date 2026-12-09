@@ -23,7 +23,7 @@ no original Xbox hardware, BIOS or Wine.
 | Graphics | D3D8 on Vulkan. The intro, the front-end menus and team select render. Textures are washed out in places. |
 | Input | XInput through SDL3 (keyboard and gamepad). A scripted pad drives automated runs. |
 | Audio | DirectSound through SDL3; voices mix without faults. |
-| Gameplay | Kickoff and coin toss have been reached in automated runs. The play field draws correctly only with a diagnostic override; the open blockers are in [docs/roadmap.md](docs/roadmap.md). |
+| Gameplay | Automated runs reach the coin toss, play calling and kickoff, with the stadium, field, crowd and players rendering. A full down has not been played yet; open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
 
 For a one-page resume of the current investigation, read [docs/handoff.md](docs/handoff.md).
 
