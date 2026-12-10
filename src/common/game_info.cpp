@@ -29,7 +29,7 @@ namespace {
 // Step mode (NCAA_STEP=<path>): each new token in the file is a timed pulse train on port 0,
 // so a headless driver can do press -> capture -> decide -> press. Tokens: START, A, B, X, Y,
 // BACK, UP, DOWN, LEFT, RIGHT, LSUP, LSDOWN, LSLEFT, LSRIGHT, BLACK, WHITE, LT, RT, LTHUMB,
-// RTHUMB; NAMExN sends N pulses. Anything else releases the buttons. The
+// RTHUMB; NAMExN sends N pulses (NCAA_STEP_PULSE_MS long, default 600). Anything else releases the buttons. The
 // scripted controller stays connected on port 0 between pulses.
 
 bool StepPad(int port, input::Pad& pad) {
@@ -95,7 +95,14 @@ bool StepPad(int port, input::Pad& pad) {
     }
     poll_no++;
     const bool stick = name.starts_with("LS");
-    const int64_t half = int64_t((stick ? 500 : 600) / timeScale);
+    // NCAA_STEP_PULSE_MS: button press length (default 600 ms). Menus auto-repeat a held
+    // direction, so 150 ms (xbased's XTest key hold) is one step per token.
+    static const int64_t pulse = [] {
+        const char* v = std::getenv("NCAA_STEP_PULSE_MS");
+        const long ms = v ? std::atol(v) : 0;
+        return int64_t(ms > 0 ? ms : 600);
+    }();
+    const int64_t half = int64_t((stick ? 500 : pulse) / timeScale);
     const int64_t phase = (now - held_since) / half;
     if (phase >= 2 * count || (phase & 1)) return true;
     if (name == "START") pad.buttons = uint16_t(pad.buttons | 0x0010);
