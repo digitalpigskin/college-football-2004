@@ -106,6 +106,15 @@
                 "CMAKE_BUILD_TYPE": "Release",
                 "XBE_HOST_TOOLS_ONLY": "ON"
             }
+        },
+        {
+            "name": "windows-host-tools",
+            "displayName": "Host tools only, Windows (xbe_recomp, xbe_symbols)",
+            "inherits": "base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "XBE_HOST_TOOLS_ONLY": "ON"
+            }
         }
     ],
     "buildPresets": [
@@ -140,6 +149,10 @@
         {
             "name": "host-tools",
             "configurePreset": "host-tools"
+        },
+        {
+            "name": "windows-host-tools",
+            "configurePreset": "windows-host-tools"
         }
     ]
 }

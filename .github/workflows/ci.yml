@@ -74,3 +74,40 @@ jobs:
         run: cmake --build --preset host-tools
       - name: Python tools parse
         run: python3 -m py_compile tools/*.py
+
+  host-tools-windows:
+    name: host-tools (Windows)
+    runs-on: windows-2022
+    env:
+      HAS_SDK_KEY: ${{ secrets.SDK_DEPLOY_KEY != '' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: SDK access not configured
+        if: env.HAS_SDK_KEY != 'true'
+        run: echo "::notice::SDK_DEPLOY_KEY secret not set; skipping the Windows host-tools build."
+      - name: Check out the private SDK submodule with its deploy key
+        if: env.HAS_SDK_KEY == 'true'
+        env:
+          SDK_DEPLOY_KEY: ${{ secrets.SDK_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SDK_DEPLOY_KEY" > ~/.ssh/sdk_key
+          chmod 600 ~/.ssh/sdk_key
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          git submodule init
+          git config submodule.sdk.url git@github.com:digitalpigskin/XboxXBERecomp.git
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/sdk_key -o IdentitiesOnly=yes' git submodule update --depth 1
+          rm -f ~/.ssh/sdk_key
+      - name: MSVC environment (clang links against the MSVC runtime and Windows SDK)
+        if: env.HAS_SDK_KEY == 'true'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Configure host tools
+        if: env.HAS_SDK_KEY == 'true'
+        run: cmake --preset windows-host-tools
+      - name: Build host tools
+        if: env.HAS_SDK_KEY == 'true'
+        run: cmake --build --preset windows-host-tools
