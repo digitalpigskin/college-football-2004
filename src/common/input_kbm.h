@@ -7,7 +7,7 @@
 // keyboard and mouse as the console's pad on port 0 (input_kbm.cpp)
 namespace kbm {
 
-#if defined(_WIN32)
+#if defined(_WIN32) && !defined(XBE_HOST_SDL)
 // app::GameInfo::message: the window thread, after ImGui. Reads key and mouse messages and never
 // takes one, so ImGui and the host's own F3 still see them; always returns false. The wheel
 // arrives here as WM_MOUSEWHEEL.

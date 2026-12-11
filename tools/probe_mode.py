@@ -18,6 +18,36 @@ import hashlib
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# Windows: build.ps1's release preset, the exe started directly (no bash, no gamescope);
+# elsewhere: build.sh's linux-release, started through scripts/run-headless.sh.
+WINDOWS = os.name == "nt"
+BUILD = ROOT / ("out/build/release" if WINDOWS else "out/build/linux-release")
+BINARY = BUILD / ("NCAA2004.exe" if WINDOWS else "NCAA2004")
+
+
+def launch(seconds, env, output):
+    if not WINDOWS:
+        return subprocess.Popen([str(ROOT / "scripts/run-headless.sh"), str(seconds)],
+                                cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                                stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+    # as run-headless.sh: NCAA_HEADLESS=1 runs without a window (SDL's dummy video driver);
+    # the driver's own timeout stops the game, run-headless.sh's `timeout` has no part here
+    env = dict(env)
+    if env.get("NCAA_HEADLESS"):
+        env.setdefault("SDL_VIDEODRIVER", "dummy")
+        env.setdefault("SDL_AUDIODRIVER", "dummy")
+    argv = [str(BINARY)]
+    if env.get("NCAA_INSTANCE"):
+        argv += ["--instance", env["NCAA_INSTANCE"]]
+    return subprocess.Popen(argv, cwd=BUILD, env=env, stdin=subprocess.DEVNULL, stdout=output,
+                            stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+
+
+def stop(proc, hard):
+    if WINDOWS:
+        (proc.kill if hard else proc.terminate)()
+    else:
+        os.killpg(proc.pid, signal.SIGKILL if hard else signal.SIGTERM)
 
 
 def _sha256(path):
@@ -283,7 +313,7 @@ def main():
     result = {"argv": sys.argv,
               "env": {k: v for k, v in os.environ.items()
                       if k.startswith(("XBE_", "NCAA_")) or k in ("XDG_DATA_HOME", "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY")},
-              "binary_sha256": _sha256(ROOT / "out/build/linux-release/NCAA2004"),
+              "binary_sha256": _sha256(BINARY),
               "directory": str(directory), "engine_entry": False, "engine_leave": False,
                "ready_event": False, "screen21": False, "guest_fault": False,
                "mode_lines": 0, "flag_line": None, "state_line": None,
@@ -298,7 +328,7 @@ def main():
     started = time.monotonic()
     if args.instance and args.hdd_template:
         import shutil
-        base = ROOT / "out/build/linux-release"
+        base = BUILD
         target = base / (f"hdd{args.instance}" if args.instance > 1 else "hdd")
         if target.exists():
             shutil.rmtree(target)
@@ -314,9 +344,7 @@ def main():
                     output.write(f"{key}={env[key]}\n")
             output.write("=== END ENVIRONMENT ===\n")
             output.flush()
-            proc = subprocess.Popen([str(ROOT / "scripts/run-headless.sh"), str(args.timeout)],
-                                    cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
-                                    stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+            proc = launch(args.timeout, env, output)
             with log.open() as reader:
                 pending = ""
                 vk_step_seen = None
@@ -840,7 +868,7 @@ def main():
             if proc is not None:
                 if proc.poll() is None:
                     try:
-                        os.killpg(proc.pid, signal.SIGTERM)
+                        stop(proc, hard=False)
                         result["stopped_by_driver"] = True
                     except ProcessLookupError:
                         pass
@@ -848,7 +876,7 @@ def main():
                     proc.wait(timeout=10)
                 except subprocess.TimeoutExpired:
                     try:
-                        os.killpg(proc.pid, signal.SIGKILL)
+                        stop(proc, hard=True)
                     except ProcessLookupError:
                         pass
                     proc.wait()

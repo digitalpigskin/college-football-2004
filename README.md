@@ -1,7 +1,7 @@
 # College Football 2004 — native PC recompilation
 
 A work-in-progress **static recompilation** of *NCAA Football 2004* for the original Xbox (USA)
-into a native Linux (and later Windows) program. The game's x86 code is translated to C++ at
+into a native Linux and Windows program. The game's x86 code is translated to C++ at
 build time and runs against the [XboxXBERecomp](https://github.com/digitalpigskin/XboxXBERecomp)
 host runtime, which provides Vulkan graphics and SDL3 windowing, input and audio. It is not an emulator and needs
 no original Xbox hardware, BIOS or Wine.
@@ -18,7 +18,7 @@ no original Xbox hardware, BIOS or Wine.
 
 | Area | State |
 | --- | --- |
-| Build | Configures and builds with clang, CMake and Ninja on Linux. |
+| Build | Configures and builds with clang, CMake and Ninja on Linux, and on Windows (clang against the MSVC runtime). |
 | Boot | Loads `default.xbe`, resolves all 163 kernel imports, runs the title thread and frame loop. The title maps its own save drives, and settings save and load. |
 | Graphics | D3D8 on Vulkan. The intro, the front-end menus, team select and gameplay render. |
 | Input | XInput through SDL3 (keyboard and gamepad). A scripted pad drives automated runs. |
@@ -61,6 +61,32 @@ cp /path/to/your/NCAA-Football-2004.iso assets/
 ```
 
 The first build translates the entire game executable and takes a while.
+
+## Building (Windows)
+
+Requirements: x86-64 Windows 10/11, a Vulkan GPU driver, LLVM (clang), CMake 3.25+, Ninja,
+Python 3, Git, the [Vulkan SDK](https://vulkan.lunarg.com/) and the Visual Studio 2022 Build
+Tools with the C++ workload (clang links against the MSVC runtime and the Windows SDK). With
+winget:
+
+```powershell
+winget install -e --id LLVM.LLVM; winget install -e --id Kitware.CMake; winget install -e --id Ninja-build.Ninja
+winget install -e --id Python.Python.3.12; winget install -e --id Git.Git; winget install -e --id KhronosGroup.VulkanSDK
+winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+```
+
+Then, in a new PowerShell window:
+
+```powershell
+git clone --recurse-submodules https://github.com/digitalpigskin/college-football-2004.git
+cd college-football-2004
+copy C:\path\to\your\NCAA-Football-2004.iso assets\
+.\build.ps1                     # extracts default.xbe, generates code, builds (preset: release)
+.\out\build\release\NCAA2004.exe
+```
+
+`build.ps1` loads the MSVC developer environment itself. Windows uses the same SDL3 + Vulkan host
+as Linux (SDK option `XBE_WIN_HOST=sdl`, the default; `win32` selects the older Direct3D 12 path).
 
 ## Repository layout
 

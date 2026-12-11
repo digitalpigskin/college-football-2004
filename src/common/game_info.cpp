@@ -17,7 +17,14 @@ bool PadSuppressActive();  // SDK input layer
 // draw with depth func LESS; the grass must win. Host GPUs (and the xbased reference) round each
 // vertex's depth differently and leave grey bands (issue #11), so this title lets depth ties
 // pass. XBE_VK_ZLESS_AS_LEQUAL=0 restores the console's literal LESS.
-[[maybe_unused]] static const int kZlessDefault = [] { return setenv("XBE_VK_ZLESS_AS_LEQUAL", "1", 0); }();
+[[maybe_unused]] static const int kZlessDefault = [] {
+#if defined(_WIN32)
+    // no setenv in the MSVC runtime; same effect, overwrite = 0
+    return std::getenv("XBE_VK_ZLESS_AS_LEQUAL") ? 0 : _putenv_s("XBE_VK_ZLESS_AS_LEQUAL", "1");
+#else
+    return setenv("XBE_VK_ZLESS_AS_LEQUAL", "1", 0);
+#endif
+}();
 
 namespace {
 

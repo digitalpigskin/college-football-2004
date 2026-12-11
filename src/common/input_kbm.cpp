@@ -62,7 +62,7 @@
 #include <cstdlib>
 #include <iterator>
 
-#if defined(_WIN32)
+#if defined(_WIN32) && !defined(XBE_HOST_SDL)
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -167,7 +167,7 @@ void Deflect(float x, float y, int16_t& out_x, int16_t& out_y) {
 
 void Press(uint8_t& analog) { analog = 0xFF; }  // the Xbox pressure byte, fully pressed
 
-#if defined(_WIN32)
+#if defined(_WIN32) && !defined(XBE_HOST_SDL)
 
 // the window thread writes these through Message, the guest's polling threads read them
 std::atomic<bool> g_down[256];      // by virtual-key code
@@ -296,7 +296,7 @@ bool Collect(State& state) {
 
 }  // namespace
 
-#if defined(_WIN32)
+#if defined(_WIN32) && !defined(XBE_HOST_SDL)
 
 bool Message(void* hwnd, uint32_t msg, uintptr_t wp, intptr_t lp, intptr_t* result) {
     (void)hwnd;

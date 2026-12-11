@@ -111,3 +111,12 @@ jobs:
       - name: Build host tools
         if: env.HAS_SDK_KEY == 'true'
         run: cmake --build --preset windows-host-tools
+      # The game itself needs default.xbe (generated code, the image hash) and cannot build here.
+      - name: build.ps1 parses
+        shell: pwsh
+        run: |
+          $tokens = $null; $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/build.ps1", [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors) { $errors | ForEach-Object { "::error file=build.ps1,line=$($_.Extent.StartLineNumber)::$($_.Message)" }; exit 1 }
+      - name: Python tools parse
+        run: python -m py_compile tools/*.py
