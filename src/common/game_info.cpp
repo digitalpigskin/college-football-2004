@@ -17,14 +17,20 @@ bool PadSuppressActive();  // SDK input layer
 // draw with depth func LESS; the grass must win. Host GPUs (and the xbased reference) round each
 // vertex's depth differently and leave grey bands (issue #11), so this title lets depth ties
 // pass. XBE_VK_ZLESS_AS_LEQUAL=0 restores the console's literal LESS.
-[[maybe_unused]] static const int kZlessDefault = [] {
+// Ties are not enough on every GPU: the base can still win by under one depth step, and the grey
+// grass-detail layer it carries shows through the turf in wedges (issue #41; AMD Vega on Windows,
+// RADV on Linux). So the 3526-index base is also pushed back 2 steps. XBE_VK_ZBIAS_INDEXED=off
+// turns that off.
+static int SetDefault(const char* name, const char* value) {
 #if defined(_WIN32)
     // no setenv in the MSVC runtime; same effect, overwrite = 0
-    return std::getenv("XBE_VK_ZLESS_AS_LEQUAL") ? 0 : _putenv_s("XBE_VK_ZLESS_AS_LEQUAL", "1");
+    return std::getenv(name) ? 0 : _putenv_s(name, value);
 #else
-    return setenv("XBE_VK_ZLESS_AS_LEQUAL", "1", 0);
+    return setenv(name, value, 0);
 #endif
-}();
+}
+[[maybe_unused]] static const int kZlessDefault = SetDefault("XBE_VK_ZLESS_AS_LEQUAL", "1");
+[[maybe_unused]] static const int kBaseBiasDefault = SetDefault("XBE_VK_ZBIAS_INDEXED", "3526:2");
 
 namespace {
 
