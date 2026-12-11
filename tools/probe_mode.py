@@ -273,7 +273,16 @@ def main():
         pad_seq[0] += 1
         tmp = directory / "pad.new"
         tmp.write_text(f"{pad_seq[0]} {token}\n")
-        os.replace(tmp, pad)
+        # Windows refuses to replace a file another process has open, and the game opens the pad
+        # file every 50 ms (NCAA_STEP). It holds it only for one read, so retry briefly.
+        for attempt in range(50):
+            try:
+                os.replace(tmp, pad)
+                break
+            except PermissionError:
+                if not WINDOWS or attempt == 49:
+                    raise
+                time.sleep(0.005)
         print(f"{time.monotonic() - started:7.2f}s pad seq={pad_seq[0]} {token}", flush=True)
 
     env = os.environ.copy()
