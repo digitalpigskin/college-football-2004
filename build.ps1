@@ -23,7 +23,13 @@ $HostOut = Join-Path $Root "out\build\windows-host-tools"
 function Say([string]$text) { Write-Host $text }
 function Die([string]$text) { Write-Host "error: $text" -ForegroundColor Red; exit 1 }
 # a native command failing stops the script, as set -e does in build.sh
-function Run([scriptblock]$cmd) { & $cmd; if ($LASTEXITCODE -ne 0) { Die "command failed ($LASTEXITCODE): $cmd" } }
+# Native tools (cmake, ninja) print warnings on stderr. Once the output is redirected
+# (.\build.ps1 *> build.log), Windows PowerShell turns each stderr line into an error record, and
+# "Stop" would end the build at the first warning. The exit code alone decides.
+function Run([scriptblock]$cmd) {
+    $ErrorActionPreference = "Continue"
+    & $cmd; if ($LASTEXITCODE -ne 0) { Die "command failed ($LASTEXITCODE): $cmd" }
+}
 
 Say ""
 Say "  NCAA Football 2004 - build ($Preset)"
@@ -91,7 +97,7 @@ if (Test-Path $config) {
     $tmp = Join-Path $Root "config\.game.toml.$PID"
     try {
         Say "      generating config\game.toml"
-        & (Join-Path $HostOut "xbe_symbols.exe") "assets\$GameXbe" sdk\xdk --out $tmp
+        & { $ErrorActionPreference = "Continue"; & (Join-Path $HostOut "xbe_symbols.exe") "assets\$GameXbe" sdk\xdk --out $tmp }
         if ($LASTEXITCODE -ne 0) { Die "xbe_symbols could not write config\game.toml (is the 5455 signature set usable?)" }
         if (-not (Test-Path $tmp) -or (Get-Item $tmp).Length -eq 0) { Die "xbe_symbols wrote an empty config\game.toml" }
         Move-Item $tmp $config
