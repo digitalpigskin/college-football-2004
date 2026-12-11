@@ -202,6 +202,9 @@ def main():
     ap.add_argument("--mode4-script", help="comma-separated mode-4 tokens sent in order (overrides --mode4-action)")
     ap.add_argument("--mode4-interval", type=float, default=1.0, help="seconds between mode-4 actions")
     ap.add_argument("--mode4-delay", type=float, default=1.0, help="seconds after mode-4 entry before acting")
+    ap.add_argument("--mode6-action", choices=("A", "START"),
+                    help="press this every --mode6-interval seconds while in mode 6 (the half-time menu)")
+    ap.add_argument("--mode6-interval", type=float, default=3.0, help="seconds between mode-6 presses")
     ap.add_argument("--mode5-script",
                     help="comma-separated mode-5 tokens sent in order after --mode5-delay (overrides --mode5-action)")
     ap.add_argument("--mode5-interval", type=float, default=1.0,
@@ -430,6 +433,8 @@ def main():
                                 if next_mode == 4 and result["current_mode"] != 4:
                                     result["mode4_entries"] = result.get("mode4_entries", 0) + 1
                                     result["mode4"] = True
+                                if next_mode == 6 and result["current_mode"] != 6:
+                                    result["mode6_entries"] = result.get("mode6_entries", 0) + 1
                                 result["current_mode"] = next_mode
                                 if args.vk_step_mode is not None and not result["vk_step_requested"]:
                                     if next_mode == args.vk_step_mode:
@@ -693,6 +698,7 @@ def main():
                     mode3_action_last = None
                     mode4_seen = None
                     mode4_action_last = None
+                    mode6_action_last = None
                     while time.monotonic() < deadline and proc.poll() is None and not result["guest_fault"]:
                         poll_log()
                         if (args.vk_step_mode is not None and vk_step_seen is not None and
@@ -824,6 +830,14 @@ def main():
                             result["mode2_action_sent"] = True
                             result["mode2_action_count"] = result.get("mode2_action_count", 0) + 1
                             mode2_action_last = time.monotonic()
+                            wait(min(0.5, max(0, deadline - time.monotonic())), stop_on_engine=False)
+                            set_pad("NONE")
+                        if (args.mode6_action and result["current_mode"] == 6 and
+                                (mode6_action_last is None or
+                                 time.monotonic() - mode6_action_last >= args.mode6_interval / TS)):
+                            set_pad(args.mode6_action)
+                            result["mode6_action_count"] = result.get("mode6_action_count", 0) + 1
+                            mode6_action_last = time.monotonic()
                             wait(min(0.5, max(0, deadline - time.monotonic())), stop_on_engine=False)
                             set_pad("NONE")
                         if (result["current_mode"] == 3 and mode3_seen is None):
