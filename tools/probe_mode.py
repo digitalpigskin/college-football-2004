@@ -91,7 +91,7 @@ ALLOWED_XBE_ENV = frozenset({
     'XBE_VIS_FORCE', 'XBE_VIS_LEGACY', 'XBE_VIS_OLD', 'XBE_VK_CAPTURE_EVERY', 'XBE_VK_DEBUG', 'XBE_VK_DEBUG_DRAW',
     'XBE_VK_DEBUG_PRESENT', 'XBE_VK_DEBUG_TEX', 'XBE_VK_DRAW_BBOX', 'XBE_VK_DUMP_TEX', 'XBE_VK_GATE_CAPTURE', 'XBE_VK_GATE_FLASH',
     'XBE_VK_IMGUI', 'XBE_VK_IMGUI_SDL3', 'XBE_VK_SHOT_TARGETS', 'XBE_VK_STEP_DETAIL_DRAWS', 'XBE_VK_STEP_DRAWS', 'XBE_VK_STEP_PRESENT',
-    'XBE_VK_STEP_TRIGGER', 'XBE_VK_TRACE_DRAW_COUNT', 'XBE_VK_TRACE_DRAW_MINVERTS', 'XBE_VK_TRACE_MIN_PRESENT', 'XBE_VK_TRACE_PSO_STRIDES',
+    'XBE_VK_STEP_TRIGGER', 'XBE_VK_TRACE_DRAW_COUNT', 'XBE_VK_TRACE_DRAW_MINVERTS', 'XBE_VK_TRACE_MIN_PRESENT', 'XBE_VK_TRACE_PACING', 'XBE_VK_TRACE_PSO_STRIDES',
     'XBE_NO_SURFACE_CACHE', 'XBE_TRACE_SURFACE_CACHE', 'XBE_VK_GATE_DELAY', 'XBE_DUMP_RAM_ON_STEP', 'XBE_VK_DUMP_FIELD_VERTS', 'XBE_VK_STEP_ON_COUNT', 'XBE_VK_ZBIAS_INDEXED', 'XBE_VK_ZLESS_AS_LEQUAL', 'XBE_VK_DUMP_POS_COUNTS', 'NCAA_TRACE_XAPIINIT',
 })
 
@@ -153,6 +153,9 @@ def main():
                     help="seconds to wait after Controller Select before START")
     ap.add_argument("--engine-wait", type=float, default=15,
                     help="maximum seconds to wait for engine entry after the ready event")
+    ap.add_argument("--no-gate-capture", action="store_true",
+                    help="leave XBE_VK_GATE_CAPTURE unset: its capture logs every draw of the gate present "
+                         "(tens of thousands of lines), a stall of up to a second per play that spoils pacing runs")
     ap.add_argument("--gate-capture", type=int,
                     help="capture the Nth field-gate flash (runtime hook writes the trigger)")
     ap.add_argument("--capture-every", type=int, default=0,
@@ -313,7 +316,8 @@ def main():
     frames.mkdir(exist_ok=True)
     env["XBE_CAPTURE_DIR"] = str(frames)
     env["XBE_TRACE_FIELDGATE"] = "1"
-    env["XBE_VK_GATE_CAPTURE"] = "1"
+    if not args.no_gate_capture:
+        env["XBE_VK_GATE_CAPTURE"] = "1"
     if args.capture_every:
         env["XBE_VK_CAPTURE_EVERY"] = str(args.capture_every)
     if args.gate_capture is not None:
