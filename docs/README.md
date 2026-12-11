@@ -4,6 +4,7 @@
 | --- | --- |
 | [handoff.md](handoff.md) | Where the investigation stands; start here |
 | [roadmap.md](roadmap.md) | Milestones and open blockers |
+| [porting-policy.md](porting-policy.md) | What stays faithful, what may be smoothed (and how) |
 | [local-workflow.md](local-workflow.md) | Research tools, and what must stay off GitHub |
 | [xdk-5455.md](xdk-5455.md) | XDK 5455 library identification and signature set |
 | [symbols-d3d-5455.md](symbols-d3d-5455.md), [symbols-dsound-5455.md](symbols-dsound-5455.md) | D3D8 / DirectSound symbol evidence |
