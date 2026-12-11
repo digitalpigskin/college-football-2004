@@ -27,11 +27,9 @@
 //   tab                      Back
 //   shift / ctrl, middle btn left / right stick click
 //
-// The layout is carried over unchanged from the Sims: Bustin' Out port this file came from, and the
-// third column is what each binding does there: there the camera was the right stick and nothing
-// else, which is why the right-button drag, Q / E, R / F and the wheel all drive that one stick.
-// Which of these inputs The Sims reads, and what its camera, its deadzones and its menus do with
-// them, has not been analysed for this title yet.
+// The layout came unchanged from the earlier port this file was taken from, and the third column
+// is what those keys did there. It has not been tuned for football yet. Here the left stick runs
+// and steers the kick-off aim, and the README's Controls table maps each key to its Xbox button.
 //
 // Collecting the keys and the mouse is the one platform split. Both platforms fill the State
 // snapshot below, and the one Apply under it turns that snapshot into the pad.

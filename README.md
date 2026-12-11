@@ -21,11 +21,28 @@ no original Xbox hardware, BIOS or Wine.
 | Build | Configures and builds with clang, CMake and Ninja on Linux, and on Windows (clang against the MSVC runtime). |
 | Boot | Loads `default.xbe`, resolves all 163 kernel imports, runs the title thread and frame loop. The title maps its own save drives, and settings save and load. |
 | Graphics | D3D8 on Vulkan. The intro, the front-end menus, team select and gameplay render. |
-| Input | XInput through SDL3 (keyboard and gamepad). A scripted pad drives automated runs. |
+| Input | Gamepads through SDL3, and the keyboard and mouse as player 1's pad (see Controls). A scripted pad drives automated runs. |
 | Audio | DirectSound through SDL3; voices mix without faults. |
 | Gameplay | Scripted runs (`scripts/play-route.sh`) play real downs: play calling, snaps, a running clock, punts and scoring, with the stadium, field, crowd and players rendering. Human stick control and longer sessions are untested. Open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
 
 For a one-page resume of the current investigation, read [docs/handoff.md](docs/handoff.md).
+
+## Controls
+
+A gamepad works as the original Xbox controller. Player 1 is the first pad plugged in, and pads can be plugged in or removed while the game runs.
+
+| Xbox controller | Xbox-style pad | Keyboard and mouse (player 1) |
+| --- | --- | --- |
+| A / B / X / Y | A / B / X / Y | Space / Escape or Backspace / X / Y |
+| Black / White | right bumper / left bumper | 1 / 2 |
+| Left / right trigger | left / right trigger | Z / C |
+| Left stick | left stick | W A S D |
+| Right stick | right stick | Q / E and R / F, or hold the right mouse button and drag; mouse wheel = up or down |
+| D-pad | D-pad | arrow keys |
+| Start / Back | Menu / View | Enter / Tab |
+| Left / right stick click | left / right stick click | Shift / Ctrl, or the middle mouse button |
+
+The keyboard and a pad on player 1 can be used together. Keys only count while the game window has focus. The game's own on-screen prompts name the Xbox buttons; this table translates them.
 
 ## Supported game version
 

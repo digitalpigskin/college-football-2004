@@ -8,6 +8,7 @@
 #include <string>
 
 #include "app/app.h"
+#include "common/input_kbm.h"
 #include "core/input.h"
 #include "core/log.h"
 
@@ -145,6 +146,8 @@ bool StepPad(int port, input::Pad& pad) {
 
 void AutostartPad(int port, input::Pad& pad) {
     if (StepPad(port, pad)) return;
+    // the keyboard and mouse as port 0's pad (input_kbm.cpp), merged with a real controller there
+    kbm::Apply(port, pad);
     static const bool enabled = [] {
         const char* v = std::getenv("NCAA_AUTOSTART");
         return v && v[0] && std::strcmp(v, "0") != 0;
@@ -206,10 +209,10 @@ const app::GameInfo app::kGame = {
     .init = nullptr,
     .loaded = nullptr,
     .window = nullptr,
-#if defined(_WIN32)
-    .message = nullptr,
+#if defined(_WIN32) && !defined(XBE_HOST_SDL)
+    .message = &kbm::Message,  // the Win32 host's keys reach the keyboard pad as window messages
 #else
-    .message = nullptr,
+    .message = nullptr,  // the SDL host: input_kbm.cpp reads SDL's keyboard state itself
 #endif
     .ui = nullptr,
     .pad = &AutostartPad,
