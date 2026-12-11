@@ -179,6 +179,10 @@ void AutostartPad(int port, input::Pad& pad) {
 // when their work is done instead of after the game's 2.7 s minimum display time (hooks.cpp,
 // 0x172400). Host smoothing, on by default; false restores the original timing.
 bool g_skip_message_hold = true;
+// settings.toml hide_progress_popups: do not draw the storage progress popups ("Checking hard
+// disk.", "Loading ...", "Saving ...") or the dimmed backdrop behind them (hooks.cpp, 0x2553E0).
+// Popups with buttons always show. Host smoothing, on by default; false shows them as the game does.
+bool g_hide_progress_popups = true;
 
 const app::GameInfo app::kGame = {
     .title = L"NCAA Football 2004",
@@ -189,7 +193,8 @@ const app::GameInfo app::kGame = {
     .splash = L"splash",
     .missing = L"Put the game in the assets folder: its disc image (.iso), or default.xbe with its Data folder beside it.",
     .images = {{"default.xbe", "NCAA2004"}},
-    .options = {{"skip_message_hold", &g_skip_message_hold, nullptr}},
+    .options = {{"skip_message_hold", &g_skip_message_hold, nullptr},
+                {"hide_progress_popups", &g_hide_progress_popups, nullptr}},
     .load = nullptr,
     .save = nullptr,
     .init = nullptr,

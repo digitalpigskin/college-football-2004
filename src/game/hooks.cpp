@@ -17,7 +17,8 @@ static bool g_playCallSeen = false;
 
 extern void PadSuppressSet(bool);
 extern int g_teamsel_stage2;
-extern bool g_skip_message_hold;  // settings.toml skip_message_hold (src/common/game_info.cpp)
+extern bool g_skip_message_hold;     // settings.toml skip_message_hold (src/common/game_info.cpp)
+extern bool g_hide_progress_popups;  // settings.toml hide_progress_popups (src/common/game_info.cpp)
 
 // Current FLDOBJ part being rendered (0x1FB270's eax/ecx), so the mesh-list and
 // mesh-entry traces can be limited to the field part 3.
@@ -3064,4 +3065,62 @@ X86_FUNC(sub_00172400) {
         return;
     }
     __imp__sub_00172400(ctx, base);
+}
+
+// Storage popups. The message builder 0x1F1110 (id and parameter on the stack) writes the popup's
+// text to the buffer in edx and its button list ("|^OK", "|Yes|^No", ...) to the buffer in ecx.
+// Progress messages (Checking, Loading, Saving, Deleting: ids 0x00-0x02, 0x11, 0x43) have no
+// buttons. UIStudio draws the progress popup, with its dimmed backdrop, as screen 8 of the screen
+// stack that 0x256650 walks, each entry drawn by 0x2553E0 from 0x2566E1; questions and errors use
+// other screens (a Dynasty question is screen 12, layer 43). The game may build the next message
+// while screen 8 is up, so the decision is taken once, when screen 8 appears, from the message
+// built just before it, and held until screen 8 leaves its stack. With hide_progress_popups, screen
+// 8 is not drawn while that decision says progress. The popup's script still runs: the work and the
+// timing are unchanged. NCAA_TRACE_POPUPS logs the messages and the screens of each stack.
+namespace {
+bool g_last_progress = false;  // the last message built has text and no buttons
+bool g_hide_popup = false;     // screen 8 is up and was opened for a progress message
+bool GuestEmpty(uint8_t* base, uint32_t p) { return p < 0x10000u || X86_MEM8(p) == 0; }
+}  // namespace
+X86_FUNC(__imp__sub_001F1110);
+X86_FUNC(sub_001F1110) {
+    const uint32_t text = ctx.edx, buttons = ctx.ecx, id = X86_MEM32(ctx.esp + 4), caller = X86_MEM32(ctx.esp);
+    __imp__sub_001F1110(ctx, base);
+    g_last_progress = !GuestEmpty(base, text) && GuestEmpty(base, buttons);
+    static const bool trace = std::getenv("NCAA_TRACE_POPUPS") != nullptr;
+    if (trace) LOGI("popup: message %02X from %08X, %s", id, caller, g_last_progress ? "progress" : "with buttons");
+}
+X86_FUNC(__imp__sub_00256650);
+X86_FUNC(sub_00256650) {
+    // Several stacks are drawn each frame: follow the one that holds screen 8.
+    static uint32_t popup_stack = 0;
+    const uint32_t stack = X86_MEM32(ctx.esp + 4), n = X86_MEM32(stack + 0x38), entries = X86_MEM32(stack + 0x3C);
+    bool popup = false;
+    for (uint32_t i = 0; i < n && i < 64; i++) popup |= X86_MEM16(entries + i * 0x14 + 4) == 8;
+    static const bool trace = std::getenv("NCAA_TRACE_POPUPS") != nullptr;
+    if (trace && n) {  // the screens of each populated stack, when they change
+        static std::unordered_map<uint32_t, std::string> last;
+        std::string list;
+        for (uint32_t i = 0; i < n && i < 16; i++)
+            list += " " + std::to_string(X86_MEM16(entries + i * 0x14 + 4)) + "/" + std::to_string(X86_MEM16(entries + i * 0x14 + 6));
+        if (last[stack] != list) { last[stack] = list; LOGI("popup: stack %08X:%s", stack, list.c_str()); }
+    }
+    if (popup && !popup_stack) {
+        popup_stack = stack;
+        g_hide_popup = g_last_progress;
+        if (trace) LOGI("popup: screen 8 opened on stack %08X, %s", stack, g_hide_popup ? "progress" : "not progress");
+    } else if (!popup && stack == popup_stack) {
+        popup_stack = 0;
+        g_hide_popup = false;
+    }
+    __imp__sub_00256650(ctx, base);
+}
+X86_FUNC(__imp__sub_002553E0);
+X86_FUNC(sub_002553E0) {
+    if (g_hide_progress_popups && g_hide_popup && X86_MEM32(ctx.esp) == 0x2566E6u &&
+        X86_MEM16(X86_MEM32(ctx.esp + 8) + 4) == 8) {
+        ctx.esp += 4;  // ret: pop the return address (the caller pops the arguments)
+        return;
+    }
+    __imp__sub_002553E0(ctx, base);
 }
