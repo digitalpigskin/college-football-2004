@@ -80,6 +80,7 @@ Then, in a new PowerShell window:
 ```powershell
 git clone --recurse-submodules https://github.com/digitalpigskin/college-football-2004.git
 cd college-football-2004
+mkdir assets                    # a fresh clone has no assets folder (git keeps no empty folders)
 copy C:\path\to\your\NCAA-Football-2004.iso assets\
 .\build.ps1                     # extracts default.xbe, generates code, builds (preset: release)
 .\out\build\release\NCAA2004.exe
