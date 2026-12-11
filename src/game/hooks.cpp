@@ -75,8 +75,7 @@ X86_FUNC(sub_00018F40) {
     // The original entry does push esi; ... pop esi; ret (net +4). Skipping the
     // body must still emulate that guest exit stack effect; otherwise every
     // screen-11 descriptor frame leaks 4 bytes.
-    if (std::getenv("XBE_HLE_RET") == nullptr || std::atoi(std::getenv("XBE_HLE_RET")) != 0)
-        ctx.esp += 4;
+    ctx.esp += 4;
 }
 
 // The next frame of that flush (sub_0001FFE0) walks guest-only D3D state tables (0x31930..) that
@@ -87,8 +86,7 @@ X86_FUNC(__imp__sub_0001FFE0);
 X86_FUNC(sub_0001FFE0) {
     (void)base;
     // Original: sub esp,8; ... pop esi; add esp,8; ret 4 (net +8).
-    if (std::getenv("XBE_HLE_RET") == nullptr || std::atoi(std::getenv("XBE_HLE_RET")) != 0)
-        ctx.esp += 8;
+    ctx.esp += 8;
 }
 
 // The guest state-flush dispatcher 0x20EC0 walks CDevice fields (notably +0x37C, the current
@@ -100,8 +98,7 @@ X86_FUNC(__imp__sub_00020EC0);
 X86_FUNC(sub_00020EC0) {
     (void)base;
     // Original: push ebx; push esi; ... pop esi; pop ebx; ret (net +4).
-    if (std::getenv("XBE_HLE_RET") == nullptr || std::atoi(std::getenv("XBE_HLE_RET")) != 0)
-        ctx.esp += 4;
+    ctx.esp += 4;
 }
 
 // Query flush/result function 0x118E0: writes the 6-dword command block at
