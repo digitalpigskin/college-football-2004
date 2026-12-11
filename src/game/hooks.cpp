@@ -17,6 +17,7 @@ static bool g_playCallSeen = false;
 
 extern void PadSuppressSet(bool);
 extern int g_teamsel_stage2;
+extern bool g_skip_message_hold;  // settings.toml skip_message_hold (src/common/game_info.cpp)
 
 // Current FLDOBJ part being rendered (0x1FB270's eax/ecx), so the mesh-list and
 // mesh-entry traces can be limited to the field part 3.
@@ -3046,4 +3047,21 @@ X86_FUNC(sub_002C4AAF) {
     const uint32_t a0 = X86_MEM32(ctx.esp + 4), a1 = X86_MEM32(ctx.esp + 8), a2 = X86_MEM32(ctx.esp + 12);
     __imp__sub_002C4AAF(ctx, base);
     if (trace) LOGI("XAPIINIT 002C4AAF a=%08X %08X %08X eax=%08X", a0, a1, a2, ctx.eax);
+}
+
+// UI script command handler 0x172400 (called from the UIStudio callback 0x1B7110 with the command
+// id in eax and the result slot in ebx). Commands 0x187/0x186/0x188 keep a storage message such as
+// "Loading settings from hard disk." on screen for a minimum time: 0x187 records the game clock
+// (0x22B5B0, 1/60 s from GetTickCount) at [0x466A14], and 0x186, polled each frame, reports 1
+// until more than 162 ticks (2.7 s) have passed. The load itself has finished by then. With
+// skip_message_hold the poll reports 0 at once, so the message closes when the work is done;
+// skip_message_hold = false keeps the original wait. See docs/porting-policy.md.
+X86_FUNC(__imp__sub_00172400);
+X86_FUNC(sub_00172400) {
+    if (g_skip_message_hold && ctx.eax == 0x186u) {
+        X86_MEM32(ctx.ebx) = 0;  // the minimum display time has passed
+        ctx.esp += 4;            // ret: pop the return address
+        return;
+    }
+    __imp__sub_00172400(ctx, base);
 }

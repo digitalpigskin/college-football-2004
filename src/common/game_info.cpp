@@ -175,6 +175,11 @@ void AutostartPad(int port, input::Pad& pad) {
 
 }  // namespace
 
+// settings.toml skip_message_hold: close storage messages ("Loading settings from hard disk.")
+// when their work is done instead of after the game's 2.7 s minimum display time (hooks.cpp,
+// 0x172400). Host smoothing, on by default; false restores the original timing.
+bool g_skip_message_hold = true;
+
 const app::GameInfo app::kGame = {
     .title = L"NCAA Football 2004",
     .short_title = L"NCAA Football 2004",
@@ -184,7 +189,7 @@ const app::GameInfo app::kGame = {
     .splash = L"splash",
     .missing = L"Put the game in the assets folder: its disc image (.iso), or default.xbe with its Data folder beside it.",
     .images = {{"default.xbe", "NCAA2004"}},
-    .options = {},
+    .options = {{"skip_message_hold", &g_skip_message_hold, nullptr}},
     .load = nullptr,
     .save = nullptr,
     .init = nullptr,

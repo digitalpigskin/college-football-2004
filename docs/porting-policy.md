@@ -39,7 +39,9 @@ These may differ from the console, through `settings.toml`:
 
 | Step | Decision | Why |
 |---|---|---|
-| Boot "Checking hard disk." / "Loading settings from hard disk." (2026-12-10) | **Kept**, no option | No free-space query runs during it. "Checking" (about 0.8 s) steps a counter 0..8. "Loading" stays up about 2.75 s after the 0.04 s settings read, and running guest time and frames 4× faster does not shorten it, so it covers real start-up work rather than a timer. Skipping it would skip that work. |
+| Boot "Checking hard disk." (2026-12-10) | **Kept** | No free-space query runs. The counter 0..8 most likely walks the hard disk and the eight memory-unit slots ("Checking controller 4, slot A." shows during it). |
+| Minimum display time of storage messages such as "Loading settings from hard disk." (2026-12-10) | **Option `skip_message_hold`, default on** | UI script commands 0x187/0x186 keep the message up until 2.7 s of `GetTickCount` time have passed. The settings read finishes 0.04 s after it appears, and about 1.4 s of game-time work follows. With the option on, the message closes when that work is done: boot is 1.2 s shorter. `false` restores the wait. A first analysis on 2026-12-10 called this wait real work; that was wrong. The wait follows the tick count, which `XBE_TIME_SCALE` did not scale. |
+| Dimmed screen and message panel behind storage messages | **Kept for now** | They belong to UIStudio screen 12 (the message popup), not to the text. Hiding them is possible future work. The work behind the message would still run (about 2.5 s at boot), with the title screen still. |
 | Save prompts and the profile save in Play Now and Dynasty | **Kept** | The game's real save system, mapped to `hdd3/E/UDATA` on the host. |
 
 The original disc stays the preservation copy: the build needs it, and every original behaviour
