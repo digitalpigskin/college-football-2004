@@ -1,4 +1,5 @@
 // What the runtime asks of this game. Strings must be set; hooks may stay null.
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
@@ -103,6 +104,12 @@ bool StepPad(int port, input::Pad& pad) {
         if (count > 40) count = 40;
     }
     poll_no++;
+    // NAME:N presses an analog button (A B X Y BLACK WHITE LT RT) at pressure N (0-255) instead of 255
+    uint8_t level = 0xFF;
+    if (const size_t c = name.find(':'); c != std::string::npos) {
+        level = uint8_t(std::clamp(std::atoi(name.c_str() + c + 1), 0, 255));
+        name = name.substr(0, c);
+    }
     const bool stick = name.starts_with("LS") || name.starts_with("RS");
     // NCAA_STEP_PULSE_MS: button press length (default 600 ms). Menus auto-repeat a held
     // direction, so 150 ms (xbased's XTest key hold) is one step per token.
@@ -120,10 +127,10 @@ bool StepPad(int port, input::Pad& pad) {
     else if (name == "DOWN") pad.buttons = uint16_t(pad.buttons | 0x0002);
     else if (name == "LEFT") pad.buttons = uint16_t(pad.buttons | 0x0004);
     else if (name == "RIGHT") pad.buttons = uint16_t(pad.buttons | 0x0008);
-    else if (name == "A") { pad.analog[0] = 0xFF; pad.buttons = uint16_t(pad.buttons | 0x1000); }
-    else if (name == "B") { pad.analog[1] = 0xFF; pad.buttons = uint16_t(pad.buttons | 0x2000); }
-    else if (name == "X") { pad.analog[2] = 0xFF; pad.buttons = uint16_t(pad.buttons | 0x4000); }
-    else if (name == "Y") { pad.analog[3] = 0xFF; pad.buttons = uint16_t(pad.buttons | 0x8000); }
+    else if (name == "A") { pad.analog[0] = level; pad.buttons = uint16_t(pad.buttons | 0x1000); }
+    else if (name == "B") { pad.analog[1] = level; pad.buttons = uint16_t(pad.buttons | 0x2000); }
+    else if (name == "X") { pad.analog[2] = level; pad.buttons = uint16_t(pad.buttons | 0x4000); }
+    else if (name == "Y") { pad.analog[3] = level; pad.buttons = uint16_t(pad.buttons | 0x8000); }
     else if (name == "LSUP") pad.ly = 30000;
     else if (name == "LSDOWN") pad.ly = -30000;
     else if (name == "LSLEFT") pad.lx = -30000;
@@ -134,10 +141,10 @@ bool StepPad(int port, input::Pad& pad) {
     else if (name == "RSRIGHT") pad.rx = 30000;
     // Black/White are analog pressure buttons on the original pad; the game's
     // Coach Cam reads the White pressure byte, so do not set the digital bits.
-    else if (name == "BLACK") pad.analog[4] = 0xFF;
-    else if (name == "WHITE") pad.analog[5] = 0xFF;
-    else if (name == "LT") pad.analog[6] = 0xFF;
-    else if (name == "RT") pad.analog[7] = 0xFF;
+    else if (name == "BLACK") pad.analog[4] = level;
+    else if (name == "WHITE") pad.analog[5] = level;
+    else if (name == "LT") pad.analog[6] = level;
+    else if (name == "RT") pad.analog[7] = level;
     else if (name == "LTHUMB") pad.buttons = uint16_t(pad.buttons | 0x0040);
     else if (name == "RTHUMB") pad.buttons = uint16_t(pad.buttons | 0x0080);
     return true;
