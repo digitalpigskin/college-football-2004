@@ -12,7 +12,8 @@ no original Xbox hardware, BIOS or Wine.
 > generated code is never committed or distributed.
 
 > [!WARNING]
-> **Not playable yet.** This is a bring-up build for developers. See [Status](#status).
+> **Early build.** Scripted runs play whole games, but human play has not been checked end to end.
+> See [Status](#status).
 
 ## Status
 
@@ -20,10 +21,11 @@ no original Xbox hardware, BIOS or Wine.
 | --- | --- |
 | Build | Configures and builds with clang, CMake and Ninja on Linux, and on Windows (clang against the MSVC runtime). |
 | Boot | Loads `default.xbe`, resolves all 163 kernel imports, runs the title thread and frame loop. The title maps its own save drives, and settings save and load. |
-| Graphics | D3D8 on Vulkan. The intro, the front-end menus, team select and gameplay render. |
+| Graphics | D3D8 on Vulkan. The intro, the front-end menus, team select and gameplay render. Rare single-frame turf flashes remain ([#81](https://github.com/digitalpigskin/college-football-2004/issues/81)). |
 | Input | Gamepads through SDL3, and the keyboard and mouse as player 1's pad (see Controls). A scripted pad drives automated runs. |
-| Audio | DirectSound through SDL3; voices mix without faults. |
-| Gameplay | Scripted runs (`scripts/play-route.sh`) play real downs: play calling, snaps, a running clock, punts and scoring, with the stadium, field, crowd and players rendering. Human stick control and longer sessions are untested. Open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
+| Audio | DirectSound through SDL3. Against the retail game in the xbased emulator, level and spectrum match within about 1 dB above 150 Hz in menus and gameplay ([docs/audio-fidelity.md](docs/audio-fidelity.md)). |
+| Gameplay | Scripted runs (`scripts/play-route.sh`) play whole games, kickoff to the Post-Game screen: play calling, snaps, a running clock, punts, scoring and quarter breaks, with no faults or memory growth over 50 minutes on Linux and Windows. Scripted stick input steers the ball carrier and the kick-off aim; a person playing a whole game has not been checked. Open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
+| Performance | 60 fps in menus and on the field, including on a Ryzen 3 2200G's integrated graphics. |
 
 For a one-page resume of the current investigation, read [docs/handoff.md](docs/handoff.md).
 
