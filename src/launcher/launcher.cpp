@@ -282,15 +282,16 @@ int Menu(int& focus, const std::vector<Item>& items, bool input) {
                 break;
             }
     int chosen = -1;
+    // the mouse first, so the whole menu is drawn with one focus
+    for (size_t i = 0; input && i < items.size(); i++) {
+        const float y = y0 + float(i) * step;
+        if (!items[i].enabled || !ImGui::IsMouseHoveringRect(c.P(x - 12, y - 4), c.P(x + w, y + h - 4), false)) continue;
+        if (ImGui::GetIO().MouseDelta.x != 0 || ImGui::GetIO().MouseDelta.y != 0) focus = int(i);
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) focus = chosen = int(i);
+    }
     for (size_t i = 0; i < items.size(); i++) {
         const float y = y0 + float(i) * step;
         const ImVec2 a = c.P(x - 12, y - 4), b = c.P(x + w, y + h - 4);
-        const bool hover = input && items[i].enabled && ImGui::IsMouseHoveringRect(a, b, false);
-        if (hover && (ImGui::GetIO().MouseDelta.x != 0 || ImGui::GetIO().MouseDelta.y != 0)) focus = int(i);
-        if (hover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-            focus = int(i);
-            chosen = int(i);
-        }
         const bool f = focus == int(i);
         if (f) {
             c.dl->AddRectFilled(a, b, IM_COL32(255, 255, 255, 170), c.S(h / 2));
@@ -586,13 +587,17 @@ void BrowserScreen(app::Launcher& l, bool input) {
     if (g_br.focus < g_br.top) g_br.top = g_br.focus;
     if (g_br.focus >= g_br.top + rows) g_br.top = g_br.focus - rows + 1;
     int chosen = -1;
+    // the mouse first, so the whole list is drawn with one focus
+    for (int i = g_br.top; input && i < std::min(n, g_br.top + rows); i++) {
+        const float y = y0 + float(i - g_br.top) * row;
+        if (!ImGui::IsMouseHoveringRect(c.P(x - 12, y - 2), c.P(x + w, y + row - 6), false)) continue;
+        if (ImGui::GetIO().MouseDelta.x != 0 || ImGui::GetIO().MouseDelta.y != 0) g_br.focus = i;
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) g_br.focus = chosen = i;
+    }
     for (int i = g_br.top; i < std::min(n, g_br.top + rows); i++) {
         const Entry& e = g_br.entries[size_t(i)];
         const float y = y0 + float(i - g_br.top) * row;
         const ImVec2 a = c.P(x - 12, y - 2), b = c.P(x + w, y + row - 6);
-        const bool hover = input && ImGui::IsMouseHoveringRect(a, b, false);
-        if (hover && (ImGui::GetIO().MouseDelta.x != 0 || ImGui::GetIO().MouseDelta.y != 0)) g_br.focus = i;
-        if (hover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) g_br.focus = chosen = i;
         const bool f = g_br.focus == i;
         if (f) {
             c.dl->AddRectFilled(a, b, IM_COL32(255, 255, 255, 170), c.S(17));
