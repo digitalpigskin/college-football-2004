@@ -46,6 +46,12 @@ A gamepad works as the original Xbox controller. Player 1 is the first pad plugg
 
 The keyboard and a pad on player 1 can be used together. Keys only count while the game window has focus. The game's own on-screen prompts name the Xbox buttons; this table translates them.
 
+## Custom rosters
+
+The game's players are unnamed ("QB #16"). `ncaa_roster` makes a template of every player from your
+own copy of the game, and imports the names you fill in as a roster save the game loads at start.
+No names ship with the project. See [docs/rosters.md](docs/rosters.md).
+
 ## Supported game version
 
 Only one release is supported:

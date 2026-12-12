@@ -17,6 +17,16 @@ else()
     FetchContent_MakeAvailable(xbe_sdk)
     set(SDK ${xbe_sdk_SOURCE_DIR})
 endif()
+# custom rosters (docs/rosters.md): the ncaa_roster tool and its tests. Host tools with no game data, so they
+# build in the host-tools configuration too; the game itself compiles src/roster through XBE_HOST_SOURCES.
+add_library(ncaa_roster_core STATIC src/roster/roster.cpp ${SDK}/runtime/kernel/disc.cpp ${SDK}/runtime/kernel/crypto.cpp)
+target_include_directories(ncaa_roster_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${SDK}/runtime)
+target_compile_definitions(ncaa_roster_core PUBLIC _CRT_SECURE_NO_WARNINGS)
+add_executable(ncaa_roster tools/ncaa_roster.cpp)
+target_link_libraries(ncaa_roster PRIVATE ncaa_roster_core)
+add_executable(test_roster tools/test_roster.cpp)
+target_link_libraries(test_roster PRIVATE ncaa_roster_core)
+
 option(XBE_HOST_TOOLS_ONLY "build only the SDK's host tools, not the game" OFF)
 if(XBE_HOST_TOOLS_ONLY)
     include(${SDK}/cmake/XbeTools.cmake)
