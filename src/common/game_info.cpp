@@ -9,6 +9,7 @@
 #include <string>
 
 #include "app/app.h"
+#include "launcher/launcher.h"
 #include "common/input_kbm.h"
 #include "core/input.h"
 #include "core/log.h"
@@ -216,6 +217,10 @@ const app::GameInfo app::kGame = {
     .load = nullptr,
     .save = nullptr,
     .init = nullptr,
+#if !defined(_WIN32) || defined(XBE_HOST_SDL)
+    .launcher = launcher::Frame,
+    .launcher_wanted = launcher::Wanted,
+#endif
     .loaded = nullptr,
     .window = nullptr,
 #if defined(_WIN32) && !defined(XBE_HOST_SDL)

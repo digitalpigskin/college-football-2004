@@ -116,6 +116,11 @@ bool BuildRosterSave(const DiscData& disc, std::istream& csv, std::vector<uint8_
 // not empty; backed_up says where.
 bool InstallRosterSave(const DiscData& disc, const std::vector<uint8_t>& save, const std::filesystem::path& title_dir,
                        const std::filesystem::path& backup_dir, std::filesystem::path& backed_up, std::string& error);
+// a roster save is installed in <title_dir>/F02F301C3DB7
+bool HasRosterSave(const std::filesystem::path& title_dir);
+// deletes it, after the same backup as InstallRosterSave; the game then starts with its default roster
+bool RemoveRosterSave(const std::filesystem::path& title_dir, const std::filesystem::path& backup_dir,
+                      std::filesystem::path& backed_up, std::string& error);
 
 // CSV fields of one line; quotes as RFC 4180. Exposed for tests.
 std::vector<std::string> SplitCsvLine(std::string_view line);

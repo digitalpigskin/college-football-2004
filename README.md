@@ -46,6 +46,12 @@ A gamepad works as the original Xbox controller. Player 1 is the first pad plugg
 
 The keyboard and a pad on player 1 can be used together. Keys only count while the game window has focus. The game's own on-screen prompts name the Xbox buttons; this table translates them.
 
+## Launcher
+
+The recomp opens to a launcher in the style of the game's menus. It's where you choose your disc image or
+game folder, set up custom rosters, and start the game. `--game <path>` skips it. See
+[docs/launcher.md](docs/launcher.md).
+
 ## Custom rosters
 
 The game's players are unnamed ("QB #16"). `ncaa_roster` makes a template of every player from your
@@ -161,3 +167,4 @@ this repository's GitHub Releases page.
 - [xbased](https://github.com/crazyriddler/xbased): the retail reference emulator used for comparisons.
 - [REA](https://github.com/morluto/rea) and [Ghidra](https://github.com/NationalSecurityAgency/ghidra): reverse-engineering tooling.
 - [xboxrecomp](https://github.com/sp00nznet/xboxrecomp), [UnleashedRecomp](https://github.com/hedge-dev/UnleashedRecomp) and [NCAAFootball14Recomp](https://github.com/LegendaryDoors/NCAAFootball14Recomp): prior art for how recompilation projects are run.
+- [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby: the launcher's typeface (Barlow Condensed, SIL Open Font License 1.1, `res/fonts/OFL.txt`).

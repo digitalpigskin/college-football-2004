@@ -27,4 +27,4 @@ if [ -n "${NCAA_HEADLESS:-}" ]; then
 fi
 exec timeout "${SECONDS_TO_RUN}s" gamescope \
     --backend headless -W "$W" -H "$H" -w "$W" -h "$H" -r "$REFRESH" -- \
-    env SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-dummy}" ./NCAA2004 ${NCAA_INSTANCE:+--instance "$NCAA_INSTANCE"}
+    env XBE_NO_LAUNCHER=1 SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-dummy}" ./NCAA2004 ${NCAA_INSTANCE:+--instance "$NCAA_INSTANCE"}

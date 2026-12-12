@@ -23,6 +23,12 @@ namespace fs = std::filesystem;
 
 namespace {
 
+// a path as UTF-8 text: path::string() is the ANSI code page on Windows, and throws for what it cannot hold
+std::string U8(const fs::path& p) {
+    const std::u8string u = p.u8string();
+    return std::string(u.begin(), u.end());
+}
+
 uint32_t U32(const uint8_t* p) { return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24; }
 uint16_t U16(const uint8_t* p) { return uint16_t(p[0] | p[1] << 8); }
 void Put32(uint8_t* p, uint32_t v) { for (int i = 0; i < 4; i++) p[i] = uint8_t(v >> (8 * i)); }
@@ -82,7 +88,7 @@ fs::path FindCi(const fs::path& dir, std::string_view name) {
     if (!fs::is_directory(dir, ec)) return {};
     const std::string want = Lower(name);
     for (const auto& e : fs::directory_iterator(dir, ec))
-        if (Lower(e.path().filename().string()) == want) return e.path();
+        if (Lower(U8(e.path().filename())) == want) return e.path();
     return {};
 }
 
@@ -99,14 +105,14 @@ bool WriteFileAtomic(const fs::path& p, const void* data, size_t size, std::stri
     {
         std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
         if (!f || !f.write(static_cast<const char*>(data), std::streamsize(size))) {
-            error = "cannot write " + tmp.string();
+            error = "cannot write " + U8(tmp);
             return false;
         }
     }
     std::error_code ec;
     fs::rename(tmp, p, ec);
     if (ec) {
-        error = "cannot replace " + p.string() + ": " + ec.message();
+        error = "cannot replace " + U8(p) + ": " + ec.message();
         return false;
     }
     return true;
@@ -325,34 +331,34 @@ bool LoadDisc(const fs::path& game, DiscData& out, std::string& error) {
     std::vector<uint8_t>* dst[] = {&out.template_dat, &out.roster_dat, &out.icons_dat};
     std::error_code ec;
     fs::path p = game;
-    if (fs::is_regular_file(p, ec) && Lower(p.extension().string()) != ".iso") p = p.parent_path();  // default.xbe
+    if (fs::is_regular_file(p, ec) && Lower(U8(p.extension())) != ".iso") p = p.parent_path();  // default.xbe
     if (fs::is_directory(p, ec)) {
-        fs::path data = Lower(p.filename().string()) == "data" ? p : FindCi(p, "Data");
+        fs::path data = Lower(U8(p.filename())) == "data" ? p : FindCi(p, "Data");
         if (!data.empty() && !FindCi(data, kFiles[0]).empty()) {
             for (int i = 0; i < 3; i++) {
                 const fs::path f = FindCi(data, kFiles[i]);
                 if (f.empty() || !ReadFile(f, *dst[i])) {
-                    error = std::string("missing ") + kFiles[i] + " in " + data.string();
+                    error = std::string("missing ") + kFiles[i] + " in " + U8(data);
                     return false;
                 }
             }
             return true;
         }
         for (const auto& e : fs::directory_iterator(p, ec))  // a folder holding a disc image, like assets/
-            if (e.is_regular_file(ec) && Lower(e.path().extension().string()) == ".iso") {
+            if (e.is_regular_file(ec) && Lower(U8(e.path().extension())) == ".iso") {
                 p = e.path();
                 break;
             }
     }
     if (!fs::is_regular_file(p, ec)) {
-        error = "no game found at " + game.string() + " (a disc image, or a folder with the game's Data folder)";
+        error = "no game found at " + U8(game) + " (a disc image, or a folder with the game's Data folder)";
         return false;
     }
     kernel::Disc disc;
     if (!disc.Open(p, error)) return false;
     for (int i = 0; i < 3; i++)
         if (!disc.Load(std::string("Data\\") + kFiles[i], *dst[i])) {
-            error = std::string("missing Data\\") + kFiles[i] + " on " + p.string();
+            error = std::string("missing Data\\") + kFiles[i] + " on " + U8(p);
             return false;
         }
     return true;
@@ -442,15 +448,19 @@ std::vector<std::string> SplitCsvLine(std::string_view line) {
 }
 
 bool ValidName(std::string_view name, int max, std::string& why) {
+    // characters first: an accented letter is two bytes, and "too long" would hide the real problem
+    for (size_t i = 0; i < name.size(); i++) {
+        const uint8_t c = uint8_t(name[i]);
+        if (c < 0x80 && (std::isalnum(c) || c == ' ' || c == '.' || c == '\'' || c == '-')) continue;
+        size_t n = 1;  // the whole UTF-8 sequence, so the message shows the character and not one byte of it
+        if (c >= 0xC0) n = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2;
+        why = "has a character the game cannot show ('" + std::string(name.substr(i, n)) + "'); use A-Z, digits, space, . ' -";
+        return false;
+    }
     if (int(name.size()) > max) {
         why = "longer than " + std::to_string(max) + " letters";
         return false;
     }
-    for (char c : name)
-        if (!(std::isalnum(uint8_t(c)) || c == ' ' || c == '.' || c == '\'' || c == '-') || uint8_t(c) >= 0x80) {
-            why = std::string("has a character the game cannot show ('") + c + "'); use A-Z, digits, space, . ' -";
-            return false;
-        }
     return true;
 }
 
@@ -599,6 +609,55 @@ bool BuildRosterSave(const DiscData& disc, std::istream& csv, std::vector<uint8_
     return true;
 }
 
+namespace {
+
+// copies the roster save folder to <backup_dir>/<local time>/ when it holds a roster
+bool BackUp(const fs::path& dir, const fs::path& backup_dir, fs::path& backed_up, std::string& error) {
+    std::error_code ec;
+    if (backup_dir.empty() || !fs::exists(dir / kSaveFile, ec)) return true;
+    char stamp[32];
+    const std::time_t now = std::time(nullptr);
+    std::tm tm{};
+#if defined(_WIN32)
+    localtime_s(&tm, &now);
+#else
+    localtime_r(&now, &tm);
+#endif
+    std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &tm);
+    backed_up = backup_dir / stamp;
+    fs::create_directories(backed_up, ec);
+    for (const auto& e : fs::directory_iterator(dir, ec)) {
+        if (ec) break;
+        fs::copy_file(e.path(), backed_up / e.path().filename(), fs::copy_options::overwrite_existing, ec);
+        if (ec) break;
+    }
+    if (ec) {
+        error = "cannot back up the current roster to " + U8(backed_up) + ": " + ec.message();
+        return false;
+    }
+    return true;
+}
+
+}  // namespace
+
+bool HasRosterSave(const fs::path& title_dir) {
+    std::error_code ec;
+    return fs::exists(title_dir / kSaveFolder / kSaveFile, ec);
+}
+
+bool RemoveRosterSave(const fs::path& title_dir, const fs::path& backup_dir, fs::path& backed_up, std::string& error) {
+    backed_up.clear();
+    const fs::path dir = title_dir / kSaveFolder;
+    if (!BackUp(dir, backup_dir, backed_up, error)) return false;
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    if (ec) {
+        error = "cannot remove " + U8(dir) + ": " + ec.message();
+        return false;
+    }
+    return true;
+}
+
 bool InstallRosterSave(const DiscData& disc, const std::vector<uint8_t>& save, const fs::path& title_dir,
                        const fs::path& backup_dir, fs::path& backed_up, std::string& error) {
     backed_up.clear();
@@ -609,27 +668,10 @@ bool InstallRosterSave(const DiscData& disc, const std::vector<uint8_t>& save, c
     }
     std::error_code ec;
     const fs::path dir = title_dir / kSaveFolder;
-    if (!backup_dir.empty() && fs::exists(dir / kSaveFile, ec)) {
-        char stamp[32];
-        const std::time_t now = std::time(nullptr);
-        std::tm tm{};
-#if defined(_WIN32)
-        localtime_s(&tm, &now);
-#else
-        localtime_r(&now, &tm);
-#endif
-        std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &tm);
-        backed_up = backup_dir / stamp;
-        fs::create_directories(backed_up, ec);
-        for (const auto& e : fs::directory_iterator(dir, ec)) fs::copy_file(e.path(), backed_up / e.path().filename(), ec);
-        if (ec) {
-            error = "cannot back up the current roster to " + backed_up.string() + ": " + ec.message();
-            return false;
-        }
-    }
+    if (!BackUp(dir, backup_dir, backed_up, error)) return false;
     fs::create_directories(dir, ec);
     if (ec) {
-        error = "cannot create " + dir.string() + ": " + ec.message();
+        error = "cannot create " + U8(dir) + ": " + ec.message();
         return false;
     }
     // SaveMeta.xbx: UTF-16LE with a byte order mark, "Name=Rost-Rost1" and CRLF, as the game writes it

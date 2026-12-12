@@ -192,6 +192,7 @@ void TestCsv() {
     CHECK(roster::ValidName("D'Andrea", 12, why) && roster::ValidName("St. John-Smith", 14, why) && roster::ValidName("", 10, why));
     CHECK(!roster::ValidName("Abcdefghijk", 10, why));
     CHECK(!roster::ValidName("Jos\xC3\xA9", 10, why) && !roster::ValidName("a,b", 10, why));
+    CHECK(!roster::ValidName("Ren\xC3\xA9" "eeeeee", 10, why) && why.find("'\xC3\xA9'") != std::string::npos);
     CHECK(roster::PositionFromName(" qb ") == 0 && roster::PositionFromName("ROLB") == 15 && roster::PositionFromName("XX") == -1);
 }
 
@@ -273,6 +274,10 @@ void TestImport() {
     const bool again = roster::InstallRosterSave(disc, save, dir / "title", dir / "backups", backed, error);
     if (!again) std::fprintf(stderr, "second install: %s\n", error.c_str());
     CHECK(again && !backed.empty() && fs::exists(backed / "Rost-Rost1", ec));
+    CHECK(roster::HasRosterSave(dir / "title"));
+    fs::path removed;
+    CHECK(roster::RemoveRosterSave(dir / "title", dir / "backups", removed, error) && !roster::HasRosterSave(dir / "title"));
+    CHECK(!fs::exists(folder, ec));
     fs::remove_all(dir, ec);
 }
 

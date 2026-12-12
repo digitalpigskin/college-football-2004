@@ -4,8 +4,12 @@ The game's players have no names: the rosters list them by position and number (
 give them names by filling in a roster template and importing it. The recomp ships no names; the
 template is made from your own copy of the game, and you supply the names.
 
-The tool is `ncaa_roster`, built with the game (`out/build/linux-release/ncaa_roster` on Linux,
-`ncaa_roster.exe` beside `NCAA2004.exe` on Windows). A launcher screen for the same steps is planned.
+The launcher's **Rosters** screen ([launcher.md](launcher.md)) does all of this. With a controller
+alone, **Make Template...** saves the template into a folder you choose, and **Import Roster...** reads
+it back. **Use Default Roster** removes a custom
+roster again, after backing it up. The same steps also run from the command line with `ncaa_roster`,
+which is built with the game (`out/build/linux-release/ncaa_roster` on Linux, `ncaa_roster.exe`
+beside `NCAA2004.exe` on Windows). The commands follow.
 
 ## 1. Make the template
 
