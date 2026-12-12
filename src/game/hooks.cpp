@@ -3067,16 +3067,18 @@ X86_FUNC(sub_00172400) {
 // Storage popups. The message builder 0x1F1110 (id and parameter on the stack) writes the popup's
 // text to the buffer in edx and its button list ("|^OK", "|Yes|^No", ...) to the buffer in ecx.
 // Progress messages (Checking, Loading, Saving, Deleting: ids 0x00-0x02, 0x11, 0x43) have no
-// buttons. UIStudio draws the progress popup, with its dimmed backdrop, as screen 8 of the screen
-// stack that 0x256650 walks, each entry drawn by 0x2553E0 from 0x2566E1; questions and errors use
-// other screens (a Dynasty question is screen 12, layer 43). The game may build the next message
+// buttons. UIStudio draws the progress popup, with its dimmed backdrop, as screen 8 layer 4 of the
+// screen stack that 0x256650 walks, each entry drawn by 0x2553E0 from 0x2566E1; questions and errors
+// use other screens (a Dynasty question is screen 12, layer 43). Screen 8 has other layers that are
+// whole screens, not popups: the Load Dynasty "Location" picker is 8/3 and 8/6, opened right after a
+// progress message, so only layer 4 is ever hidden. The game may build the next message
 // while screen 8 is up, so the decision is taken once, when screen 8 appears, from the message
 // built just before it, and held until screen 8 leaves its stack. With hide_progress_popups, screen
 // 8 is not drawn while that decision says progress. The popup's script still runs: the work and the
 // timing are unchanged. NCAA_TRACE_POPUPS logs the messages and the screens of each stack.
 namespace {
 bool g_last_progress = false;  // the last message built has text and no buttons
-bool g_hide_popup = false;     // screen 8 is up and was opened for a progress message
+bool g_hide_popup = false;     // the popup (screen 8 layer 4) is up and was opened for a progress message
 bool GuestEmpty(uint8_t* base, uint32_t p) { return p < 0x10000u || X86_MEM8(p) == 0; }
 }  // namespace
 X86_FUNC(__imp__sub_001F1110);
@@ -3093,7 +3095,8 @@ X86_FUNC(sub_00256650) {
     static uint32_t popup_stack = 0;
     const uint32_t stack = X86_MEM32(ctx.esp + 4), n = X86_MEM32(stack + 0x38), entries = X86_MEM32(stack + 0x3C);
     bool popup = false;
-    for (uint32_t i = 0; i < n && i < 64; i++) popup |= X86_MEM16(entries + i * 0x14 + 4) == 8;
+    for (uint32_t i = 0; i < n && i < 64; i++)
+        popup |= X86_MEM16(entries + i * 0x14 + 4) == 8 && X86_MEM16(entries + i * 0x14 + 6) == 4;
     static const bool trace = std::getenv("NCAA_TRACE_POPUPS") != nullptr;
     if (trace && n) {  // the screens of each populated stack, when they change
         static std::unordered_map<uint32_t, std::string> last;
@@ -3115,7 +3118,7 @@ X86_FUNC(sub_00256650) {
 X86_FUNC(__imp__sub_002553E0);
 X86_FUNC(sub_002553E0) {
     if (g_hide_progress_popups && g_hide_popup && X86_MEM32(ctx.esp) == 0x2566E6u &&
-        X86_MEM16(X86_MEM32(ctx.esp + 8) + 4) == 8) {
+        X86_MEM16(X86_MEM32(ctx.esp + 8) + 4) == 8 && X86_MEM16(X86_MEM32(ctx.esp + 8) + 6) == 4) {
         ctx.esp += 4;  // ret: pop the return address (the caller pops the arguments)
         return;
     }
