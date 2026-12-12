@@ -35,7 +35,10 @@ static int SetDefault(const char* name, const char* value) {
 #endif
 }
 [[maybe_unused]] static const int kZlessDefault = SetDefault("XBE_VK_ZLESS_AS_LEQUAL", "1");
-[[maybe_unused]] static const int kBaseBiasDefault = SetDefault("XBE_VK_ZBIAS_INDEXED", "3526:200,190:100");
+// Reversed depth (the SDK default since #93) fixes the flashes without a bias: 3 one-frame flashes in
+// 9537 frames and no grey seam. The bias stays the default only with XBE_VK_REVERSED_Z=0.
+static bool NormalDepth() { const char* v = std::getenv("XBE_VK_REVERSED_Z"); return v && *v == '0'; }
+[[maybe_unused]] static const int kBaseBiasDefault = NormalDepth() ? SetDefault("XBE_VK_ZBIAS_INDEXED", "3526:200,190:100") : 0;
 
 namespace {
 

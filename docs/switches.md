@@ -10,12 +10,12 @@ code is the reference.
 
 | Switch | Kind | First read | Description |
 | --- | --- | --- | --- |
-| `NCAA_AUTOSTART` | setting | `src/common/game_info.cpp:158` | the keyboard and mouse as port 0's pad (input_kbm.cpp), merged with a real controller there |
+| `NCAA_AUTOSTART` | setting | `src/common/game_info.cpp:161` | the keyboard and mouse as port 0's pad (input_kbm.cpp), merged with a real controller there |
 | `NCAA_HEADLESS` | setting | `sdk/runtime/app/main_sdl.cpp:582` (+1 files) | NCAA_HEADLESS=1 (with SDL_VIDEODRIVER=dummy): no window, no surface, |
 | `NCAA_INSTANCE` | setting | `scripts/run-headless.sh:26` |  |
 | `NCAA_REFRESH` | setting | `scripts/run-headless.sh:15` |  |
-| `NCAA_STEP` | capture | `src/common/game_info.cpp:54` |  |
-| `NCAA_STEP_PULSE_MS` | capture | `src/common/game_info.cpp:117` | NCAA_STEP_PULSE_MS: button press length (default 600 ms). Menus auto-repeat a held direction, so 150 ms (xbased's XTest key hold) is one step per token. |
+| `NCAA_STEP` | capture | `src/common/game_info.cpp:57` |  |
+| `NCAA_STEP_PULSE_MS` | capture | `src/common/game_info.cpp:120` | NCAA_STEP_PULSE_MS: button press length (default 600 ms). Menus auto-repeat a held direction, so 150 ms (xbased's XTest key hold) is one step per token. |
 | `NCAA_TRACE_POPUPS` | trace | `src/game/hooks.cpp:2911` |  |
 | `NCAA_TRACE_XAPIINIT` | trace | `src/game/hooks.cpp:2829` | XAPI process startup (0x2C4DA5) maps T: and U: through 0x2C4A5A(title id, ...). NCAA_TRACE_XAPIINIT=1 logs both and the mapper's NTSTATUS. |
 | `XBE_ALLOW_HIGH_CONTIG` | setting | `sdk/runtime/kernel/memory.cpp:393` |  |
@@ -64,7 +64,7 @@ code is the reference.
 | `XBE_PUSHREC_HOST` | setting | `src/game/hooks.cpp:738` | Host-side record/replay of the field/stadium batches (see hle::rec in the SDK). 0x23CD0 starts a recording, 0x23D40 ends it, 0x23A30 replays it. The replay n... |
 | `XBE_RUN_ID` | setting | `src/game/hooks.cpp:231` | Team-select handshake trace state (run-scoped by the harness-supplied id). |
 | `XBE_STATE_VERIFY` | setting | `sdk/runtime/gpu/render_thread.cpp:548` | XBE_STATE_VERIFY: every state piece compared, and a change no mark covered logged; XBE_NO_STATE_DIRTY: every |
-| `XBE_TIME_SCALE` | setting | `src/common/game_info.cpp:65` (+1 files) |  |
+| `XBE_TIME_SCALE` | setting | `src/common/game_info.cpp:68` (+1 files) |  |
 | `XBE_TIME_SCALE_STAGE2` | setting | `src/game/hooks.cpp:2455` (+2 files) | XBE_TIME_SCALE_STAGE2: switch the virtual clock at the first engine entry, keeping the timing-sensitive front-end at the boot scale. |
 | `XBE_TRACE_B40` | trace | `src/game/hooks.cpp:2217` |  |
 | `XBE_TRACE_BINK` | trace | `sdk/runtime/xdk/bink.cpp:14` |  |
@@ -96,7 +96,7 @@ code is the reference.
 | `XBE_TRACE_MESH_CALLER` | trace | `src/game/hooks.cpp:827` | Runtime caller trace for the indexed-mesh submitter 0x215930. The emitter hook above only shows the batch emitter; this shows which scene path submits the me... |
 | `XBE_TRACE_MODE` | trace | `src/game/hooks.cpp:1378` | Log-only mode-manager probes. 0x361660 holds 11 {enter, update, exit} records; 0x7BA00 switches records and 0x7B990 dispatches an update when the GameLoop's... |
 | `XBE_TRACE_MODELS` | trace | `src/game/hooks.cpp:923` | Model loader 0x1F2D30(path, flags) returns a handle; the scene loads from the path table at 0x3C75A0 (index 0 fields.xbm, 1 fieldlines.xbm, 2 stadium.xbm). S... |
-| `XBE_TRACE_PADSTALE` | trace | `src/common/game_info.cpp:90` |  |
+| `XBE_TRACE_PADSTALE` | trace | `src/common/game_info.cpp:93` |  |
 | `XBE_TRACE_PADWIN` | trace | `sdk/runtime/xdk/xapi.cpp:138` |  |
 | `XBE_TRACE_PHASE1` | trace | `src/game/hooks.cpp:1390` |  |
 | `XBE_TRACE_PLAYCTL` | trace | `src/game/hooks.cpp:2102` | Player action 0x90990(p1, control, value): control 0x5C starts the play (0x13B6D0) when the controller/side gates hold. XBE_TRACE_PLAYCTL=1 logs each distinc... |
@@ -154,7 +154,7 @@ code is the reference.
 | `XBE_VK_GATE_CAPTURE` | capture | `src/game/hooks.cpp:649` (+1 files) | XBE_VK_GATE_CAPTURE: request a frame capture at the first flash that |
 | `XBE_VK_GATE_DELAY` | setting | `sdk/runtime/gpu/vulkan.cpp:2801` |  |
 | `XBE_VK_GATE_FLASH` | setting | `src/game/hooks.cpp:657` | XBE_VK_GATE_FLASH=<n> picks which gate flash to capture (2 = the mode-2/kickoff entry in the natural route, where the FLDOBJ batch runs). |
-| `XBE_VK_REVERSED_Z` | setting | `sdk/runtime/gpu/vulkan.cpp:185` | XBE_VK_REVERSED_Z=0: normal depth; Vulkan only, reversed by default (#81) |
+| `XBE_VK_REVERSED_Z` | setting | `src/common/game_info.cpp:40` (+1 files) | 9537 frames and no grey seam. The bias stays the default only with XBE_VK_REVERSED_Z=0. |
 | `XBE_VK_SHOT_TARGETS` | capture | `sdk/runtime/gpu/vulkan.cpp:3441` | XBE_VK_SHOT_TARGETS=1: also save every offscreen color target drawn this |
 | `XBE_VK_STEP_DETAIL_DRAWS` | capture | `sdk/runtime/gpu/vulkan.cpp:2422` | Optional deeper diagnostics for individual zero-based draw prefixes. The ordinary step log only samples four vertices and omits shader source. |
 | `XBE_VK_STEP_DRAWS` | capture | `sdk/runtime/gpu/vulkan.cpp:2294` | Optional draw-prefix captures for a single present. The numbers in the comma-separated list are zero-based Draw calls, captured before the call. |
