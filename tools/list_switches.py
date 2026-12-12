@@ -19,10 +19,10 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCES = [ROOT / "src", ROOT / "sdk" / "runtime", ROOT / "scripts", ROOT / "tools"]
 SUFFIXES = {".cpp", ".h", ".hpp", ".c", ".py", ".sh", ".cmake"}
-READ = re.compile(r'(?:getenv|Getenv|environ(?:\.get)?|os\.environ)\s*[\(\[]\s*"((?:XBE|NCAA)_[A-Z0-9_]+)"')
+READ = re.compile(r'(?:getenv|Getenv|XBE_GETENV|environ(?:\.get)?|os\.environ)\s*[\(\[]\s*"((?:XBE|NCAA)_[A-Z0-9_]+)"')
 SHELL_READ = re.compile(r'\$\{?((?:XBE|NCAA)_[A-Z0-9_]+)')
-DEFAULT_ON = re.compile(r'(?:!\s*(?:std::)?(?:xbe::)?(?:getenv|Getenv)\(\s*"((?:XBE|NCAA)_[A-Z0-9_]+)"\s*\))'
-                        r'|(?:(?:getenv|Getenv)\(\s*"((?:XBE|NCAA)_[A-Z0-9_]+)"\s*\)\s*==\s*nullptr)')
+DEFAULT_ON = re.compile(r'(?:!\s*(?:std::)?(?:xbe::)?(?:getenv|Getenv|XBE_GETENV)\(\s*"((?:XBE|NCAA)_[A-Z0-9_]+)"\s*\))'
+                        r'|(?:(?:getenv|Getenv|XBE_GETENV)\(\s*"((?:XBE|NCAA)_[A-Z0-9_]+)"\s*\)\s*==\s*nullptr)')
 KINDS = [("TRACE", "trace"), ("DUMP", "dump"), ("CAPTURE", "capture"), ("SHOT", "capture"),
          ("STEP", "capture"), ("FORCE", "force"), ("SKIP", "skip"), ("NO_", "disable"),
          ("DEBUG", "debug"), ("LOG", "trace"), ("PERF", "perf"), ("PACING", "perf"), ("DIAG", "debug")]
