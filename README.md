@@ -21,7 +21,7 @@ no original Xbox hardware, BIOS or Wine.
 | --- | --- |
 | Build | Configures and builds with clang, CMake and Ninja on Linux, and on Windows (clang against the MSVC runtime). |
 | Boot | Loads `default.xbe`, resolves all 163 kernel imports, runs the title thread and frame loop. The title maps its own save drives, and settings save and load. |
-| Graphics | D3D8 on Vulkan. The intro, the front-end menus, team select and gameplay render. Rare single-frame turf flashes remain ([#81](https://github.com/digitalpigskin/college-football-2004/issues/81)). |
+| Graphics | D3D8 on Vulkan. The intro, the front-end menus, team select and gameplay render. |
 | Input | Gamepads through SDL3, and the keyboard and mouse as player 1's pad (see Controls). A scripted pad drives automated runs. |
 | Audio | DirectSound through SDL3. Against the retail game in the xbased emulator, level and spectrum match within about 1 dB above 150 Hz in menus and gameplay ([docs/audio-fidelity.md](docs/audio-fidelity.md)). |
 | Gameplay | Scripted runs (`scripts/play-route.sh`) play whole games, kickoff to the Post-Game screen: play calling, snaps, a running clock, punts, scoring and quarter breaks, with no faults or memory growth over 50 minutes on Linux and Windows. Scripted stick input steers the ball carrier and the kick-off aim; a person playing a whole game has not been checked. Open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
