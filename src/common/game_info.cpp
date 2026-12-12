@@ -12,7 +12,6 @@
 #include "core/input.h"
 #include "core/log.h"
 
-bool PadSuppressActive();  // SDK input layer
 
 // The field's base (3526-index) and grass (190-index) meshes lie on the same z = 0 plane and both
 // draw with depth func LESS; the grass must win. Host GPUs (and the xbased reference) round each
@@ -90,14 +89,6 @@ bool StepPad(int port, input::Pad& pad) {
         }
     }
     if (held.empty() || held == "NONE") return true;
-    if (::PadSuppressActive() && held != "ARM") {
-        static std::string last_dropped;
-        if (held != last_dropped) {
-            last_dropped = held;
-            LOGI("SUPPRESSED seq=%ld token=%s", applied_seq, held.c_str());
-        }
-        return true;
-    }
     std::string name = held;
     int count = 1;
     if (const size_t x = held.rfind('x'); x != std::string::npos && x + 1 < held.size() &&

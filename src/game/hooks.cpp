@@ -15,8 +15,6 @@ static bool g_playCallSeen = false;
 #include "xdk/d3d8.h"
 #include "xdk/d3d8_rec.h"
 
-extern void PadSuppressSet(bool);
-extern int g_teamsel_stage2;
 extern bool g_skip_message_hold;     // settings.toml skip_message_hold (src/common/game_info.cpp)
 extern bool g_hide_progress_popups;  // settings.toml hide_progress_popups (src/common/game_info.cpp)
 
@@ -2810,8 +2808,6 @@ X86_FUNC(sub_001B7110) {
              (unsigned long long)Phase1Ms(), event, screen, a3 & 0xFFFFu, a3,
              X86_MEM32(ctx.esp + 0x10u), X86_MEM32(ctx.esp + 0x14u), X86_MEM32(ctx.esp));
     if (screen == 1u && event == 0x80000006u && (a3 & 1u) == 1u) {
-        ::g_teamsel_stage2 = 1;
-        ::PadSuppressSet(false);
         LOGE("TEAMSEL stage2_seen a3=%08X team=%u", a3, X86_MEM32(0x466640u));
     }
     if (event == 0x80000000u && screen == 1u) g_teamSelectSeen = true;
