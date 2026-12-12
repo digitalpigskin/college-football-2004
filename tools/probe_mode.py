@@ -267,6 +267,8 @@ def main():
     if not 1 <= args.menu_pulses <= 40:
         ap.error("--menu-pulses must be between 1 and 40")
 
+    if args.output_parent:
+        pathlib.Path(args.output_parent).mkdir(parents=True, exist_ok=True)
     directory = pathlib.Path(tempfile.mkdtemp(prefix="ncaa_mode_", dir=args.output_parent))
     pad, log = directory / "pad", directory / "game.log"
 
