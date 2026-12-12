@@ -46,14 +46,14 @@ code is the reference.
 | `XBE_FONT_WORLD` | setting | `sdk/runtime/xdk/d3d8.cpp:1858` |  |
 | `XBE_FONT_Z0` | setting | `sdk/runtime/gpu/vulkan.cpp:2533` |  |
 | `XBE_FONT_ZALWAYS` | setting | `sdk/runtime/gpu/vulkan.cpp:2340` |  |
-| `XBE_LAUNCHER_KEYS` | setting | `sdk/runtime/app/launcher_sdl.cpp:49` | e.g. down,a,pad_b |
-| `XBE_LAUNCHER_PICK` | setting | `sdk/runtime/app/launcher_sdl.cpp:98` | e.g. /games/disc.iso\|/tmp/roster.csv |
-| `XBE_LAUNCHER_SHOT` | capture | `sdk/runtime/app/launcher_sdl.cpp:83` | a folder for the BMPs |
+| `XBE_LAUNCHER_KEYS` | setting | `sdk/runtime/app/launcher_sdl.cpp:50` | e.g. down,a,pad_b |
+| `XBE_LAUNCHER_PICK` | setting | `sdk/runtime/app/launcher_sdl.cpp:112` | e.g. /games/disc.iso\|/tmp/roster.csv |
+| `XBE_LAUNCHER_SHOT` | capture | `sdk/runtime/app/launcher_sdl.cpp:97` | a folder for the BMPs |
 | `XBE_MUTE` | setting | `sdk/runtime/audio/sdl_audio.cpp:197` (+1 files) | XBE_MUTE silences the output for automated runs on the owner's desktop. It turns the |
 | `XBE_NO_CALLBACK_ABI` | disable | `sdk/runtime/cpu/dispatch.cpp:96` |  |
 | `XBE_NO_CS_SPIN` | disable | `sdk/runtime/kernel/xboxkrnl.cpp:169` |  |
 | `XBE_NO_DEPTH_3D` | disable | `sdk/runtime/xdk/d3d8.cpp:1620` |  |
-| `XBE_NO_LAUNCHER` | disable | `sdk/runtime/app/launcher_sdl.cpp:122` | XBE_NO_LAUNCHER=1: straight into the game, as with --game |
+| `XBE_NO_LAUNCHER` | disable | `sdk/runtime/app/launcher_sdl.cpp:136` | XBE_NO_LAUNCHER=1: straight into the game, as with --game |
 | `XBE_NO_QUAD` | disable | `sdk/runtime/gpu/vulkan.cpp:1923` |  |
 | `XBE_NO_STATE_DIRTY` | disable | `sdk/runtime/gpu/render_thread.cpp:549` |  |
 | `XBE_NO_SURFACE_CACHE` | disable | `sdk/runtime/gpu/vulkan.cpp:1611` |  |

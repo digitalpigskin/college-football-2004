@@ -237,6 +237,10 @@ struct Hint {
     const char* label;
 };
 
+// a click on a hint in the bar presses that button: kept here and seen by the next frame's input
+char g_click_next = 0, g_click = 0;
+bool Clicked(char button) { return g_click == button; }
+
 void DrawBar(std::initializer_list<Hint> hints, const std::string& left = {}) {
     const float top = c.P(0, 652).y;
     c.dl->AddRectFilledMultiColor({0, top}, {c.win_w, c.win_h}, kBarTop, kBarTop, kBarBottom, kBarBottom);
@@ -244,10 +248,15 @@ void DrawBar(std::initializer_list<Hint> hints, const std::string& left = {}) {
     if (!left.empty()) Text(g_semi, kSmallPx, 64, 670, IM_COL32(200, 202, 206, 255), left);
     float x = kW - 64;
     for (auto it = std::rbegin(hints); it != std::rend(hints); ++it) {
-        x -= TextWidth(g_bold, kBodyPx, it->label);
-        Text(g_bold, kBodyPx, x, 668, kWhite, it->label);
-        x -= 30;
+        const float label_w = TextWidth(g_bold, kBodyPx, it->label), right = x;
+        x -= label_w + 30;
         const char b = it->button[0];
+        const ImVec2 ha = c.P(x - 6, 660), hb = c.P(right + 8, 712);
+        if (ImGui::IsMouseHoveringRect(ha, hb, false)) {
+            c.dl->AddRectFilled(ha, hb, IM_COL32(255, 255, 255, 36), c.S(8));
+            if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) g_click_next = b;
+        }
+        Text(g_bold, kBodyPx, x + 30, 668, kWhite, it->label);
         const ImU32 col = b == 'A' ? IM_COL32(60, 170, 60, 255) : b == 'B' ? IM_COL32(200, 40, 40, 255)
                         : b == 'X' ? IM_COL32(40, 100, 200, 255) : IM_COL32(210, 170, 20, 255);
         c.dl->AddCircleFilled(c.P(x + 12, 686), c.S(13), col);
@@ -302,13 +311,13 @@ int Menu(int& focus, const std::vector<Item>& items, bool input) {
         const ImU32 col = !items[i].enabled ? kInkFaint : f ? kFocusInk : kInk;
         Text(g_bold, kMenuPx, x + 14, y, col, Upper(items[i].label));
     }
-    if (input && chosen < 0 && KeyOnce({ImGuiKey_Enter, ImGuiKey_KeypadEnter, ImGuiKey_Space, ImGuiKey_GamepadFaceDown}))
+    if (input && chosen < 0 && (KeyOnce({ImGuiKey_Enter, ImGuiKey_KeypadEnter, ImGuiKey_Space, ImGuiKey_GamepadFaceDown}) || Clicked('A')))
         chosen = focus;
     if (chosen >= 0 && !items[size_t(chosen)].enabled) chosen = -1;
     return chosen;
 }
 
-bool Back(bool input) { return input && KeyOnce({ImGuiKey_Escape, ImGuiKey_Backspace, ImGuiKey_GamepadFaceRight}); }
+bool Back(bool input) { return input && (KeyOnce({ImGuiKey_Escape, ImGuiKey_Backspace, ImGuiKey_GamepadFaceRight}) || Clicked('B')); }
 
 // the panel at the right: a red heading strip and text lines
 struct Line {
@@ -501,7 +510,13 @@ void LoadDir(const fs::path& dir) {
     g_br.entries.clear();
     if (g_br.mode == Browse::SaveFolder) g_br.entries.push_back({Entry::Choose, "Save the Template Here", dir});
     if (g_br.mode == Browse::Game) g_br.entries.push_back({Entry::Choose, "Use This Folder", dir});
-    g_br.entries.push_back({Entry::Up, "Up a Folder", dir.parent_path()});
+    {
+        const fs::path parent = dir.parent_path();
+        const bool top = parent.empty() || parent == dir;
+        std::string pname = top ? std::string() : app::Utf8(parent.filename());
+        if (!top && pname.empty()) pname = app::Utf8(parent);  // a drive or /
+        g_br.entries.push_back({Entry::Up, top ? "Up to Places" : "Up to " + pname, top ? fs::path() : parent});
+    }
     std::vector<Entry> folders, files;
     std::error_code ec;
     fs::directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
@@ -567,11 +582,64 @@ std::string Fit(ImFont* f, float px, std::string t, float w) {
     return t + "...";
 }
 
+// the strip above the list: where the browser is, as a trail of folders; a click on one goes there
+void Location(bool input) {
+    const float x0 = 52, y = 116, h = 36, x1 = 596;
+    c.dl->AddRectFilled(c.P(x0, y), c.P(x1, y + h), IM_COL32(36, 38, 42, 215), c.S(6));
+    if (g_br.places) {
+        Text(g_bold, kBodyPx - 2, x0 + 14, y + 3, kWhite, "PLACES");
+        return;
+    }
+    // the folders from the root down; as many of the last ones as fit, the current one last and brightest
+    std::vector<std::pair<std::string, fs::path>> trail;
+    for (fs::path p = g_br.dir;; p = p.parent_path()) {
+        std::string name = app::Utf8(p.filename());
+        if (name.empty()) name = app::Utf8(p);  // the root: C:\ or /
+        trail.insert(trail.begin(), {name, p});
+        if (p.parent_path().empty() || p.parent_path() == p) break;
+    }
+    const std::string sep = "  >  ";
+    const float px = kBodyPx - 2, room = x1 - x0 - 28;
+    size_t first = trail.size() - 1;
+    float used = TextWidth(g_bold, px, Fit(g_bold, px, trail.back().first, room));
+    while (first > 0) {
+        const float add = TextWidth(g_semi, px, trail[first - 1].first + sep);
+        if (used + add + TextWidth(g_semi, px, "...  >  ") > room) break;
+        used += add;
+        first--;
+    }
+    float tx = x0 + 14;
+    if (first > 0) {
+        Text(g_semi, px, tx, y + 3, IM_COL32(170, 172, 178, 255), "..." + sep);
+        tx += TextWidth(g_semi, px, "..." + sep);
+    }
+    for (size_t i = first; i < trail.size(); i++) {
+        const bool last = i + 1 == trail.size();
+        const std::string name = last ? Fit(g_bold, px, trail[i].first, x1 - 14 - tx) : trail[i].first;
+        ImFont* f = last ? g_bold : g_semi;
+        const float tw = TextWidth(f, px, name);
+        const bool hover = input && !last && ImGui::IsMouseHoveringRect(c.P(tx - 4, y + 2), c.P(tx + tw + 4, y + h - 2), false);
+        if (hover) c.dl->AddRectFilled(c.P(tx - 4, y + 4), c.P(tx + tw + 4, y + h - 4), IM_COL32(255, 255, 255, 40), c.S(4));
+        Text(f, px, tx, y + 3, last ? kWhite : hover ? kWhite : IM_COL32(190, 192, 198, 255), name);
+        tx += tw;
+        if (!last) {
+            Text(g_semi, px, tx, y + 3, IM_COL32(140, 142, 148, 255), sep);
+            tx += TextWidth(g_semi, px, sep);
+        }
+        if (hover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            const fs::path to = trail[i].second;
+            LoadDir(to);
+            return;
+        }
+    }
+}
+
 void BrowserScreen(app::Launcher& l, bool input) {
     static const char* kTitles[] = {"Choose Game", "Import Roster", "Save Template"};
     DrawTitle(kTitles[int(g_br.mode)]);
-    const float x = 64, y0 = 146, row = 40, w = 520;
-    const int rows = 12, n = int(g_br.entries.size());
+    Location(input);  // first: a click there loads another folder before the list is counted
+    const float x = 64, y0 = 164, row = 40, w = 520;
+    const int rows = 11, n = int(g_br.entries.size());
     if (input && n > 0) {
         if (Key({ImGuiKey_UpArrow, ImGuiKey_GamepadDpadUp, ImGuiKey_GamepadLStickUp})) g_br.focus = (g_br.focus + n - 1) % n;
         if (Key({ImGuiKey_DownArrow, ImGuiKey_GamepadDpadDown, ImGuiKey_GamepadLStickDown})) g_br.focus = (g_br.focus + 1) % n;
@@ -625,7 +693,7 @@ void BrowserScreen(app::Launcher& l, bool input) {
         c.dl->AddRectFilled(c.P(x + w + 8, y0), c.P(x + w + 14, y0 + h), IM_COL32(0, 0, 0, 40), c.S(3));
         c.dl->AddRectFilled(c.P(x + w + 8, y0 + at), c.P(x + w + 14, y0 + at + bar), kRedLight, c.S(3));
     }
-    if (input && chosen < 0 && n > 0 && KeyOnce({ImGuiKey_Enter, ImGuiKey_KeypadEnter, ImGuiKey_Space, ImGuiKey_GamepadFaceDown}))
+    if (input && chosen < 0 && n > 0 && (KeyOnce({ImGuiKey_Enter, ImGuiKey_KeypadEnter, ImGuiKey_Space, ImGuiKey_GamepadFaceDown}) || Clicked('A')))
         chosen = g_br.focus;
 
     std::vector<Line> lines;
@@ -643,8 +711,9 @@ void BrowserScreen(app::Launcher& l, bool input) {
     }
     if (n > 0 && (g_br.entries[size_t(g_br.focus)].kind == Entry::File || g_br.entries[size_t(g_br.focus)].kind == Entry::Folder))
         lines.push_back({""}), lines.push_back({g_br.entries[size_t(g_br.focus)].label});
-    Panel(g_br.places ? "Places" : "Folder", lines);
-    DrawBar({{"A", "OPEN"}, {"B", "BACK"}, {"X", "PLACES"}, {"Y", "SYSTEM DIALOG"}}, "LB / RB: page up / down");
+    Panel(g_br.places ? "Places" : "This Folder", lines);
+    if (g_br.places) DrawBar({{"A", "OPEN"}, {"B", "BACK"}, {"Y", "SYSTEM DIALOG"}}, "LB / RB: page up / down");
+    else DrawBar({{"A", "OPEN"}, {"B", "UP A FOLDER"}, {"X", "PLACES"}, {"Y", "SYSTEM DIALOG"}}, "LB / RB: page up / down");
 
     if (chosen >= 0) {
         const Entry e = g_br.entries[size_t(chosen)];
@@ -666,8 +735,8 @@ void BrowserScreen(app::Launcher& l, bool input) {
         else if (g_br.dir.parent_path().empty() || g_br.dir.parent_path() == g_br.dir) LoadPlaces();
         else LoadDir(g_br.dir.parent_path());
     }
-    if (input && KeyOnce({ImGuiKey_GamepadFaceLeft, ImGuiKey_F2})) LoadPlaces();
-    if (input && KeyOnce({ImGuiKey_GamepadFaceUp, ImGuiKey_F3})) {
+    if (input && (KeyOnce({ImGuiKey_GamepadFaceLeft, ImGuiKey_F2}) || Clicked('X'))) LoadPlaces();
+    if (input && (KeyOnce({ImGuiKey_GamepadFaceUp, ImGuiKey_F3}) || Clicked('Y'))) {
         switch (g_br.mode) {
         case Browse::Game: g_pick = Pick::DiscImage, l.PickFile("Disc images and xbe", "iso;xiso;xbe"); break;
         case Browse::Csv: g_pick = Pick::Import, l.PickFile("CSV spreadsheet", "csv"); break;
@@ -830,6 +899,8 @@ void Frame(app::Launcher& l) {
     c.origin = {(c.win_w - kW * c.s) / 2, (c.win_h - kH * c.s) / 2};
 
     const bool input = !Busy() && g_pick == Pick::None;
+    g_click = input ? g_click_next : 0;
+    g_click_next = 0;
     DrawField();
     switch (g_screen) {
     case Screen::Main: MainScreen(l, input); break;

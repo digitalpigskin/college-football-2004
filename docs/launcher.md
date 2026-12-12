@@ -14,7 +14,10 @@ does not need focus for that.
 
 ## File browser
 
-Every file choice uses the launcher's own browser, so nothing needs a mouse or keyboard:
+Every file choice uses the launcher's own browser, so nothing needs a mouse or keyboard. A strip above
+the list shows where you are as a trail of folders; the first row goes up a folder and names it
+("Up to Documents"). With a mouse, click a row, a folder in the trail, or any button in the bar at the
+bottom (it does what that button does).
 
 | Button | Does |
 |---|---|
@@ -64,7 +67,8 @@ chosen, the launcher uses the `assets` folder beside the executable, as the reco
 Diagnostics for testing without a desktop (all off by default; see [switches.md](switches.md)):
 - `XBE_LAUNCHER_SHOT=<dir>` writes a BMP every 30 frames.
 - `XBE_LAUNCHER_KEYS=down,a,b,...` presses keys, one every 20 frames. `pad_up`, `pad_a`, `pad_x`, `pad_lb` and the
-  like press pad buttons, so a controller-only route can be tested without a controller.
+  like press pad buttons, so a controller-only route can be tested without a controller. `click:X:Y` clicks at X,Y in
+  window units (pixels divided by the display scale).
 - `XBE_LAUNCHER_PICK=<path>|<path>` answers the system dialogs in turn.
 
 ## Later
