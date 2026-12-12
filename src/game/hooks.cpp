@@ -672,11 +672,6 @@ X86_FUNC(sub_002225A0) {
     if (trace && arg) LOGE("FIELDGATE 2225A0 arg=%08X c=%08X f4=%08X", arg,
                             X86_MEM32(arg + 0xCu), X86_MEM32(arg + 4u));
     __imp__sub_002225A0(ctx, base);
-    // XBE_DIAG_FLDOBJ=1: diagnostic only - make the fresh-batch gate pass every
-    // time, so the FLDOBJ field maps (fieldnoise/mednoise/overlay/fieldlines)
-    // draw during gameplay and a capture shows whether they are the turf/lines.
-    static const bool diagFldobj = std::getenv("XBE_DIAG_FLDOBJ") != nullptr;
-    if (diagFldobj) ctx.eax = 1;
     if (trace) { static uint32_t last = 0xFFFFFFFFu; if (ctx.eax != last) { last = ctx.eax; LOGE("FIELDGATE 2225A0 ret=%u", ctx.eax & 0xFFu); } }
 }
 X86_FUNC(__imp__sub_002228B0);
@@ -992,32 +987,17 @@ X86_FUNC(__imp__sub_000377F0);
 
 
 
-// Force the main-descriptor handoff (0x37B00 queues 0x380E64 and sets 0x444680) after two
-// team-write events on the team-select screen. Env-gated; default off.
+// Team Select events (XBE_TRACE_TEAMSEL).
 X86_FUNC(__imp__sub_00161B10);
 X86_FUNC(sub_00161B10) {
-    static const bool force = std::getenv("XBE_FORCE_MAIN_TEAM") != nullptr;
     static const bool tsel = std::getenv("XBE_TRACE_TEAMSEL") != nullptr;
-    static int team_writes = 0;
     const uint32_t event = ctx.ecx;
-    if (force && (event == 0x8000000Du || event == 0x8000000Eu)) team_writes++;
     if (tsel && event == 0x80000006u) {
         LOGE("TEAMSEL confirm_ready run=%s ret=%08X a1=%08X a2=%08X a3=%08X ecx=%08X "
              "teams=%u/%u nav=%u ui=%08X",
              g_runId, X86_MEM32(ctx.esp), X86_MEM32(ctx.esp + 4), X86_MEM32(ctx.esp + 8),
              X86_MEM32(ctx.esp + 12), ctx.ecx, X86_MEM32(0x46663Cu), X86_MEM32(0x466640u),
              g_navSeq, X86_MEM32(0x480C8Cu));
-    }
-    if (tsel) {
-        static const char* forceAway = std::getenv("XBE_FORCE_TEAM_AWAY");
-        if (forceAway && event == 0x80000006u) {
-            const uint32_t want = (uint32_t)std::strtoul(forceAway, nullptr, 0);
-            const uint32_t old = X86_MEM32(0x466640u);
-            if (want && old != want) {
-                X86_MEM32(0x466640u) = want;
-                LOGE("TEAMSEL forced_away run=%s %u->%u (diagnostic)", g_runId, old, want);
-            }
-        }
     }
     __imp__sub_00161B10(ctx, base);
     if (tsel && (event == 0x8000000Du || event == 0x8000000Eu)) {
@@ -1030,11 +1010,6 @@ X86_FUNC(sub_00161B10) {
     if (tsel && event == 0x80000006u) {
         LOGE("TEAMSEL committed run=%s teams=%u/%u nav=%u",
              g_runId, X86_MEM32(0x46663Cu), X86_MEM32(0x466640u), g_navSeq);
-    }
-    if (force && team_writes >= 2) {
-        team_writes = -1000000;
-        LOGE("FORCE MAIN TEAM: call 0x37B00 after team writes");
-        __imp__sub_00037B00(ctx, base);
     }
 }
 
@@ -1118,7 +1093,6 @@ X86_FUNC(sub_00256DB0) {
     __imp__sub_00256DB0(ctx, base);
 }
 X86_FUNC(__imp__sub_00256B10);
-X86_FUNC(__imp__sub_00256E60);
 X86_FUNC(sub_00256B10) {
     static const bool trace = std::getenv("XBE_TRACE_UISTUDIO") != nullptr;
     uint32_t studio = X86_MEM32(ctx.esp + 4);
@@ -1126,34 +1100,6 @@ X86_FUNC(sub_00256B10) {
     uint32_t arg2 = X86_MEM32(ctx.esp + 12);
     if (trace) LOGE("UISTUDIO LOAD enter studio=%08X arg1=%08X arg2=%08X", studio, arg1, arg2);
     __imp__sub_00256B10(ctx, base);
-    // Diagnostic only: after the boot screen loads, ask UIStudio for a specific
-    // group/screen so the relocation trace can be captured before that screen is reachable.
-    static const char* load_spec = std::getenv("XBE_UIS_LOAD_GROUP_SCREEN");
-    static bool forced_load_done = false;
-    if (load_spec && !forced_load_done && studio) {
-        unsigned fg = 0, fs = 0;
-        if (std::sscanf(load_spec, "%u:%u", &fg, &fs) == 2) {
-            forced_load_done = true;
-            uint32_t saved_esp = ctx.esp;
-            X86_PUSH32(0); X86_PUSH32(fs); X86_PUSH32(fg); X86_PUSH32(studio); X86_PUSH32(0);
-            LOGE("UISTUDIO FORCE LOAD studio=%08X group=%u screen=%u", studio, fg, fs);
-            __imp__sub_00256B10(ctx, base);
-            ctx.esp = saved_esp;
-            LOGE("UISTUDIO FORCE LOAD leave");
-            static const char* act_spec = std::getenv("XBE_UIS_ACTIVATE_GROUP_SCREEN");
-            if (act_spec) {
-                unsigned ag = 0, asc = 0;
-                if (std::sscanf(act_spec, "%u:%u", &ag, &asc) == 2) {
-                    saved_esp = ctx.esp;
-                    X86_PUSH32(0); X86_PUSH32(asc); X86_PUSH32(ag); X86_PUSH32(1); X86_PUSH32(studio); X86_PUSH32(0);
-                    LOGE("UISTUDIO FORCE ACTIVATE studio=%08X group=%u screen=%u", studio, ag, asc);
-                    __imp__sub_00256E60(ctx, base);
-                    ctx.esp = saved_esp;
-                    LOGE("UISTUDIO FORCE ACTIVATE leave");
-                }
-            }
-        }
-    }
     if (trace && studio) {
         uint32_t count = X86_MEM32(studio + 0x38u);
         uint32_t array = X86_MEM32(studio + 0x3Cu);
@@ -1923,25 +1869,6 @@ X86_FUNC(sub_00150C00) {
         if (state != p1_state_before || result == 0)
             g_phase1_last_func = 0x00150C00u;
     }
-    // XBE_FORCE_GAMEEVENT=0x80000013 (diagnostic): once the mode-1 phase-1 reaches
-    // state 5, deliver the game-side scene-start event to the 0x16A460 handler
-    // (case 0x80000013 -> 0x64840: gate 0x481614=1, camera 120/20, 0x109B60).
-    {
-        static const char* force_ge = std::getenv("XBE_FORCE_GAMEEVENT");
-        static bool ge_done = false;
-        if (force_ge && !ge_done && std::strtoul(force_ge, nullptr, 0) == 0x80000013u) {
-            const uint32_t obj = X86_MEM32(0x480C8Cu);
-            const uint32_t st = ModeReadable(obj, 4) ? X86_MEM32(obj) : 0xFFFFFFFFu;
-            if (st == 5) {
-                ge_done = true;
-                ctx.eax = 0x80000013u;   // event id
-                ctx.ecx = 0x3C7444u;     // payload byte: 1 (the static flag)
-                const uint32_t r = kernel::CallGuest(ctx, 0x16A460u, {0x3C7440u});
-                LOGE("FORCE GAMEEVENT 80000013 ret=%u gate=%02X state=%08X",
-                     r, X86_MEM8(0x481614u), X86_MEM32(0x48077Cu) ? X86_MEM32(X86_MEM32(0x48077Cu) + 0x18F0u) : 0);
-            }
-        }
-    }
     if (!ModeTrace()) return;
     if (caller == 0x683CDu || caller == 0x692CDu) {
         static uint32_t calls = 0, last_result = 0xFFFFFFFFu, last_state = 0xFFFFFFFFu;
@@ -1995,18 +1922,6 @@ X86_FUNC(sub_00150960) {
              g_init150960_152c40_ret, g_init150960_152c40_calls,
              g_init150960_242880_ret, g_init150960_242880_calls,
              g_init150960_fcw0, g_init150960_fcw1);
-    }
-    static bool forced_0x22 = false;
-    if (!forced_0x22 && std::getenv("XBE_FORCE_22") != nullptr) {
-        const uint32_t obj = X86_MEM32(0x480C8Cu);
-        if (ModeReadable(obj, 0x23u)) {
-            const uint32_t before = X86_MEM8(obj + 0x22u);
-            X86_MEM8(obj + 0x22u) = 1;
-            forced_0x22 = true;
-            LOGE("FORCED_0x22 t=%llu obj=%08X state=%08X p22=%02X->%02X",
-                 (unsigned long long)Phase1Ms(), obj, X86_MEM32(obj), before,
-                 X86_MEM8(obj + 0x22u));
-        }
     }
 }
 X86_FUNC(__imp__sub_00152C40);
@@ -2454,20 +2369,6 @@ X86_FUNC(sub_0004D130) {
 X86_FUNC(sub_0004D190) {
     uint32_t e = ctx.eax;
     if (StateTrace()) g_state_4d190_calls++;
-    // Diagnostic only: the world-start request is flag 0x80 (0x164CD0/0x164F00, events
-    // 0x80000001/0x80000000); 0x4E0A0 calls 0x4D5B0 (state 4, [0x481614]=1) after this
-    // function when it is set. The natural route never sends that event. Set flag 0x80
-    // plus the world-render enable 0x10000 once at engine state 2 to test the chain.
-    static const bool force_world = std::getenv("XBE_DIAG_WORLDSTART") != nullptr;
-    if (force_world && e) {
-        static bool forced_world = false;
-        const uint32_t stw = X86_MEM32(e + 0x18F0u);
-        if (!forced_world && stw == 2u) {
-            forced_world = true;
-            LOGE("FORCE WORLDSTART state=%u flags=%08X -> |= 80010080", stw, X86_MEM32(e + 0x18F4u));
-            X86_MEM32(e + 0x18F4u) |= 0x80010080u;
-        }
-    }
     LogState(base, "4D190", "enter", e, X86_MEM32(ctx.esp));
     __imp__sub_0004D190(ctx, base);
     LogState(base, "4D190", "leave", e, X86_MEM32(ctx.esp));
@@ -2480,19 +2381,6 @@ X86_FUNC(sub_0004DA20) {
     LogState(base, "4DA20", "enter", e, X86_MEM32(ctx.esp));
     __imp__sub_0004DA20(ctx, base);
     LogState(base, "4DA20", "leave", e, X86_MEM32(ctx.esp));
-    // XBE_FORCE_WORLDSTART=<arg>: diagnostic only. Once the engine reaches state 2
-    // (the natural precondition), call the game's own world start 0x4D5B0 with the
-    // 0x4E0A0 pending-path argument (4). It sets gate 0x481614=1 and state 4.
-    static const char* force_ws = std::getenv("XBE_FORCE_WORLDSTART");
-    static bool ws_done = false;
-    if (force_ws && !ws_done && e && X86_MEM32(e + 0x18F0u) == 2) {
-        ws_done = true;
-        const uint32_t arg = uint32_t(std::strtoul(force_ws, nullptr, 0));
-        ctx.edi = e;
-        const uint32_t r = kernel::CallGuest(ctx, 0x4D5B0u, {arg});
-        LOGE("FORCE WORLDSTART arg=%u ret=%u state=%u flags=%08X gate=%02X",
-             arg, r, X86_MEM32(e + 0x18F0u), X86_MEM32(e + 0x18F4u), X86_MEM8(0x481614u));
-    }
 }
 X86_FUNC(sub_0004DC80) {
     uint32_t e = ctx.eax, c = ctx.ecx;
@@ -2653,21 +2541,6 @@ X86_FUNC(sub_00038C00) {
                  engine ? X86_MEM32(engine + 0x18F0) : 0xFFFFFFFFu,
                  engine ? X86_MEM32(engine + 0x18F4) : 0xFFFFFFFFu);
         }
-        // XBE_DIAG_STATE4=1: diagnostic litmus, not a fix. At the first frame
-        // where the engine sits in state 2, force 2 -> 4 and set the world
-        // flag 0x10000, then observe whether the 060D field surface submits.
-        static const bool diagState4 = std::getenv("XBE_DIAG_STATE4") != nullptr;
-        if (diagState4 && engine) {
-            static bool forced = false;
-            const uint32_t st0 = X86_MEM32(engine + 0x18F0u);
-            if (!forced && st0 == 2u) {
-                forced = true;
-                X86_MEM32(engine + 0x18F0u) = 4u;
-                X86_MEM32(engine + 0x18F4u) = X86_MEM32(engine + 0x18F4u) | 0x10000u;
-                LOGE("DIAG state4 forced eng=%08X state=4 flags=%08X", engine,
-                     X86_MEM32(engine + 0x18F4u));
-            }
-        }
         static uint32_t last_state = 0xFFFFFFFFu, last_flags = 0xFFFFFFFFu;
         uint32_t state = engine ? X86_MEM32(engine + 0x18F0) : 0xFFFFFFFFu;
         uint32_t flags = engine ? X86_MEM32(engine + 0x18F4) : 0xFFFFFFFFu;
@@ -2680,14 +2553,6 @@ X86_FUNC(sub_00038C00) {
     const uint32_t gateCaller = X86_MEM32(ctx.esp);
     __imp__sub_00038C00(ctx, base);
     LogGateWrite("0x38C00/38D5D", gateBefore, X86_MEM32(0x481614u), gateCaller, base);
-    // XBE_DIAG_KEEP_GATE: restore the field gate after the front-end clear while a
-    // game mode is active, so the next frame's scene render takes the FLDOBJ
-    // reset->draw path naturally (diagnostic: proves the gate is the sole blocker).
-    if (std::getenv("XBE_DIAG_KEEP_GATE")) {
-        const uint32_t mgr = X86_MEM32(0x480860u);
-        const uint32_t mode = mgr ? ModeRead32(base, mgr) : 0;
-        if (mode >= 2 && mode <= 5) X86_MEM32(0x481614u) = 1;
-    }
     if (FlagBitsTrace()) {
         static uint32_t last_gate = 0xFFFFFFFFu;
         const uint32_t g = X86_MEM32(0x481614u);
@@ -2697,19 +2562,6 @@ X86_FUNC(sub_00038C00) {
                  ModeRead32(base, X86_MEM32(0x480860u)), X86_MEM32(ctx.esp));
         }
     }
-    static const char* force_main_at = std::getenv("XBE_FORCE_MAIN_AT");
-    static const int force_main_delay = force_main_at ? std::max(1, std::atoi(force_main_at)) : -1;
-    static int force_main_count = 0;
-    if (force_main_delay >= 0 && ++force_main_count == force_main_delay) {
-        LOGE("FORCE START AT: frame %d, calling 0x37460", force_main_count);
-        X86_MEM32(0x444668u) = 0;
-        __imp__sub_00037460(ctx, base);
-        ctx.eax = 1;
-    }
-    static const char* force_step_env = std::getenv("XBE_FORCE_STEP");
-    static const int force_step_delay = force_step_env ? std::max(1, std::atoi(force_step_env)) : -1;
-    static int force_step_count = 0;
-    if (force_step_delay >= 0 && ++force_step_count >= force_step_delay) ctx.eax = 1;
     if (trace) LOGE("QUEUE 38C00 LEAVE eax=%u flag=%u", ctx.eax, X86_MEM32(0x444680u));
 }
 
@@ -2757,32 +2609,6 @@ X86_FUNC(sub_001F45E0) {
     if (trace) LOGE("SCENE 1F45E0 ENTER caller=%08X eax=%08X", caller, ctx.eax);
     __imp__sub_001F45E0(ctx, base);
     if (trace) LOGE("SCENE 1F45E0 LEAVE");
-    static const bool advance = std::getenv("XBE_FORCE_ADVANCE") != nullptr;
-    static bool advanced = false;
-    if (advance && !advanced && caller == 0x3860Fu) {
-        advanced = true;
-        X86_MEM32(0x46663Cu) = 0; X86_MEM32(0x466640u) = 1;
-        X86_MEM32(0x466600u) = 0; X86_MEM32(0x466604u) = 1;
-        X86_MEM32(0x444668u) = 0;
-        LOGE("FORCE ADVANCE: queue 0x160030/0x381084, then set 0x444680=1");
-        __imp__sub_00160030(ctx, base);
-        LOGE("FORCE ADVANCE queued; actual team ids now %u/%u", X86_MEM32(0x46663Cu), X86_MEM32(0x466640u));
-    }
-    static const bool force_main = std::getenv("XBE_FORCE_MAIN") != nullptr;
-    static bool main_done = false;
-    if (force_main && !main_done && caller == 0x3860Fu) {
-        main_done = true;
-        LOGE("FORCE MAIN: call 0x37B00 (queue 0x380E64/main descriptor, set 0x444680)");
-        __imp__sub_00037B00(ctx, base);
-    }
-    static const char* force_mode_env = std::getenv("XBE_FORCE_MODE");
-    static bool mode_done = false;
-    if (force_mode_env && !mode_done && caller == 0x3860Fu) {
-        mode_done = true;
-        ctx.eax = uint32_t(std::atoi(force_mode_env));
-        LOGE("FORCE MODE: 0x16F6B0 mode=%u", ctx.eax);
-        __imp__sub_0016F6B0(ctx, base);
-    }
 }
 X86_FUNC(__imp__sub_001F4080);
 X86_FUNC(sub_001F4080) {
