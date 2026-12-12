@@ -19,8 +19,12 @@
 // pass. XBE_VK_ZLESS_AS_LEQUAL=0 restores the console's literal LESS.
 // Ties are not enough on every GPU: the base can still win by under one depth step, and the grey
 // grass-detail layer it carries shows through the turf in wedges (issue #41; AMD Vega on Windows,
-// RADV on Linux). So the 3526-index base is also pushed back 2 steps. XBE_VK_ZBIAS_INDEXED=off
-// turns that off.
+// RADV on Linux). So the 3526-index base is pushed back, and the 190-index grass under the
+// alpha-blended overlay quads drawn over it too (issue #81): with only the base at 2 steps, the
+// overlay lost to the grass in about 3% of field frames, a one-frame brightening of the near turf.
+// The base must stay furthest back or the grass loses to it and the turf turns grey; 200 and 100
+// steps cut the flashes about 15 times on both platforms (#81). XBE_VK_ZBIAS_INDEXED=off turns
+// both off.
 static int SetDefault(const char* name, const char* value) {
 #if defined(_WIN32)
     // no setenv in the MSVC runtime; same effect, overwrite = 0
@@ -30,7 +34,7 @@ static int SetDefault(const char* name, const char* value) {
 #endif
 }
 [[maybe_unused]] static const int kZlessDefault = SetDefault("XBE_VK_ZLESS_AS_LEQUAL", "1");
-[[maybe_unused]] static const int kBaseBiasDefault = SetDefault("XBE_VK_ZBIAS_INDEXED", "3526:2");
+[[maybe_unused]] static const int kBaseBiasDefault = SetDefault("XBE_VK_ZBIAS_INDEXED", "3526:200,190:100");
 
 namespace {
 
