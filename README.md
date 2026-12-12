@@ -27,7 +27,7 @@ no original Xbox hardware, BIOS or Wine.
 | Gameplay | Scripted runs (`scripts/play-route.sh`) play whole games, kickoff to the Post-Game screen: play calling, snaps, a running clock, punts, scoring and quarter breaks, with no faults or memory growth over 50 minutes on Linux and Windows. Scripted stick input steers the ball carrier and the kick-off aim; a person playing a whole game has not been checked. Open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
 | Performance | 60 fps in menus and on the field, including on a Ryzen 3 2200G's integrated graphics. |
 
-For a one-page resume of the current investigation, read [docs/handoff.md](docs/handoff.md).
+For where things stand, read the first section of [docs/handoff.md](docs/handoff.md).
 
 ## Controls
 
