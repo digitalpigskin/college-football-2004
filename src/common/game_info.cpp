@@ -108,7 +108,7 @@ bool StepPad(int port, input::Pad& pad) {
         if (count > 40) count = 40;
     }
     poll_no++;
-    const bool stick = name.starts_with("LS");
+    const bool stick = name.starts_with("LS") || name.starts_with("RS");
     // NCAA_STEP_PULSE_MS: button press length (default 600 ms). Menus auto-repeat a held
     // direction, so 150 ms (xbased's XTest key hold) is one step per token.
     static const int64_t pulse = [] {
@@ -133,6 +133,10 @@ bool StepPad(int port, input::Pad& pad) {
     else if (name == "LSDOWN") pad.ly = -30000;
     else if (name == "LSLEFT") pad.lx = -30000;
     else if (name == "LSRIGHT") pad.lx = 30000;
+    else if (name == "RSUP") pad.ry = 30000;
+    else if (name == "RSDOWN") pad.ry = -30000;
+    else if (name == "RSLEFT") pad.rx = -30000;
+    else if (name == "RSRIGHT") pad.rx = 30000;
     // Black/White are analog pressure buttons on the original pad; the game's
     // Coach Cam reads the White pressure byte, so do not set the digital bits.
     else if (name == "BLACK") pad.analog[4] = 0xFF;
