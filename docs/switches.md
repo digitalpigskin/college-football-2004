@@ -6,7 +6,7 @@ check it. Every switch is off when unset unless the last section says otherwise.
 Descriptions are the code comment that names the switch, where there is one; the
 code is the reference.
 
-163 switches.
+165 switches.
 
 | Switch | Kind | First read | Description |
 | --- | --- | --- | --- |
@@ -75,7 +75,8 @@ code is the reference.
 | `XBE_TRACE_CPUSTART` | trace | `src/game/hooks.cpp:2291` |  |
 | `XBE_TRACE_DISPATCH` | trace | `src/game/hooks.cpp:2210` | UIStudio per-screen handler 0x16D080 (screen 14 on the play-call path). Its return decides whether the action switch (e.g. action 0xE -> 0x37410) runs. XBE_T... |
 | `XBE_TRACE_DRAW_EMITTER` | trace | `src/game/hooks.cpp:351` | Runtime caller trace for the single guest draw emitter 0x222BA0. The HLE draw hook shows every guest draw reaches 0x222D61; this hook identifies the UI/game... |
-| `XBE_TRACE_DSOUND_MIX` | trace | `sdk/runtime/xdk/dsound.cpp:613` | (this, mix bin, headroom 0-7) |
+| `XBE_TRACE_DSOUND_MIX` | trace | `sdk/runtime/xdk/dsound.cpp:630` | (this, mix bin, headroom 0-7) |
+| `XBE_TRACE_DSOUND_VOICES` | trace | `sdk/runtime/xdk/dsound.cpp:466` | XBE_TRACE_DSOUND_VOICES=1: one line per sounding voice with each census, to tell a voice |
 | `XBE_TRACE_DS_CURSOR` | trace | `sdk/runtime/xdk/dsound.cpp:173` |  |
 | `XBE_TRACE_ENGINE` | trace | `src/game/hooks.cpp:1013` | GameLoopEnterStart 0x38560 creates the Play Now engine at 0x4DB60 and installs 0x38C00. Log both under XBE_TRACE_ENGINE to see whether the step actually cons... |
 | `XBE_TRACE_FIELDGATE` | trace | `src/game/hooks.cpp:392` (+1 files) | Live shared-render diagnostics: 0x9AB70 is the per-frame world/scene render called after the mode frame; the field callbacks dispatch inside it. |
@@ -83,6 +84,7 @@ code is the reference.
 | `XBE_TRACE_FIELD_MESH` | trace | `sdk/runtime/gpu/vulkan.cpp:2556` | Off by default: XBE_TRACE_FIELD_MESH=1 logs the field-family draws and the ground material. |
 | `XBE_TRACE_FIELD_TEX` | trace | `sdk/runtime/gpu/vulkan.cpp:2557` |  |
 | `XBE_TRACE_FILEIO` | trace | `sdk/runtime/kernel/files.cpp:443` |  |
+| `XBE_TRACE_FILEIO_MATCH` | trace | `sdk/runtime/kernel/files.cpp:510` | XBE_TRACE_FILEIO_MATCH=<text>: every read or write of a file whose Xbox path contains <text>, |
 | `XBE_TRACE_FLAG` | trace | `src/game/hooks.cpp:2487` |  |
 | `XBE_TRACE_FLAGBITS` | trace | `src/game/hooks.cpp:1428` | XBE_TRACE_FLAGBITS=1 logs the requested bit, caller and resulting engine flags; |
 | `XBE_TRACE_FLAGSET` | trace | `src/game/hooks.cpp:612` | Flag-setter traces for [0x481614] (field batch reset gate). |
