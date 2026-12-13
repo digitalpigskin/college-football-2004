@@ -37,12 +37,12 @@ void KeyCap(ImDrawList* d, ImVec2 c, float s, char letter) {
         const ImVec2 pts[] = {{x0, top}, {x0, bot}, {c.x + w * 0.24f, bot}};
         d->AddPolyline(pts, 3, IM_COL32_WHITE, 0, t);
     } else {
-        const float mid = c.y - h * 0.01f, r = (mid - top) / 2;
+        // each part its own stroke: a single path's thick joins overshoot into a blob at larger sizes
+        const float mid = c.y - h * 0.01f, r = (mid - top) / 2, bx = c.x + w * 0.04f;
         d->AddLine({x0, top}, {x0, bot}, IM_COL32_WHITE, t);
-        d->PathLineTo({x0, top});
-        d->PathLineTo({c.x + w * 0.04f, top});
-        d->PathArcTo({c.x + w * 0.04f, top + r}, r, -1.5708f, 1.5708f, 10);
-        d->PathLineTo({x0, mid});
+        d->AddLine({x0, top}, {bx, top}, IM_COL32_WHITE, t);
+        d->AddLine({x0, mid}, {bx, mid}, IM_COL32_WHITE, t);
+        d->PathArcTo({bx, top + r}, r, -1.5708f, 1.5708f, 12);
         d->PathStroke(IM_COL32_WHITE, 0, t);
         d->AddLine({c.x - w * 0.02f, mid}, {c.x + w * 0.24f, bot}, IM_COL32_WHITE, t);
     }
