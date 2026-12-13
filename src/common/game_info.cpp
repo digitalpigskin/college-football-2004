@@ -11,6 +11,7 @@
 #include "app/app.h"
 #include "launcher/launcher.h"
 #include "common/input_kbm.h"
+#include "common/main_menu.h"
 #include "core/input.h"
 #include "core/log.h"
 
@@ -40,8 +41,6 @@ static int SetDefault(const char* name, const char* value) {
 // 9537 frames and no grey seam. The bias stays the default only with XBE_VK_REVERSED_Z=0.
 static bool NormalDepth() { const char* v = std::getenv("XBE_VK_REVERSED_Z"); return v && *v == '0'; }
 [[maybe_unused]] static const int kBaseBiasDefault = NormalDepth() ? SetDefault("XBE_VK_ZBIAS_INDEXED", "3526:200,190:100") : 0;
-
-bool MainMenuShown();  // hooks.cpp: the main menu is on screen
 
 namespace {
 
@@ -272,7 +271,7 @@ const app::GameInfo app::kGame = {
 #else
     .message = nullptr,  // the SDL host: input_kbm.cpp reads SDL's keyboard state itself
 #endif
-    .ui = nullptr,
+    .ui = &DrawExitHint,
     .pad = &AutostartPad,
     .rumble = nullptr,
     .picture_top = 0,

@@ -46,7 +46,7 @@ A gamepad works as the original Xbox controller. Player 1 is the first pad plugg
 
 The keyboard and a pad on player 1 can be used together. Keys only count while the game window has focus. The game's own on-screen prompts name the Xbox buttons; this table translates them.
 
-To quit from a controller, hold L + R + Back + Start on the main menu for half a second. This works only on the main menu, so the combo can't end a game in progress. Closing the window also quits.
+To quit from a controller, hold L + R + Back + Start on the main menu for half a second; the menu's button bar shows it as EXIT. This works only on the main menu, so the combo can't end a game in progress. Closing the window also quits.
 
 ## Launcher
 

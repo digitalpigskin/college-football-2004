@@ -5,12 +5,16 @@
 #include <cstdio>
 #include <cstring>
 #include <atomic>
+#include <mutex>
+#include <unordered_set>
 #include <chrono>
 
 static bool g_teamSelectSeen = false;
 static bool g_playCallSeen = false;
 #include "core/log.h"
 #include "kernel/kernel.h"
+#include "kernel/memory.h"
+#include "common/main_menu.h"
 #include "cpu/x86_ops.h"
 #include "gpu/shot.h"
 #include "xdk/d3d8.h"
@@ -242,7 +246,7 @@ static int64_t NowMs() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
         .count();
 }
-bool MainMenuShown() { return NowMs() - g_main_menu_ms.load() < 250; }
+bool MainMenuShown(int within_ms) { return NowMs() - g_main_menu_ms.load() < within_ms; }
 static void NoteMainMenu(uint8_t* base, uint32_t rec) {
     const uint32_t obj = rec ? X86_MEM32(rec + 0x20) : 0;
     const uint32_t str = obj ? X86_MEM32(obj + 8) : 0;
@@ -253,6 +257,37 @@ static void NoteMainMenu(uint8_t* base, uint32_t rec) {
     g_main_menu_ms = NowMs();
 }
 X86_FUNC(__imp__sub_002E40E0);
+// The quit combo's legend entry (game_info.cpp): one more label under the main menu's "Select". A copy of Select's
+// text record with its own string goes to the renderer right after Select, so it lands in Select's frame of reference
+// (right-aligned to the A icon) in the title's own font. Text records keep the string length at +0x25.
+static void DrawExitLabel(X86Context& ctx, uint8_t* base, uint32_t select) {
+    static uint32_t mem = 0;
+    if (!mem) mem = mem::AllocSystem(0x80);
+    if (!mem) return;
+    const uint32_t rec = mem, obj = mem + 0x40, str = mem + 0x50;
+    for (uint32_t i = 0; i < 0x40; i += 4) X86_MEM32(rec + i) = X86_MEM32(select + i);
+    const uint32_t src = X86_MEM32(select + 0x20);
+    for (uint32_t i = 0; i < 0xC; i += 4) X86_MEM32(obj + i) = X86_MEM32(src + i);
+    static const char kText[] = "Exit";
+    for (uint32_t i = 0; i < sizeof kText; i++) X86_MEM8(str + i) = uint8_t(kText[i]);
+    X86_MEM32(obj + 8) = str;
+    X86_MEM32(rec + 0x20) = obj;
+    X86_MEM8(rec + 0x25) = uint8_t(sizeof kText - 1);
+    // a row lower and left, so that with exit_hint.cpp's four icons after it the entry is centred under Profile and Select
+    const int dx = -178, dy = 22;
+    X86_MEM16(rec + 6) = uint16_t(int16_t(X86_MEM16(select + 6)) + dx);
+    X86_MEM16(rec + 8) = uint16_t(int16_t(X86_MEM16(select + 8)) + dy);
+    const uint32_t eax = ctx.eax, ecx = ctx.ecx, edx = ctx.edx, esp = ctx.esp;
+    ctx.esp -= 4; X86_MEM32(ctx.esp) = rec;
+    ctx.esp -= 4; X86_MEM32(ctx.esp) = 0;
+    __imp__sub_002E40E0(ctx, base);
+    ctx.eax = eax; ctx.ecx = ecx; ctx.edx = edx; ctx.esp = esp;
+}
+static bool IsSelectLabel(uint8_t* base, uint32_t rec) {
+    const uint32_t obj = rec ? X86_MEM32(rec + 0x20) : 0;
+    const uint32_t str = obj ? X86_MEM32(obj + 8) : 0;
+    return str && X86_MEM32(str) == 0x656C6553u && X86_MEM16(str + 4) == 0x7463 && X86_MEM8(str + 6) == 0;  // "Select"
+}
 X86_FUNC(sub_002E40E0) {
     static const bool trace = std::getenv("XBE_TRACE_UI_TEXT") != nullptr;
     uint32_t p = ctx.ecx;  // ECX is the text record pointer at entry (fastcall-style caller)
@@ -302,7 +337,9 @@ X86_FUNC(sub_002E40E0) {
             }
         }
     }
+    const uint32_t rec0 = X86_MEM32(ctx.esp + 4);
     __imp__sub_002E40E0(ctx, base);
+    if (MainMenuShown() && IsSelectLabel(base, rec0)) DrawExitLabel(ctx, base, rec0);
 }
 
 // Runtime caller trace for the single guest draw emitter 0x222BA0. The HLE draw
@@ -2963,4 +3000,23 @@ X86_FUNC(sub_002553E0) {
         return;
     }
     __imp__sub_002553E0(ctx, base);
+}
+
+// XBE_TRACE_UI_IMAGES=1: logs each image a UI image node (type 0, handler 0x2E3710) draws, the first time it is
+// drawn: the image reference at +4 is the image set (high 16 bits) and the frame (low 16 bits). The main menu's
+// legend icons are set 4, frames 0-3 (Y, X, B, A).
+X86_FUNC(__imp__sub_002E3710);
+X86_FUNC(sub_002E3710) {
+    static const bool trace = std::getenv("XBE_TRACE_UI_IMAGES") != nullptr;
+    if (trace && X86_MEM32(ctx.esp + 8) == 0xFFFFFFFEu) {
+        const uint32_t n = X86_MEM32(ctx.esp + 4);
+        if (n && (X86_MEM32(n) & 0xFFFF) == 0x4003) {
+            static std::mutex lock;
+            static std::unordered_set<uint32_t> seen;
+            const uint32_t ref = X86_MEM32(n + 4);
+            std::lock_guard<std::mutex> guard(lock);
+            if (seen.insert(ref).second) LOGI("UIIMAGE set %u frame %u node %08X", ref >> 16, ref & 0xFFFF, n);
+        }
+    }
+    __imp__sub_002E3710(ctx, base);
 }
