@@ -41,6 +41,8 @@ static int SetDefault(const char* name, const char* value) {
 static bool NormalDepth() { const char* v = std::getenv("XBE_VK_REVERSED_Z"); return v && *v == '0'; }
 [[maybe_unused]] static const int kBaseBiasDefault = NormalDepth() ? SetDefault("XBE_VK_ZBIAS_INDEXED", "3526:200,190:100") : 0;
 
+bool MainMenuShown();  // hooks.cpp: the main menu is on screen
+
 namespace {
 
 // Opt-in self-test (NCAA_AUTOSTART): a scripted pad on port 0, a repeating 8 s cycle from
@@ -51,7 +53,7 @@ namespace {
 // Step mode (NCAA_STEP=<path>): each new token in the file is a timed pulse train on port 0,
 // so a headless driver can do press -> capture -> decide -> press. Tokens: START, A, B, X, Y,
 // BACK, UP, DOWN, LEFT, RIGHT, LSUP, LSDOWN, LSLEFT, LSRIGHT, BLACK, WHITE, LT, RT, LTHUMB,
-// RTHUMB; NAMExN sends N pulses (NCAA_STEP_PULSE_MS long, default 600). Anything else releases the buttons. The
+// RTHUMB; NAMExN sends N pulses and A+B holds several together (NCAA_STEP_PULSE_MS long, default 600). Anything else releases the buttons. The
 // scripted controller stays connected on port 0 between pulses.
 
 bool StepPad(int port, input::Pad& pad) {
@@ -125,36 +127,43 @@ bool StepPad(int port, input::Pad& pad) {
     const int64_t half = int64_t((stick ? 500 : pulse) / timeScale);
     const int64_t phase = (now - held_since) / half;
     if (phase >= 2 * count || (phase & 1)) return true;
-    if (name == "START") pad.buttons = uint16_t(pad.buttons | 0x0010);
-    else if (name == "BACK") pad.buttons = uint16_t(pad.buttons | 0x0020);
-    else if (name == "UP") pad.buttons = uint16_t(pad.buttons | 0x0001);
-    else if (name == "DOWN") pad.buttons = uint16_t(pad.buttons | 0x0002);
-    else if (name == "LEFT") pad.buttons = uint16_t(pad.buttons | 0x0004);
-    else if (name == "RIGHT") pad.buttons = uint16_t(pad.buttons | 0x0008);
-    else if (name == "A") { pad.analog[0] = level; pad.buttons = uint16_t(pad.buttons | 0x1000); }
-    else if (name == "B") { pad.analog[1] = level; pad.buttons = uint16_t(pad.buttons | 0x2000); }
-    else if (name == "X") { pad.analog[2] = level; pad.buttons = uint16_t(pad.buttons | 0x4000); }
-    else if (name == "Y") { pad.analog[3] = level; pad.buttons = uint16_t(pad.buttons | 0x8000); }
-    else if (name == "LSUP") pad.ly = 30000;
-    else if (name == "LSDOWN") pad.ly = -30000;
-    else if (name == "LSLEFT") pad.lx = -30000;
-    else if (name == "LSRIGHT") pad.lx = 30000;
-    else if (name == "RSUP") pad.ry = 30000;
-    else if (name == "RSDOWN") pad.ry = -30000;
-    else if (name == "RSLEFT") pad.rx = -30000;
-    else if (name == "RSRIGHT") pad.rx = 30000;
-    // Black/White are analog pressure buttons on the original pad; the game's
-    // Coach Cam reads the White pressure byte, so do not set the digital bits.
-    else if (name == "BLACK") pad.analog[4] = level;
-    else if (name == "WHITE") pad.analog[5] = level;
-    else if (name == "LT") pad.analog[6] = level;
-    else if (name == "RT") pad.analog[7] = level;
-    else if (name == "LTHUMB") pad.buttons = uint16_t(pad.buttons | 0x0040);
-    else if (name == "RTHUMB") pad.buttons = uint16_t(pad.buttons | 0x0080);
+    // NAME+NAME holds several at once (LT+RT+BACK+START)
+    for (size_t from = 0; from <= name.size();) {
+        size_t to = name.find('+', from);
+        if (to == std::string::npos) to = name.size();
+        const std::string part = name.substr(from, to - from);
+        from = to + 1;
+        if (part == "START") pad.buttons = uint16_t(pad.buttons | 0x0010);
+        else if (part == "BACK") pad.buttons = uint16_t(pad.buttons | 0x0020);
+        else if (part == "UP") pad.buttons = uint16_t(pad.buttons | 0x0001);
+        else if (part == "DOWN") pad.buttons = uint16_t(pad.buttons | 0x0002);
+        else if (part == "LEFT") pad.buttons = uint16_t(pad.buttons | 0x0004);
+        else if (part == "RIGHT") pad.buttons = uint16_t(pad.buttons | 0x0008);
+        else if (part == "A") { pad.analog[0] = level; pad.buttons = uint16_t(pad.buttons | 0x1000); }
+        else if (part == "B") { pad.analog[1] = level; pad.buttons = uint16_t(pad.buttons | 0x2000); }
+        else if (part == "X") { pad.analog[2] = level; pad.buttons = uint16_t(pad.buttons | 0x4000); }
+        else if (part == "Y") { pad.analog[3] = level; pad.buttons = uint16_t(pad.buttons | 0x8000); }
+        else if (part == "LSUP") pad.ly = 30000;
+        else if (part == "LSDOWN") pad.ly = -30000;
+        else if (part == "LSLEFT") pad.lx = -30000;
+        else if (part == "LSRIGHT") pad.lx = 30000;
+        else if (part == "RSUP") pad.ry = 30000;
+        else if (part == "RSDOWN") pad.ry = -30000;
+        else if (part == "RSLEFT") pad.rx = -30000;
+        else if (part == "RSRIGHT") pad.rx = 30000;
+        // Black/White are analog pressure buttons on the original pad; the game's
+        // Coach Cam reads the White pressure byte, so do not set the digital bits.
+        else if (part == "BLACK") pad.analog[4] = level;
+        else if (part == "WHITE") pad.analog[5] = level;
+        else if (part == "LT") pad.analog[6] = level;
+        else if (part == "RT") pad.analog[7] = level;
+        else if (part == "LTHUMB") pad.buttons = uint16_t(pad.buttons | 0x0040);
+        else if (part == "RTHUMB") pad.buttons = uint16_t(pad.buttons | 0x0080);
+    }
     return true;
 }
 
-void AutostartPad(int port, input::Pad& pad) {
+static void PadSources(int port, input::Pad& pad) {
     if (StepPad(port, pad)) return;
     // the keyboard and mouse as port 0's pad (input_kbm.cpp), merged with a real controller there
     kbm::Apply(port, pad);
@@ -190,6 +199,41 @@ void AutostartPad(int port, input::Pad& pad) {
     } else if (a_down.exchange(false)) {
         LOGI("ncaa2004 autostart: A released");
     }
+}
+
+// Quit combo: hold L + R + Back + Start on any controller for half a second on the main menu to leave, the same
+// as closing the window (the title itself has no exit). While L, R and Back are held there, Start and Back are
+// kept from the game, or Start would pick Play Now and take the menu away mid-hold.
+static void QuitCombo(int port, input::Pad& pad) {
+    static std::atomic<int64_t> since[4]{};
+    static std::atomic<bool> fired{false};
+    if (port < 0 || port > 3) return;
+    const bool chord = (pad.buttons & 0x0020) && pad.analog[6] >= 0x80 && pad.analog[7] >= 0x80;
+    if (!chord || !MainMenuShown()) {
+        since[port] = 0;
+        return;
+    }
+    const bool start = pad.buttons & 0x0010;
+    pad.buttons = uint16_t(pad.buttons & ~0x0030);
+    if (!start) {
+        since[port] = 0;
+        return;
+    }
+    const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
+                            std::chrono::steady_clock::now().time_since_epoch())
+                            .count();
+    const int64_t t = since[port].load();
+    if (!t) {
+        since[port] = now;
+    } else if (now - t >= 500 && !fired.exchange(true)) {
+        LOGI("quit: L + R + Back + Start held on the main menu, port %d", port);
+        app::RequestQuit();
+    }
+}
+
+void AutostartPad(int port, input::Pad& pad) {
+    PadSources(port, pad);
+    QuitCombo(port, pad);
 }
 
 }  // namespace

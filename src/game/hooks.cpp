@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 #include <atomic>
+#include <chrono>
 
 static bool g_teamSelectSeen = false;
 static bool g_playCallSeen = false;
@@ -235,10 +236,27 @@ static volatile unsigned g_navTeams0 = 0, g_navTeams1 = 0;
 
 // UI text object renderer 0x2E40E0. Logs the small text record's string and
 // screen-space origin; set XBE_TRACE_UI_TEXT=1. This is a diagnostic only.
+// The main menu is up while its first item, "Play Now", is drawn: the quit combo (game_info.cpp) works there only.
+static std::atomic<int64_t> g_main_menu_ms{0};
+static int64_t NowMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+bool MainMenuShown() { return NowMs() - g_main_menu_ms.load() < 250; }
+static void NoteMainMenu(uint8_t* base, uint32_t rec) {
+    const uint32_t obj = rec ? X86_MEM32(rec + 0x20) : 0;
+    const uint32_t str = obj ? X86_MEM32(obj + 8) : 0;
+    if (!str) return;
+    static const char kItem[] = "Play Now";
+    for (unsigned i = 0; i < sizeof kItem; i++)
+        if (char(X86_MEM8(str + i)) != kItem[i]) return;
+    g_main_menu_ms = NowMs();
+}
 X86_FUNC(__imp__sub_002E40E0);
 X86_FUNC(sub_002E40E0) {
     static const bool trace = std::getenv("XBE_TRACE_UI_TEXT") != nullptr;
     uint32_t p = ctx.ecx;  // ECX is the text record pointer at entry (fastcall-style caller)
+    NoteMainMenu(base, X86_MEM32(ctx.esp + 4));
     if (trace) {
         uint32_t rec = X86_MEM32(ctx.esp + 4);
         if (rec) {
