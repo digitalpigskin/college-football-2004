@@ -3020,3 +3020,34 @@ X86_FUNC(sub_002E3710) {
     }
     __imp__sub_002E3710(ctx, base);
 }
+
+// Team-logo texture swap 0x215520 (ecx = the loaded logo pack, eax = the model, [esp+4] = the model's material, [esp+8]
+// = the logo pack's material). It copies the logo's pixels into the texture that the material's entry names, then
+// re-initialises the model's 0x2C-byte texture record for that material through 0x21E9E0, but indexes the records,
+// which are numbered by material, with the entry's texture index. The two agree until a pack reuses a texture: the
+// locker-room tunnel pack's material 11 reuses texture 10, so the logo slot, material 14 (texture 13), re-initialised
+// record 13, the ceiling light's (texture 12), and the light drew the logo's pixels with its own grey palette:
+// speckles where real hardware shows a fluorescent tube (#109). The copy runs unchanged; afterwards the re-initialised
+// record goes to the material asked for and the other record gets its previous contents back.
+X86_FUNC(__imp__sub_00215520);
+X86_FUNC(sub_00215520) {
+    const uint32_t model = X86_MEM32(ctx.eax + 0x64);
+    const uint32_t material = X86_MEM32(ctx.esp + 4) & 0xFFFF;
+    const uint32_t list = model ? X86_MEM32(model + 0x28) : 0;
+    const uint32_t records = model ? X86_MEM32(model + 0x14) : 0;
+    uint32_t texture = material;
+    if (list && records) texture = X86_MEM16(X86_MEM32(list + 0x14) + material * 12 + 4);  // 0x253F70's entry, word +4
+    uint32_t saved[11] = {};
+    const bool fix = list && records && texture != material;
+    if (fix)
+        for (int i = 0; i < 11; i++) saved[i] = X86_MEM32(records + texture * 0x2C + i * 4);
+    __imp__sub_00215520(ctx, base);
+    if (fix) {
+        static bool logged = false;
+        if (!logged) { logged = true; LOGI("logo swap: model %08X material %u record kept, record %u restored", model, material, texture); }
+        for (int i = 0; i < 11; i++) {
+            X86_MEM32(records + material * 0x2C + i * 4) = X86_MEM32(records + texture * 0x2C + i * 4);
+            X86_MEM32(records + texture * 0x2C + i * 4) = saved[i];
+        }
+    }
+}
