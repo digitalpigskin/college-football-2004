@@ -245,6 +245,9 @@ bool g_skip_message_hold = true;
 // disk.", "Loading ...", "Saving ...") or the dimmed backdrop behind them (hooks.cpp, 0x2553E0).
 // Popups with buttons always show. Host smoothing, on by default; false shows them as the game does.
 bool g_hide_progress_popups = true;
+// settings.toml fast_boot_storage: run the game clock 8x while the hidden storage popups after START are up, until
+// the main menu first appears (hooks.cpp, FastBootClock). Host smoothing, on by default; false keeps normal time.
+bool g_fast_boot_storage = true;
 
 const app::GameInfo app::kGame = {
     .title = L"NCAA Football 2004",
@@ -256,7 +259,8 @@ const app::GameInfo app::kGame = {
     .missing = L"Put the game in the assets folder: its disc image (.iso), or default.xbe with its Data folder beside it.",
     .images = {{"default.xbe", "NCAA2004"}},
     .options = {{"skip_message_hold", &g_skip_message_hold, nullptr},
-                {"hide_progress_popups", &g_hide_progress_popups, nullptr}},
+                {"hide_progress_popups", &g_hide_progress_popups, nullptr},
+                {"fast_boot_storage", &g_fast_boot_storage, nullptr}},
     .load = nullptr,
     .save = nullptr,
     .init = nullptr,

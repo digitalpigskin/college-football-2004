@@ -22,6 +22,7 @@ static bool g_playCallSeen = false;
 
 extern bool g_skip_message_hold;     // settings.toml skip_message_hold (src/common/game_info.cpp)
 extern bool g_hide_progress_popups;  // settings.toml hide_progress_popups (src/common/game_info.cpp)
+extern bool g_fast_boot_storage;     // settings.toml fast_boot_storage (src/common/game_info.cpp)
 
 // Current FLDOBJ part being rendered (0x1FB270's eax/ecx), so the mesh-list and
 // mesh-entry traces can be limited to the field part 3.
@@ -2958,6 +2959,24 @@ bool g_last_progress = false;  // the last message built has text and no buttons
 bool g_hide_popup = false;     // the popup (screen 8 layer 4) is up and was opened for a progress message
 bool GuestEmpty(uint8_t* base, uint32_t p) { return p < 0x10000u || X86_MEM8(p) == 0; }
 }  // namespace
+// fast_boot_storage: after START on the title screen the game runs its storage checks and settings load behind
+// hidden progress popups for about 6 s of game time, mostly timed waits, with the title screen held still. Until the
+// main menu has appeared once, the game clock runs 8x while such a popup is up and returns to 1x when it closes; the
+// clock carries on without a jump (kernel::SetTimeScale). Later popups (Dynasty saves and loads) keep normal time.
+static void FastBootClock(bool hidden_progress) {
+    static bool fast = false, done = false;
+    if (done) return;
+    if (g_main_menu_ms.load() != 0 || !g_fast_boot_storage) {
+        done = true;
+        if (fast) { kernel::SetTimeScale(1.0); fast = false; LOGI("fast boot: main menu, clock 1x"); }
+        return;
+    }
+    if (hidden_progress != fast) {
+        fast = hidden_progress;
+        kernel::SetTimeScale(fast ? 8.0 : 1.0);
+        LOGI("fast boot: storage popup %s, clock %s", fast ? "up" : "closed", fast ? "8x" : "1x");
+    }
+}
 X86_FUNC(__imp__sub_001F1110);
 X86_FUNC(sub_001F1110) {
     const uint32_t text = ctx.edx, buttons = ctx.ecx, id = X86_MEM32(ctx.esp + 4), caller = X86_MEM32(ctx.esp);
@@ -2990,6 +3009,7 @@ X86_FUNC(sub_00256650) {
         popup_stack = 0;
         g_hide_popup = false;
     }
+    FastBootClock(g_hide_popup && g_hide_progress_popups);
     __imp__sub_00256650(ctx, base);
 }
 X86_FUNC(__imp__sub_002553E0);
