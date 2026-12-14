@@ -41,6 +41,8 @@ is its Play Now route.
   - per-draw traces such as `XBE_TRACE_FIELD_MESH` log hundreds of thousands of lines and cause their
     own 100–270 ms stalls, so leave them off;
   - use `--no-gate-capture` with the play route.
+- `XBE_PROF_TITLE=1` (Linux) samples the title thread in frames over 20 ms. `python3 tools/title_prof.py <game.log>`
+  totals where that CPU went, by function, resolved against the binary that wrote the log.
 
 Every switch is listed in [switches.md](switches.md), and all of them are off when unset.
 
