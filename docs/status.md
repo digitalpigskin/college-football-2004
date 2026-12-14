@@ -40,7 +40,8 @@ names them but does not repeat them.
 ## Open
 
 - Commentary can go silent for minutes in long sessions (#116). Scripted games haven't reproduced it.
-- Occasional short hitches during play (#108).
+- Occasional short hitches during play, at the snap: the game's own CPU work (#108). Pregame scene-cut
+  hitches are fixed.
 - The ball can flicker and grow at the catch in instant replays (#122).
 - Turf flashes on the Windows Direct3D 12 path (#81), which lacks the Vulkan reversed-depth fix.
 - Not exercised: memory units, stick clicks, and comparison with real hardware.

@@ -103,6 +103,15 @@ the rest are in this repo (`src/game/hooks.cpp`, `src/common/game_info.cpp`).
   ring, which is uncached on some drivers.
 - **Texture cache.** The texture cache is bounded: textures unused for 600 presents are evicted once it
   holds 2048.
+- **Texture memory.** Sampled textures are sub-allocated from 64 MiB device-local blocks. A pregame
+  scene cut creates 70–160 textures in one frame, and one `vkAllocateMemory` each (~0.45 ms apiece)
+  was 70–75% of the cut's hitch. With blocks, the worst pregame frame fell from 107–143 ms to about
+  35 ms on Windows.
+- **GPU load.** `XBE_VK_TRACE_GPU_TIME` measures 4–10 ms of GPU time per present on the field, well
+  inside a 60 Hz frame. The remaining hitches during play are the game's own CPU work at the snap
+  (26–52 ms of title-thread CPU, more on slower CPUs).
+- **Measuring pacing.** A periodic frame capture stalls the next present; see
+  [testing.md](testing.md) for what to leave off.
 
 ## Game facts used by tests
 
