@@ -91,7 +91,7 @@ std::string Upper(std::string s) {
 
 // ---- state ----
 
-enum class Screen { Main, Game, Rosters, Browse };
+enum class Screen { Main, Game, Rosters, Browse, Settings };
 enum class Pick { None, DiscImage, Template, Import };
 
 struct Job {  // a slow step (reading the disc, writing a roster) off the window's thread
@@ -101,7 +101,7 @@ struct Job {  // a slow step (reading the disc, writing a roster) off the window
 };
 
 Screen g_screen = Screen::Main;
-int g_focus[3] = {0, 0, 0};
+int g_focus[4] = {0, 0, 0, 0};
 Pick g_pick = Pick::None;
 
 std::string g_game;            // UTF-8: the place the game is looked for
@@ -382,11 +382,53 @@ std::vector<Line> GameLines() {
 
 // ---- screens ----
 
+bool D3D12Chosen() { return app::Get().renderer == "d3d12"; }
+
+std::string RendererLine() { return std::string("Renderer: ") + (D3D12Chosen() ? "Direct3D 12" : "Vulkan"); }
+
+// Windows: Vulkan (the default) or Direct3D 12. The host reads the setting after the launcher closes,
+// so the choice applies from this launch on; it is saved with the rest when Play is pressed.
+void SettingsScreen(app::Launcher&, bool input) {
+    DrawTitle("Settings");
+    std::vector<Item> items = {{RendererLine()}, {"Back"}};
+    const int chosen = Menu(g_focus[3], items, input);
+    if (g_focus[3] == 0)
+        Panel("Renderer", {{D3D12Chosen() ? "Direct3D 12" : "Vulkan (default)", kInk, true},
+                           {""},
+                           {"Select to switch between Vulkan and Direct3D 12."},
+                           {""},
+                           {"Vulkan is the tested renderer. Direct3D 12 still lacks some of its fixes, so a few "
+                            "scenes can look different. HDR output works only with Direct3D 12."},
+                           {""},
+                           {"The choice is saved when you press Play and used from that launch on. If the chosen "
+                            "renderer can't start, the game uses the other one."}});
+    else
+        Panel("Back", {{"Return to the main menu."}});
+    DrawBar({{"A", "SELECT"}, {"B", "BACK"}});
+    if (chosen == 0) {
+        app::Get().renderer = D3D12Chosen() ? "vulkan" : "d3d12";
+        LOGR("launcher: renderer set to %s", app::Get().renderer.c_str());
+    }
+    if (chosen == 1 || Back(input)) g_screen = Screen::Main;
+}
+
 void MainScreen(app::Launcher& l, bool input) {
     DrawTitle("Main Menu");
-    std::vector<Item> items = {{"Play", g_probe.match != app::GameMatch::None || Busy()}, {"Game"}, {"Rosters", GameReady()}, {"Quit"}};
+    std::vector<Item> items = {{"Play", g_probe.match != app::GameMatch::None || Busy()}, {"Game"}, {"Rosters", GameReady()}};
+#if defined(_WIN32)
+    const int kSettings = int(items.size());  // Windows: the renderer choice (Linux has only Vulkan)
+    items.push_back({"Settings"});
+#else
+    const int kSettings = -1;
+#endif
+    const int kQuit = int(items.size());
+    items.push_back({"Quit"});
     const int chosen = Menu(g_focus[0], items, input);
-    switch (g_focus[0]) {
+    if (g_focus[0] == kSettings) {
+        Panel("Settings", {{"Choose the renderer."}, {""}, {RendererLine(), kInk, true}});
+    } else if (g_focus[0] == kQuit) {
+        Panel("Quit", {{"Close without starting the game."}});
+    } else switch (g_focus[0]) {
     case 0: {
         std::vector<Line> lines = GameLines();
         lines.insert(lines.begin(), {"Start the game.", kInk});
@@ -404,9 +446,17 @@ void MainScreen(app::Launcher& l, bool input) {
         Panel("Rosters", lines);
         break;
     }
-    default: Panel("Quit", {{"Close without starting the game."}}); break;
+    default: break;
     }
     DrawBar({{"A", "SELECT"}});
+    if (chosen == kSettings) {
+        g_screen = Screen::Settings;
+        return;
+    }
+    if (chosen == kQuit) {
+        l.Quit();
+        return;
+    }
     switch (chosen) {
     case 0:
         // a game found only in the assets folder stays found that way; a chosen one is remembered
@@ -418,7 +468,6 @@ void MainScreen(app::Launcher& l, bool input) {
         g_screen = Screen::Rosters;
         g_has_last = false;
         break;
-    case 3: l.Quit(); break;
     default: break;
     }
 }
@@ -907,6 +956,7 @@ void Frame(app::Launcher& l) {
     case Screen::Game: GameScreen(l, input); break;
     case Screen::Rosters: RostersScreen(l, input); break;
     case Screen::Browse: BrowserScreen(l, input); break;
+    case Screen::Settings: SettingsScreen(l, input); break;
     }
     ImGui::End();
 }
