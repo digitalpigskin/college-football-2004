@@ -3,6 +3,7 @@
 | Doc | Contents |
 | --- | --- |
 | [handoff.md](handoff.md) | Where the investigation stands; start here |
+| [history/handoff-2026-10-11.md](history/handoff-2026-10-11.md) | Archived handoff notes from October and November 2026 |
 | [roadmap.md](roadmap.md) | Milestones and open blockers |
 | [porting-policy.md](porting-policy.md) | What stays faithful, what may be smoothed (and how) |
 | [local-workflow.md](local-workflow.md) | Research tools, and what must stay off GitHub |
