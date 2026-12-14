@@ -9,7 +9,7 @@
 #   .\build.ps1 -Preset debug   any Windows configure preset from CMakePresets.json
 #
 # Needs: LLVM (clang), CMake, Ninja, Python 3, the Vulkan SDK (VULKAN_SDK set) and the Visual Studio
-# 2022 Build Tools with the C++ workload. ncaa2004-windows-agent\setup-windows.ps1 installs them all.
+# 2022 Build Tools with the C++ workload (README "Building (Windows)" lists the installs).
 param([string]$Preset = "release")
 $ErrorActionPreference = "Stop"
 $Root = $PSScriptRoot

@@ -26,7 +26,7 @@ mcpx*
 /build/
 
 # Local research: run logs, RAM dumps, captures, decompilation, oracle state.
-# Keep these on your machine only; see docs/local-workflow.md.
+# Keep these on your machine only.
 /local/
 /runlogs/
 /oracle/
@@ -40,8 +40,7 @@ mcpx*
 # Fetched third-party headers
 /vendor/
 
-# Per-machine tool config
-scripts/rea-env.local.sh
+# Per-machine config
 .env
 
 # Editors / OS / Python

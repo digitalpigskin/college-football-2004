@@ -25,14 +25,14 @@ body:
     id: system
     attributes:
       label: OS, GPU and driver
-      placeholder: Arch Linux, AMD RX 7800 XT, Mesa 26.x RADV
+      placeholder: operating system, GPU model, driver version
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
       label: What happened, and what the original game does instead
-      description: If you checked against xbased or real hardware, say so.
+      description: If you checked against the original game (real hardware or an emulator), say so.
     validations:
       required: true
   - type: textarea

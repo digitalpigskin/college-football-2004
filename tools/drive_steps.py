@@ -2,8 +2,8 @@
 """Drive a running NCAA2004 step-pad file (NCAA_STEP=/path).
 
 Usage:
-    tools/drive_steps.py /tmp/ncaa_pad --wait 12 DOWNx2 A
-    tools/drive_steps.py /tmp/ncaa_pad --delay 1.5 START A A RIGHT A
+    tools/drive_steps.py pad.txt --wait 12 DOWNx2 A
+    tools/drive_steps.py pad.txt --delay 1.5 START A A RIGHT A
 
 Tokens are the StepPad names in src/common/game_info.cpp. The script writes the token,
 waits for the pulse train plus `--delay`, then writes NONE. It never opens the game.

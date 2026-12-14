@@ -21,7 +21,8 @@ The CI `hygiene` job enforces the file-type rules automatically. The rest is on 
 
 1. Open or pick an issue, then create a branch: `git switch -c fix/field-gate`.
 2. Keep each pull request to one logical change. Explain **what you observed**, **what you changed**,
-   and **how you verified it**: an xbased comparison, a probe run or a regression test.
+   and **how you verified it**: a comparison with the original game, a scripted run or a regression test
+   ([docs/testing.md](docs/testing.md)).
 3. CI must pass. `main` is protected: changes land through pull requests only.
 
 ## Code style

@@ -12,22 +12,20 @@ no original Xbox hardware, BIOS or Wine.
 > generated code is never committed or distributed.
 
 > [!WARNING]
-> **Early build.** Scripted runs play whole games, but human play has not been checked end to end.
-> See [Status](#status).
+> **Work in progress.** Whole games play, but there are open issues. See [Status](#status).
 
 ## Status
 
 | Area | State |
 | --- | --- |
-| Build | Configures and builds with clang, CMake and Ninja on Linux, and on Windows (clang against the MSVC runtime). |
-| Boot | Loads `default.xbe`, resolves all 163 kernel imports, runs the title thread and frame loop. The title maps its own save drives, and settings save and load. |
-| Graphics | D3D8 on Vulkan. The intro, the front-end menus, team select and gameplay render. |
-| Input | Gamepads through SDL3, and the keyboard and mouse as player 1's pad (see Controls). A scripted pad drives automated runs. |
-| Audio | DirectSound through SDL3. Against the retail game in the xbased emulator, level and spectrum match within about 1 dB above 150 Hz in menus and gameplay ([docs/audio-fidelity.md](docs/audio-fidelity.md)). |
-| Gameplay | Scripted runs (`scripts/play-route.sh`) play whole games, kickoff to the Post-Game screen: play calling, snaps, a running clock, punts, scoring and quarter breaks, with no faults or memory growth over 50 minutes on Linux and Windows. Scripted stick input steers the ball carrier and the kick-off aim; the owner has also played whole games. Open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
-| Performance | 60 fps in menus and on the field, including on a Ryzen 3 2200G's integrated graphics. |
+| Build | clang, CMake and Ninja on Linux and on Windows (clang against the MSVC runtime). |
+| Game | Boot, every front-end menu, all game modes, whole games to the Post-Game screen, and saving and loading. |
+| Graphics | D3D8 on Vulkan. |
+| Audio | DirectSound through SDL3. |
+| Input | Gamepads through SDL3, with analog pressure; the keyboard and mouse as player 1's pad. |
+| Performance | 60 fps in menus and on the field. |
 
-For where things stand, read the first section of [docs/handoff.md](docs/handoff.md).
+Details, how they were checked and what is open: [docs/status.md](docs/status.md).
 
 ## Controls
 
@@ -130,20 +128,10 @@ as Linux (SDK option `XBE_WIN_HOST=sdl`, the default; `win32` selects the older 
 | `config/game.toml` | Per-game recompiler config: symbol addresses, partitions, HLE bindings |
 | `src/game/` | Hand-written hooks that replace or wrap individual recompiled functions |
 | `src/common/` | Host-side code: keyboard/mouse input, overlay, game info |
-| `tools/` | Python tools: XISO extraction, XBE info, symbol alignment, emulator-comparison and probe harnesses, an optional scoreboard reader (`scoreboard_watch.py`); C++ regression tests |
-| `scripts/` | Setup, headless run, the scripted play route (`play-route.sh`), the regression run (`regress.sh`) and reverse-engineering environment scripts |
-| `docs/` | Design notes, XDK 5455 symbol work, oracle/compare workflow, roadmap |
-| `assets/`, `local/`, `out/`, `generated/` | **Gitignored.** Your game files, local research data, build output and generated code |
-
-## How the work is done
-
-Behaviour is checked against the retail game running in the
-[xbased](https://github.com/crazyriddler/xbased) emulator. Paired savestates and RAM dumps are
-compared with the recompiled build ([docs/tandem.md](docs/tandem.md),
-[docs/xbased-oracle.md](docs/xbased-oracle.md)). Reverse-engineering questions are answered
-with Ghidra through [REA](https://github.com/morluto/rea) ([docs/rea.md](docs/rea.md)).
-None of the outputs of those tools (decompiled code, dumps, screenshots) are committed;
-see [docs/local-workflow.md](docs/local-workflow.md).
+| `tools/` | XISO extraction, symbol tools, the switch list, the scripted-run probe and log check, the roster tool, C++ tests |
+| `scripts/` | Setup, headless run, the scripted play route (`play-route.sh`) and the regression run (`regress.sh`) |
+| `docs/` | Status, findings, testing, launcher and roster docs, XDK 5455 symbol work ([index](docs/README.md)) |
+| `assets/`, `local/`, `out/`, `generated/` | **Gitignored.** Your game files, local data, build output and generated code |
 
 ## Contributing
 
@@ -167,6 +155,5 @@ this repository's GitHub Releases page.
 
 - [XboxXBERecomp](https://github.com/abilliontokens/XboxXBERecomp) by TGP482 and contributors: the recompiler and runtime this port is built on.
 - [xbased](https://github.com/crazyriddler/xbased): the retail reference emulator used for comparisons.
-- [REA](https://github.com/morluto/rea) and [Ghidra](https://github.com/NationalSecurityAgency/ghidra): reverse-engineering tooling.
 - [xboxrecomp](https://github.com/sp00nznet/xboxrecomp), [UnleashedRecomp](https://github.com/hedge-dev/UnleashedRecomp) and [NCAAFootball14Recomp](https://github.com/LegendaryDoors/NCAAFootball14Recomp): prior art for how recompilation projects are run.
 - [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby: the launcher's typeface (Barlow Condensed, SIL Open Font License 1.1, `res/fonts/OFL.txt`).

@@ -1,0 +1,48 @@
+# Status
+
+What works, how it was checked, and what is open. Open work is tracked as GitHub issues; this page
+names them but does not repeat them.
+
+## What works
+
+- **Boot and storage.** The title maps its own save drives (the disc-authentication step is stubbed,
+  since there is no disc). Settings, Dynasty, roster, Create-A-Player and Create-A-School saves are
+  written and read back after a restart.
+- **Front end.** Every front-end menu, the pause and post-game menus and the Dynasty screens were
+  compared side by side with the original game running in a reference emulator, using the same input.
+  Text, layout, contrast and layering match.
+- **Game modes.** Play Now (pause, half time, overtime, post-game), Dynasty through the off-season into
+  season 2, Practice, College Classics, Rivalry and Mascot.
+- **Play.** Play calling, snaps, kicks, passing to every receiver button, hot routes, audibles, the
+  running clock, penalties, scoring and quarter breaks. The left stick steers the ball carrier and the
+  kick-off aim. Whole games play to the Post-Game screen.
+- **Graphics.** D3D8 on Vulkan (Linux and Windows). The Windows `win32` host also has an older
+  Direct3D 12 path.
+- **Audio.** DirectSound through SDL3. Level, balance and spectrum match the reference above about
+  60 Hz in menus and gameplay, and voices don't leak over long sessions. In gameplay the reference has
+  5-8 dB more energy below 60 Hz. No game sample carries that energy, and it isn't explained.
+- **Input.** Gamepads through SDL3, with analog trigger and button pressure passed through. The
+  keyboard and mouse work as player 1's pad. Pads can be plugged in or removed while the game runs.
+- **Performance and stability.**
+  - 60 frames per second in menus and on the field, on a low-end integrated GPU too.
+  - An hour of play with flat memory, and no guest faults, traps or device loss.
+  - The remaining slow frames are one or two dropped frames at play transitions. They come from the
+    game's own work at the transition and from real texture rewrites.
+
+## How it is checked
+
+- **Side by side with the original.** The same input drives the original game in a reference emulator
+  and the recomp, and the screens, saves and audio are compared. Only conclusions are committed.
+- **Regression run.** `scripts/regress.sh` plays a scripted game and fails it on a crash, a stalled
+  game, gaps in sound or commentary, or blank frames. See [testing.md](testing.md).
+- **Both platforms.** Runtime changes are checked on Linux and Windows before they merge.
+
+## Open
+
+- Commentary can go silent for minutes in long sessions (#116). Scripted games haven't reproduced it.
+- Occasional short hitches during play (#108).
+- The ball can flicker and grow at the catch in instant replays (#122).
+- Turf flashes on the Windows Direct3D 12 path (#81), which lacks the Vulkan reversed-depth fix.
+- Not exercised: memory units, stick clicks, and comparison with real hardware.
+
+Technical notes behind these results are in [findings.md](findings.md).

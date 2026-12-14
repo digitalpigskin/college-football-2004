@@ -1748,7 +1748,7 @@ def report(world: World, results: dict[str, Result], held: list[tuple[str, int, 
       f" others: {held_ok} re-emitted at their proven address, **{held_bad} emitted at a wrong address**,"
       f" {len(held) - held_ok - held_bad} not emitted (details under *Held-out anchors*).")
     if others:
-        w(f"- **Independent cross-check:** other agents' `config/found-*.toml` files (read for this report only,"
+        w(f"- **Independent cross-check:** other `config/found-*.toml` files (read for this report only,"
           f" never as input) name {len(agree) + len(clash)} of the emitted names; {len(agree)} agree,"
           f" **{len(clash)} disagree**. {len(new)} emitted {'name appears' if len(new) == 1 else 'names appear'}"
           " in no other file.")
@@ -1756,7 +1756,7 @@ def report(world: World, results: dict[str, Result], held: list[tuple[str, int, 
         s_bad = sum(1 for _, va, r in stress if r.emit and r.choice.va != va)
         w(f"- **Larger truth set:** the same hold-out over the union of `config/game.toml` and those files"
           f" ({len(stress)} library names): {s_ok} re-emitted correctly, **{s_bad} wrongly** (details under"
-          " *Validation against the other agents' results*).")
+          " *Validation against the other results*).")
     w("")
 
     # ---- inputs
@@ -2086,15 +2086,15 @@ def report(world: World, results: dict[str, Result], held: list[tuple[str, int, 
         w(f"| `{name}` | {hx(va)} | {r.kind} | {res} |")
     w("")
 
-    # ---- validation against the other agents' results
+    # ---- validation against the other results
     if others:
         merged_only = sum(1 for n, _, _ in stress if n not in world.anchors)
         s_ok = sum(1 for _, va, r in stress if r.emit and r.choice.va == va)
         s_bad = [(n, va, r) for n, va, r in stress if r.emit and r.choice.va != va]
         gained = sorted((r for r in projection.values() if r.emit), key=lambda r: r.choice.va)
-        w("## Validation against the other agents' results")
+        w("## Validation against the other results")
         w("")
-        w("The other `config/found-*.toml` files hold names other agents proved by reading the code. They are"
+        w("The other `config/found-*.toml` files hold names proved by reading the code. They are"
           " never an input to the decisions above; here they serve as a larger set of known answers.")
         w("")
         w(f"- **Held out against the union.** Taking `config/game.toml` and those files together"
@@ -2149,12 +2149,12 @@ def report(world: World, results: dict[str, Result], held: list[tuple[str, int, 
     unmatched = sum(1 for r in rejected if r.choice is None)
     w(f"Of the {len(world.refs)} library-section target names, {total_anch} were already named in"
       f" `config/game.toml` when this ran, leaving {remaining}. The alignment proves {len(emitted)} of those"
-      f" ({len(emitted) / max(remaining, 1):.0%})" + (f", {len(new)} of which no other agent's file names" if
+      f" ({len(emitted) / max(remaining, 1):.0%})" + (f", {len(new)} of which no other file names" if
                                                       others else "") + ".")
     w("")
     w(f"Precision, measured rather than assumed: held out one at a time, the {len(held)} library anchors were"
       f" re-emitted at a wrong address {held_bad} times (correctly {held_ok} times, the rest held back)"
-      + (f", and the independent manual results in other agents' files agree with {len(agree)} of the"
+      + (f", and the independent manual results in other files agree with {len(agree)} of the"
          f" {len(agree) + len(clash)} emitted names they also give" if others else "") + ".")
     w("")
     w(f"Of the {len(rejected)} names left after this run, {len(leads)} have a pick that passes every invariant"
@@ -2165,7 +2165,7 @@ def report(world: World, results: dict[str, Result], held: list[tuple[str, int, 
     if others:
         gained = sorted(r.ref.name for r in projection.values() if r.emit)
         s_ok = sum(1 for _, va, r in stress if r.emit and r.choice.va == va)
-        text = (f"Measured against what the other agents found by hand: of this run's {len(emitted)} names,"
+        text = (f"Measured against what the other files found by hand: of this run's {len(emitted)} names,"
                 f" {len(new)} {'is' if len(new) == 1 else 'are'} in none of their files"
                 + (f" ({', '.join('`' + r.ref.name + '`' for r in new)})" if new else "")
                 + f"; with their files merged in as anchors, the alignment emits {len(gained)} name"

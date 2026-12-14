@@ -5,8 +5,7 @@ This project is a recompilation, not a remake. It follows the usual split in rec
 ## 1. The game stays faithful, by default and without options
 
 Gameplay, timing, rules, menus, text, and the save and load flow behave as on the Xbox. That
-is what the paired A/B against xbased (`docs/oracle-compare.md`, `docs/handoff.md`) checks, and
-any change that makes the game differ from retail is a bug unless this document lists it.
+is what the side-by-side comparison with the original checks ([status.md](status.md)), and any change that makes the game differ from retail is a bug unless this document lists it.
 
 ## 2. The host layer may be adapted, normally as a setting
 
@@ -28,7 +27,7 @@ These may differ from the console, through `settings.toml`:
   changes, for example `skip_<thing>`. A smoothing option may default to on; anything that
   changes the game itself stays off by default, as in rule 1.
 - **Evidence first:** before skipping a step, show what it does (logs, a hook trace, paired
-  runs) and record the conclusion in `docs/handoff.md`. A step that does real work is not a
+  runs) and record the conclusion in [findings.md](findings.md). A step that does real work is not a
   leftover, even if it looks like one.
 - **Text stays as the game has it.** Rewording the game's strings, for example to drop
   "Xbox console", is out of scope: it edits the game, not the host layer.

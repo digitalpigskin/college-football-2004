@@ -3,7 +3,7 @@
 Research note for the static recompilation. Scope: the statically linked DSOUND
 library in `assets/default.xbe` (DSOUND section, guest vaddr `0x30C2C0..0x332540`,
 raw `0x2FA000`), and the data symbols `DSound_StreamVtable` /
-`DSound_StreamVtable2`. No config, source or generated file was modified.
+`DSound_StreamVtable2`.
 
 ## How the addresses were established
 

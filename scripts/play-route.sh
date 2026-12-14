@@ -19,10 +19,6 @@
 # --instance N (parallel runs; N >= 2 uses its own hddN), --observe/--timeout.
 # --menu-retry keeps pressing on Team Select, which ignores early presses on
 # some boots.
-#
-# PLAY_ROUTE_SCOREBOARD=<python with cactus-compute> also runs
-# tools/scoreboard_watch.py: it reads the clock and down from the captures and
-# the script exits 1 if the game clock never moves (e.g. delay of game).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${PLAY_ROUTE_OUT:-$ROOT/local/runs/play-route}"
@@ -38,13 +34,4 @@ PROBE=(python3 "$ROOT/tools/probe_mode.py"
     --phase1-action A --phase1-followup A --mode6-action A
     --mode5-script "$MODE5" --mode2-script "$MODE2"
     --observe 420 --timeout 700 --output-parent "$OUT")
-if [[ -z "${PLAY_ROUTE_SCOREBOARD:-}" ]]; then
-    exec "${PROBE[@]}" "$@"
-fi
-"$PLAY_ROUTE_SCOREBOARD" -I "$ROOT/tools/scoreboard_watch.py" "$OUT" --timeout 900 &
-WATCH=$!
-status=0
-"${PROBE[@]}" --capture-every 300 "$@" || status=$?
-watch_status=0
-wait "$WATCH" || watch_status=$?
-exit $(( status ? status : watch_status ))
+exec "${PROBE[@]}" "$@"

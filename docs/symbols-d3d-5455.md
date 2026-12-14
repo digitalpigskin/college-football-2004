@@ -1,7 +1,6 @@
 # D3D public entry points — XDK 5455 (NCAA Football 2004)
 
-Read-only analysis of `assets/default.xbe` / `out/analysis/game.exe`. Nothing was built, no
-configuration or source was changed, and this is the only file written by this pass.
+Static analysis of `assets/default.xbe` (as the flat image `out/analysis/game.exe`).
 
 Image: title `0x45410035`, base `0x00010000`, `D3D` section `0x11000..0x33E30`, `.text`
 `0x33E40..0x309A2C`. Guest virtual addresses are PE VMAs in the flat analysis image.
@@ -21,7 +20,7 @@ Image: title `0x45410035`, base `0x00010000`, `D3D` section `0x11000..0x33E30`, 
 
 ## 1. Method
 
-1. Parsed `/tmp/full.asm` (`objdump -d out/analysis/game.exe`), built a direct call graph from
+1. Parsed a disassembly (`objdump -d out/analysis/game.exe`), built a direct call graph from
    `.text` into the `D3D` section, and ranked the targets. The scan sees **813 direct `call`
    sites to 116 distinct D3D targets**, plus 31 direct `jmp` tail calls to 5 targets.
 2. Took candidate function extents from `generated/game/x86_func_mapping.cpp`, then checked the
@@ -450,10 +449,6 @@ Direct tail `jmp`s from `.text` into `D3D`: `0x18650` ×21, `0x15DA0` ×4, `0x18
 ## Appendix C — reproductions used
 
 ```sh
-objdump -d out/analysis/game.exe > /tmp/full.asm
-# direct call/jmp from .text (0x33E40..0x309A2C) to D3D (0x11000..0x33E30)
-python3 /tmp/d3dscan.py
+objdump -d out/analysis/game.exe > full.asm
+# then: direct call/jmp from .text (0x33E40..0x309A2C) to D3D (0x11000..0x33E30)
 ```
-
-The scratch scripts are under `/tmp` only. No repository file other than this document was
-created or modified.

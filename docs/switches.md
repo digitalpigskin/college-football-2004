@@ -69,7 +69,7 @@ code is the reference.
 | `XBE_RUN_ID` | setting | `src/game/hooks.cpp:237` | Team-select handshake trace state (run-scoped by the harness-supplied id). |
 | `XBE_STATE_VERIFY` | setting | `sdk/runtime/gpu/render_thread.cpp:548` | XBE_STATE_VERIFY: every state piece compared, and a change no mark covered logged; XBE_NO_STATE_DIRTY: every |
 | `XBE_TIME_SCALE` | setting | `src/common/game_info.cpp:70` (+1 files) |  |
-| `XBE_TIME_SCALE_STAGE2` | setting | `src/game/hooks.cpp:2511` (+2 files) | XBE_TIME_SCALE_STAGE2: switch the virtual clock at the first engine entry, keeping the timing-sensitive front-end at the boot scale. |
+| `XBE_TIME_SCALE_STAGE2` | setting | `src/game/hooks.cpp:2511` (+3 files) | XBE_TIME_SCALE_STAGE2: switch the virtual clock at the first engine entry, keeping the timing-sensitive front-end at the boot scale. |
 | `XBE_TRACE_B40` | trace | `src/game/hooks.cpp:2273` |  |
 | `XBE_TRACE_BINK` | trace | `sdk/runtime/xdk/bink.cpp:14` |  |
 | `XBE_TRACE_CPUSTART` | trace | `src/game/hooks.cpp:2291` |  |

@@ -1,0 +1,117 @@
+# Findings
+
+The non-obvious behaviour behind the port's fixes and defaults, by subsystem. Addresses are guest
+virtual addresses in `default.xbe` (base `0x10000`). Fixes marked "SDK" live in the runtime submodule;
+the rest are in this repo (`src/game/hooks.cpp`, `src/common/game_info.cpp`).
+
+## CPU and kernel
+
+- **Flags across calls (SDK).** The C runtime's `asin` (`0x30339C`) calls a helper (`0x3055E8`) that
+  sets ZF, returns, and branches on it at `0x3033B9`. The recompiler had dropped flags at `ret`, so
+  `asin` returned wrong angles on about 40% of calls. The pass-lead solver
+  (`0xEB3E0` > `0xEDB80` > `0xEAD40`) then made CPU quarterbacks throw to the sideline or their own end
+  zone. Flags are now saved before calls and at `ret`, and reloaded after calls.
+- **Critical sections (SDK).** A spin in `RtlEnterCriticalSection` claimed the section, backed out and
+  claimed it again. A release in that window signalled the event with no waiter, so the next waiter
+  ran while the owner still held the section. The game's disc job queue (section `0x483314`, worker
+  `0x23CD50`) lost a read, and the intro movie loop (`0x2E9A90`) polled forever. The spin now happens
+  before claiming.
+- **One virtual clock (SDK).** The tick count, interrupt time, system time, performance counter and
+  `rdtsc` all follow one piecewise-linear clock, so a speed change never makes them jump or disagree.
+  `XBE_TIME_SCALE` scales all of them.
+- **Kernel imports.** All 163 kernel imports have runtime entries. No code pointer found in code or
+  data falls outside the 21,590 recompiled functions; pointers computed at run time aren't covered.
+
+## Storage and boot
+
+- **Disc authentication.** The XAPI startup (`0x2C4DA5`) authenticates the disc (`0x2C4BCB`) before it
+  maps T: and U:. With no disc that failed, and the game showed "hard disk is unusable". The check is
+  replaced with success; the title then maps D:, T:, U: and Z: itself. `NCAA_TRACE_XAPIINIT` traces it.
+- **Progress popups.** The message builder `0x1F1110` writes a message's text and button list. Progress
+  messages (Loading, Saving, Deleting, Checking) have no buttons. The popup is screen 8, layer 4, in the
+  UIStudio screen stack walked by `0x256650`. The Load "Location" picker is screen 8, layers 3 and 6, so
+  only layer 4 is hidden. Option `hide_progress_popups` (default on) hides progress popups.
+  `NCAA_TRACE_POPUPS` traces them.
+- **Minimum display time.** UI command 0x187 stamps the game's stopwatch, and command 0x186 holds a
+  message up for 162 ticks (2.7 s). Option `skip_message_hold` (default on) answers 0x186 at once.
+  Option `fast_boot_storage` (default on) runs 8x while a hidden popup is up before the first main
+  menu. START to the main menu takes about 1.2 s.
+
+## Input
+
+- **Empty ports (SDK).** The pad poll (`0x248E40`) copies `XInputGetState` output without checking the
+  result, and the title counts the handles it opens. `XInputOpen` now fails on an empty port, and
+  `XInputGetState` zeroes the state of a disconnected pad. Before that, phantom pads scrolled Team
+  Select and moved the default controller side.
+- **Pressure.** `0x248E40` is the game's only `XInputGetState` call (`0x248E97`). It zeroes A, B, X, Y,
+  Black and White below 32, and passes all eight analog bytes on as signed pressure. The triggers aren't
+  thresholded. So the host sends trigger travel unchanged and 255 for a digital press, with no host
+  dead zone.
+- **Controls.** White before the snap is Coach's Cam (with routes if Black is held). Black throws the
+  ball away when passing, laterals when running, and strips on defense. Y shows the receiver icons or,
+  at the line, starts a hot route; X starts an audible.
+
+## Rendering
+
+- **Batch record and replay (SDK).** The field and stadium draw through record-once, replay-every-frame
+  push-buffer batches:
+  - `0x2228B0` begins a batch, `0x222540` ends it, and `0x222950` replays it through `0x23A30`.
+  - Because D3D8 calls are high-level emulated, nothing was written into the recorded buffer. The
+    runtime now keeps a host command list per batch, captured between `0x23CD0` and `0x23D40` and
+    re-issued at `0x23A30`.
+  - Each call's data (matrices, constants, viewports) is copied when it's recorded, as the hardware
+    does. So are the deferred render and texture states and the cull mode. With live values read at
+    replay time, the scene went black, yard lines vanished and the turf lost filtering.
+- **Coplanar field layers.** The field's base mesh (3526 indices) and grass (190 indices) lie at z = 0
+  with depth test LESS:
+  - Rounding let the base win ties in wedges. The reference emulator shows the same bands.
+  - The title defaults `XBE_VK_ZLESS_AS_LEQUAL=1`, so ties pass and the later layer wins.
+  - Vulkan uses reversed depth (`XBE_VK_REVERSED_Z`). It removes the precision loss near 1.0 that made
+    the turf overlay flash.
+  - With reversed depth off, a per-mesh bias (`XBE_VK_ZBIAS_INDEXED`) stands in.
+- **Immediate mode keeps attributes (SDK).** The light-flare routine (`0x202190`, called for each flare
+  object from `0x1230F0`) sets the flare's fade colour before `Begin`. The runtime had kept only
+  attributes written between `Begin` and `End`, so hidden flares (fade 0) drew full white, through
+  walls. Attributes set outside a primitive now carry into the next one, as on the GPU.
+- **Visibility tests (SDK).** A flare's test draws one point, which is one host fragment at the scaled
+  resolution. Dividing the host count by the scale rounded it to 0, so every flare read as hidden. The
+  result is now at least 1 when any fragment was drawn.
+- **Tunnel ceiling light.** The logo swap `0x215520` (from `0x20DBA0`, material 14) re-initialises the
+  model's texture record through `0x21E9E0`, indexed by texture number. In the tunnel pack, material
+  11 reuses a texture, so the record it hit was the ceiling light's, and the light showed the team logo.
+  The hook gives the re-initialised record to the requested material and restores the other.
+- **Point-size and layouts (SDK).** Vertex shaders write `PointSize`, and images move out of
+  `UNDEFINED` before first use. Validation runs are clean.
+
+## Audio (SDK)
+
+- **Mix-bin headroom.** Bins start at 6 dB headroom (library defaults at `0x3113A7`), which wasn't
+  applied before, so everything was 6 dB loud.
+- **Pacing.** The mixer runs on the wall clock. Mixing inside the device callback read ahead of real
+  time and overran the game's 50 ms channel rings, which clicked.
+- **Stereo fold.** The fold-down is measured from the reference: front 0.245, centre 0.1771 a side,
+  back 0.705 x 0.25.
+- **In-game mixing.** In-game audio, commentary included, is mixed by the game itself into six looping
+  48 kHz buffers, one per speaker bin. Commentary has no voice of its own. `XBE_TRACE_FILEIO_MATCH=spchdata`
+  traces its archive reads.
+
+## Performance (SDK)
+
+- **Diagnostic switches.** Switch lookups went through the C runtime's `getenv` per draw. On Windows
+  that takes a lock, and on Linux it scans the environment. They're now read once per call site.
+- **Upload compare.** Vertex data is compared against a CPU copy, not read back from the GPU upload
+  ring, which is uncached on some drivers.
+- **Texture cache.** The texture cache is bounded: textures unused for 600 presents are evicted once it
+  holds 2048.
+
+## Game facts used by tests
+
+- **Mode manager** (`0x7BA00`, traced by `XBE_TRACE_MODE`):
+  - 1 pregame and coin toss, 2 on the field to the snap or kick, 3 play over
+  - 4 presentation, huddle and cut-ins, 5 play call, 6 end-of-quarter menu, 7 post-game
+- **The ball** in a Play Now game is at `0x81C60150` (yards; 60 ticks a second). A pass launches in
+  `0xEBEE0`.
+- **Practice.** The quarterback throws to the primary receiver about 3 s after the snap if no throw
+  button is pressed.
+- **Jersey nameplates.** Some teams show no nameplate above the number. That's per-team presentation
+  in the original.

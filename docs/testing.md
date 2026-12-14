@@ -1,0 +1,44 @@
+# Testing
+
+CI builds the host tools and checks the repository for game data. It can't run the game, so runtime
+changes are tested locally with these scripts. Runs, logs and captures go under `local/`
+(gitignored); captures are game screenshots and are never committed.
+
+## Regression run
+
+```sh
+scripts/regress.sh [minutes]          # default 12
+```
+
+This plays a scripted Play Now game headless (`scripts/play-route.sh`), then
+`tools/run_check.py` checks the log. It fails the run on any of these:
+- a guest trap, a host exception or a Vulkan device loss;
+- no play call for 240 s;
+- no new sound started for 90 s, or no commentary read for 120 s;
+- two consecutive blank captures.
+
+It also reports presents per second and the slowest presents. Run it before merging a runtime change
+that could affect play. `tools/run_check.py <run dir | game.log>` also works on any log written with
+`XBE_TRACE_MODE`, `XBE_TRACE_FILEIO_MATCH=spchdata` and `XBE_VK_TRACE_PACING` set.
+
+## Scripted input
+
+`NCAA_STEP=<file>` makes the runtime read player 1's pad from a file. Each line is a token such as
+`A`, `START`, `DOWN`, `LSLEFT`, `RT:40` (with a pressure) or `NONE`, and `NCAA_STEP_PULSE_MS` sets the
+press length. `tools/drive_steps.py` writes tokens with delays. `tools/probe_mode.py` drives whole
+routes, reacting to the game's mode changes (mode map in [findings.md](findings.md)); `play-route.sh`
+is its Play Now route.
+
+## Headless and captures
+
+- `NCAA_HEADLESS=1` (with `SDL_VIDEODRIVER=dummy`) runs without a window; `scripts/run-headless.sh`
+  sets this up.
+- `XBE_CAPTURE_DIR`, `XBE_VK_CAPTURE_EVERY` and `XBE_VK_CAPTURE_FROM` save frames.
+- `XBE_VK_TRACE_PACING=1` logs frame timing.
+
+Every switch is listed in [switches.md](switches.md), and all of them are off when unset.
+
+## Windows
+
+Runtime changes to the SDK (renderer, input, audio, window host, kernel) are checked on Windows
+before the submodule bump merges here.
