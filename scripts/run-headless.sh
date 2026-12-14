@@ -16,7 +16,6 @@ REFRESH="${NCAA_REFRESH:-60}"
 EXE="$ROOT/out/build/linux-release/NCAA2004"
 
 [ -x "$EXE" ] || { echo "error: $EXE is not built; run ./build.sh first" >&2; exit 1; }
-command -v gamescope >/dev/null 2>&1 || { echo "error: gamescope is required for the headless run" >&2; exit 1; }
 
 cd "$(dirname "$EXE")"
 if [ -n "${NCAA_HEADLESS:-}" ]; then
@@ -25,6 +24,7 @@ if [ -n "${NCAA_HEADLESS:-}" ]; then
     exec timeout "${SECONDS_TO_RUN}s" env SDL_VIDEODRIVER=dummy \
         SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-dummy}" ./NCAA2004 ${NCAA_INSTANCE:+--instance "$NCAA_INSTANCE"}
 fi
+command -v gamescope >/dev/null 2>&1 || { echo "error: gamescope is required for the headless run" >&2; exit 1; }
 exec timeout "${SECONDS_TO_RUN}s" gamescope \
     --backend headless -W "$W" -H "$H" -w "$W" -h "$H" -r "$REFRESH" -- \
     env XBE_NO_LAUNCHER=1 SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-dummy}" ./NCAA2004 ${NCAA_INSTANCE:+--instance "$NCAA_INSTANCE"}
