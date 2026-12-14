@@ -25,7 +25,10 @@ Checks (FAIL makes the exit status 1; INFO never does):
   frames       no two consecutive periodic captures are near-uniform images (all black,
                all white or one colour), which is what a lost render target or a dead swap
                chain looks like; single black frames at fades and loads are normal
-  pacing       INFO: presents per second on the field and the slowest present intervals
+  pacing       INFO: presents per second on the field, the slowest present intervals and, with
+               XBE_VK_TRACE_GPU_TIME=1, GPU time per present. The present right after a periodic
+               frame capture is left out: the capture's readback stalls it, and a player never
+               hits that.
 """
 import argparse
 import json
@@ -40,6 +43,9 @@ MODE = re.compile(r"MODE 7B990 enter .*?index=([0-9A-Fa-f]{8})")
 PLAYS = re.compile(r"dsound: mix .*?\bplays=(\d+)")
 SPEECH = re.compile(r"FILEIO-MATCH read file=\S*spchdata")
 PRESENT_SEC = re.compile(r"vk-pacing: present \d+: (\d+) frames, mean ([0-9.]+) ms, max ([0-9.]+) ms")
+SLOW = re.compile(r"vk-pacing: slow present (\d+): ([0-9.]+) ms")
+CAPTURE = re.compile(r"front capture .*\(present (\d+)")
+GPU = re.compile(r"\| gpu ([0-9.]+) ms/present")
 
 
 def longest_gap(times, start, end):
@@ -96,6 +102,7 @@ def main():
     log = args.run if args.run.is_file() else args.run / "game.log"
     frames = log.parent / "frames"
     crashes, mode_changes, plays, speech, pacing = [], [], [], [], []
+    slow, captured, gpu = [], set(), []
     last_mode, last_plays, last_t = None, None, 0.0
     speech_traced = False
     with open(log, errors="replace") as fh:
@@ -130,6 +137,17 @@ def main():
             m = PRESENT_SEC.search(line)
             if m:
                 pacing.append((t, int(m.group(1)), float(m.group(3))))
+                g = GPU.search(line)
+                if g:
+                    gpu.append((t, float(g.group(1))))
+                continue
+            m = SLOW.search(line)
+            if m:
+                slow.append((t, int(m.group(1)), float(m.group(2))))
+                continue
+            m = CAPTURE.search(line)
+            if m:
+                captured.add(int(m.group(1)))
 
     results = []
 
@@ -166,11 +184,19 @@ def main():
         field_pacing = [p for p in pacing if p[0] >= first_field]
         if field_pacing:
             rates = sorted(p[1] for p in field_pacing)
-            worst = sorted(field_pacing, key=lambda p: -p[2])[:5]
-            add("pacing", "INFO",
-                "field: %d seconds, presents/s median %d, lowest %d; slowest presents %s" %
-                (len(rates), rates[len(rates) // 2], rates[0],
-                 ", ".join("%.0f ms at %.0f s" % (p[2], p[0]) for p in worst)))
+            field_slow = [p for p in slow if p[0] >= first_field]
+            played = [p for p in field_slow if p[1] - 1 not in captured]
+            worst = sorted(played, key=lambda p: -p[2])[:5]
+            text = "field: %d seconds, presents/s median %d, lowest %d; slowest presents %s" % (
+                len(rates), rates[len(rates) // 2], rates[0],
+                ", ".join("%.0f ms at %.0f s" % (p[2], p[0]) for p in worst) or "none over 20 ms")
+            if len(played) != len(field_slow):
+                text += " (%d after a frame capture left out)" % (len(field_slow) - len(played))
+            field_gpu = sorted(g for t, g in gpu if t >= first_field)
+            if field_gpu:
+                text += "; gpu ms/present median %.2f, max %.2f" % (
+                    field_gpu[len(field_gpu) // 2], field_gpu[-1])
+            add("pacing", "INFO", text)
         else:
             add("pacing", "INFO", "not traced (XBE_VK_TRACE_PACING=1)")
     else:
