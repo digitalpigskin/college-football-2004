@@ -24,7 +24,7 @@ no original Xbox hardware, BIOS or Wine.
 | Graphics | D3D8 on Vulkan. The intro, the front-end menus, team select and gameplay render. |
 | Input | Gamepads through SDL3, and the keyboard and mouse as player 1's pad (see Controls). A scripted pad drives automated runs. |
 | Audio | DirectSound through SDL3. Against the retail game in the xbased emulator, level and spectrum match within about 1 dB above 150 Hz in menus and gameplay ([docs/audio-fidelity.md](docs/audio-fidelity.md)). |
-| Gameplay | Scripted runs (`scripts/play-route.sh`) play whole games, kickoff to the Post-Game screen: play calling, snaps, a running clock, punts, scoring and quarter breaks, with no faults or memory growth over 50 minutes on Linux and Windows. Scripted stick input steers the ball carrier and the kick-off aim; a person playing a whole game has not been checked. Open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
+| Gameplay | Scripted runs (`scripts/play-route.sh`) play whole games, kickoff to the Post-Game screen: play calling, snaps, a running clock, punts, scoring and quarter breaks, with no faults or memory growth over 50 minutes on Linux and Windows. Scripted stick input steers the ball carrier and the kick-off aim; the owner has also played whole games. Open work is in [docs/roadmap.md](docs/roadmap.md) and the issue tracker. |
 | Performance | 60 fps in menus and on the field, including on a Ryzen 3 2200G's integrated graphics. |
 
 For where things stand, read the first section of [docs/handoff.md](docs/handoff.md).
@@ -131,7 +131,7 @@ as Linux (SDK option `XBE_WIN_HOST=sdl`, the default; `win32` selects the older 
 | `src/game/` | Hand-written hooks that replace or wrap individual recompiled functions |
 | `src/common/` | Host-side code: keyboard/mouse input, overlay, game info |
 | `tools/` | Python tools: XISO extraction, XBE info, symbol alignment, emulator-comparison and probe harnesses, an optional scoreboard reader (`scoreboard_watch.py`); C++ regression tests |
-| `scripts/` | Setup, headless run, the scripted play route (`play-route.sh`) and reverse-engineering environment scripts |
+| `scripts/` | Setup, headless run, the scripted play route (`play-route.sh`), the regression run (`regress.sh`) and reverse-engineering environment scripts |
 | `docs/` | Design notes, XDK 5455 symbol work, oracle/compare workflow, roadmap |
 | `assets/`, `local/`, `out/`, `generated/` | **Gitignored.** Your game files, local research data, build output and generated code |
 
