@@ -80,6 +80,23 @@ SDL3 and glslang. On Arch Linux:
 sudo pacman -S --needed clang cmake ninja git python vulkan-icd-loader sdl3 glslang zlib
 ```
 
+On Ubuntu 22.04, three packages are too old or incomplete, so it needs a few extra steps:
+
+```sh
+sudo apt-get install -y clang-15 libstdc++-12-dev ninja-build libvulkan-dev zlib1g-dev python3-venv \
+  libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev \
+  libxkbcommon-dev libwayland-dev libasound2-dev libpulse-dev libdbus-1-dev libudev-dev
+python3 -m venv ~/.local/cmake-venv && ~/.local/cmake-venv/bin/pip install 'cmake>=3.25'
+```
+
+- **CMake:** 22.04 ships 3.22, so install 3.25 or newer with pip (above) and put it on `PATH`.
+- **clang:** link or alias `clang-15` as `clang`/`clang++`. Without `libstdc++-12-dev`, clang
+  picks GCC 12 and fails with `cannot find -lstdc++`.
+- **glslang:** 22.04's glslang 11 lacks `glslang/Public/ResourceLimits.h`. Build glslang 12 or newer
+  from source with `-DBUILD_SHARED_LIBS=ON -DENABLE_OPT=OFF`, install it to a prefix, and set
+  `CMAKE_PREFIX_PATH` to that prefix when running `./build.sh`.
+- The X11, Wayland, audio, D-Bus and udev headers are for SDL3, which the build fetches and compiles.
+
 Then:
 
 ```sh
