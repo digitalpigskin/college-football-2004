@@ -134,8 +134,12 @@ copy C:\path\to\your\NCAA-Football-2004.iso assets\
 .\out\build\release\NCAA2004.exe
 ```
 
-`build.ps1` loads the MSVC developer environment itself. Windows uses the same SDL3 + Vulkan host
-as Linux (SDK option `XBE_WIN_HOST=sdl`, the default; `win32` selects the older Direct3D 12 path).
+`build.ps1` loads the MSVC developer environment itself. Windows uses the same SDL3 host as Linux
+(SDK option `XBE_WIN_HOST=sdl`, the default). It builds two renderers: Vulkan, the default, and
+Direct3D 12. To use Direct3D 12, put `renderer = "d3d12"` in `settings.toml` beside the exe; the
+change applies on the next launch. If the chosen renderer can't start, the game uses the other and
+logs why. Direct3D 12 is still catching up with Vulkan (#139). `XBE_WIN_HOST=win32` builds the older
+Win32-window host, which has only Direct3D 12.
 
 ## Repository layout
 

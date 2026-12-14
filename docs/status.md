@@ -16,8 +16,8 @@ names them but does not repeat them.
 - **Play.** Play calling, snaps, kicks, passing to every receiver button, hot routes, audibles, the
   running clock, penalties, scoring and quarter breaks. The left stick steers the ball carrier and the
   kick-off aim. Whole games play to the Post-Game screen.
-- **Graphics.** D3D8 on Vulkan (Linux and Windows). The Windows `win32` host also has an older
-  Direct3D 12 path.
+- **Graphics.** D3D8 on Vulkan (Linux and Windows). On Windows, `renderer = "d3d12"` in the
+  settings picks Direct3D 12 instead. It runs, but lacks several Vulkan fixes (#139).
 - **Audio.** DirectSound through SDL3. Level, balance and spectrum match the reference above about
   60 Hz in menus and gameplay, and voices don't leak over long sessions. In gameplay the reference has
   5-8 dB more energy below 60 Hz. No game sample carries that energy, and it isn't explained.
