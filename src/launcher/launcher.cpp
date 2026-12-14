@@ -424,7 +424,7 @@ void MainScreen(app::Launcher& l, bool input) {
     const int kQuit = int(items.size());
     items.push_back({"Quit"});
     const int chosen = Menu(g_focus[0], items, input);
-    if (g_focus[0] == kSettings) {
+    if (kSettings >= 0 && g_focus[0] == kSettings) {
         Panel("Settings", {{"Choose the renderer."}, {""}, {RendererLine(), kInk, true}});
     } else if (g_focus[0] == kQuit) {
         Panel("Quit", {{"Close without starting the game."}});
@@ -449,7 +449,8 @@ void MainScreen(app::Launcher& l, bool input) {
     default: break;
     }
     DrawBar({{"A", "SELECT"}});
-    if (chosen == kSettings) {
+    // kSettings is -1 without a Settings entry (Linux), the same as Menu's "nothing chosen"
+    if (kSettings >= 0 && chosen == kSettings) {
         g_screen = Screen::Settings;
         return;
     }
