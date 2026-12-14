@@ -34,7 +34,13 @@ is its Play Now route.
 - `NCAA_HEADLESS=1` (with `SDL_VIDEODRIVER=dummy`) runs without a window; `scripts/run-headless.sh`
   sets this up.
 - `XBE_CAPTURE_DIR`, `XBE_VK_CAPTURE_EVERY` and `XBE_VK_CAPTURE_FROM` save frames.
-- `XBE_VK_TRACE_PACING=1` logs frame timing.
+- `XBE_VK_TRACE_PACING=1` logs frame timing; add `XBE_VK_TRACE_GPU_TIME=1` for GPU time per present.
+  When measuring pacing:
+  - the present right after a periodic capture is stalled by the capture's readback
+    (`tools/run_check.py` leaves those out);
+  - per-draw traces such as `XBE_TRACE_FIELD_MESH` log hundreds of thousands of lines and cause their
+    own 100–270 ms stalls, so leave them off;
+  - use `--no-gate-capture` with the play route.
 
 Every switch is listed in [switches.md](switches.md), and all of them are off when unset.
 
