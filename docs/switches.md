@@ -59,7 +59,7 @@ code is the reference.
 | `XBE_NO_SURFACE_CACHE` | disable | `sdk/runtime/gpu/vulkan.cpp:1717` |  |
 | `XBE_NO_TARGETED_WAKE` | disable | `sdk/runtime/kernel/objects.cpp:55` |  |
 | `XBE_NO_UI_ZWRITE` | disable | `sdk/runtime/xdk/d3d8.cpp:2104` |  |
-| `XBE_NO_UVRECT` | disable | `sdk/runtime/gpu/d3d12.cpp:2640` (+1 files) | XBE_NO_UVRECT=1: leave every stage unclamped, for bisecting a seam against the stock sampling |
+| `XBE_NO_UVRECT` | disable | `sdk/runtime/gpu/d3d12.cpp:2642` (+1 files) | XBE_NO_UVRECT=1: leave every stage unclamped, for bisecting a seam against the stock sampling |
 | `XBE_PERF` | perf | `sdk/runtime/core/diag.h:11` | XBE_PERF set: perf log lines once a second and the read-backs named |
 | `XBE_PRESERVE_ABI` | setting | `sdk/runtime/cpu/dispatch.cpp:91` |  |
 | `XBE_PROBE_AT` | setting | `sdk/runtime/gpu/vulkan.cpp:2363` |  |
@@ -151,8 +151,8 @@ code is the reference.
 | `XBE_UV_TEXEL_SCALE` | setting | `sdk/runtime/gpu/vulkan.cpp:1914` |  |
 | `XBE_VIS_DROP` | setting | `sdk/runtime/xdk/d3d8.cpp:1829` | XBE_VIS_DROP=1 (diagnostic) drops the visibility methods entirely, |
 | `XBE_VIS_LEGACY` | setting | `sdk/runtime/gpu/vulkan.cpp:966` | XBE_VIS_LEGACY=1 (diagnostic) leaves every report pending, the pre-fix |
-| `XBE_VK_CAPTURE_EVERY` | capture | `sdk/runtime/gpu/vulkan.cpp:3427` |  |
-| `XBE_VK_CAPTURE_FROM` | capture | `sdk/runtime/gpu/vulkan.cpp:2925` | XBE_VK_CAPTURE_FROM also gates XBE_VK_DEBUG_DRAW, so a late scene can be logged at full speed until then. |
+| `XBE_VK_CAPTURE_EVERY` | capture | `sdk/runtime/gpu/d3d12.cpp:4170` (+1 files) |  |
+| `XBE_VK_CAPTURE_FROM` | capture | `sdk/runtime/gpu/d3d12.cpp:4171` (+1 files) | XBE_VK_CAPTURE_FROM also gates XBE_VK_DEBUG_DRAW, so a late scene can be logged at full speed until then. |
 | `XBE_VK_DEBUG` | debug | `sdk/runtime/gpu/vulkan.cpp:87` | ---- XBE_VK_DEBUG: validation layer + debug-utils messenger (mirrors XBE_D3D12_DEBUG) ---- |
 | `XBE_VK_DEBUG_DRAW` | debug | `sdk/runtime/gpu/vulkan.cpp:2922` |  |
 | `XBE_VK_DEBUG_PRESENT` | debug | `sdk/runtime/gpu/vulkan.cpp:2232` |  |
@@ -175,7 +175,7 @@ code is the reference.
 | `XBE_VK_TRACE_DRAW_MINVERTS` | trace | `sdk/runtime/gpu/vulkan.cpp:2931` | Diagnostic: log every draw with at least N vertices (large meshes; field, stands) to test per-frame submission. Log-only, off by default. |
 | `XBE_VK_TRACE_GPU_TIME` | trace | `sdk/runtime/gpu/vulkan.cpp:1050` | Diagnostic: XBE_VK_TRACE_GPU_TIME=1 (with XBE_VK_TRACE_PACING=1) times every submitted |
 | `XBE_VK_TRACE_MIN_PRESENT` | trace | `sdk/runtime/gpu/vulkan.cpp:2932` | Diagnostic: log every draw with at least N vertices (large meshes; field, stands) to test per-frame submission. Log-only, off by default. |
-| `XBE_VK_TRACE_PACING` | trace | `sdk/runtime/gpu/vulkan.cpp:3462` (+1 files) | Diagnostic: XBE_VK_TRACE_PACING=1 logs, about once a second, the host time between presents: |
+| `XBE_VK_TRACE_PACING` | trace | `sdk/runtime/gpu/d3d12.cpp:3713` (+2 files) | XBE_VK_TRACE_PACING=1, as the Vulkan renderer writes it (the name is kept so tools/run_check.py and docs/testing.md read either renderer's log): about once a... |
 | `XBE_VK_TRACE_PSO_STRIDES` | trace | `sdk/runtime/gpu/vulkan.cpp:2458` |  |
 | `XBE_VK_ZBIAS_INDEXED` | setting | `sdk/runtime/gpu/vulkan.cpp:2073` | XBE_VK_ZBIAS_INDEXED=<index count>:<steps>[,...]: push a triangle draw with exactly that many indices back by <steps> depth steps (the units of k.zbias) when... |
 | `XBE_VK_ZLESS_AS_LEQUAL` | setting | `sdk/runtime/gpu/vulkan.cpp:2058` | XBE_VK_ZLESS_AS_LEQUAL=1 (experiment): ties pass, to test coplanar z-fighting. |

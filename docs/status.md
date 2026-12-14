@@ -18,6 +18,7 @@ names them but does not repeat them.
   kick-off aim. Whole games play to the Post-Game screen.
 - **Graphics.** D3D8 on Vulkan (Linux and Windows). On Windows, `renderer = "d3d12"` in the
   settings picks Direct3D 12 instead. It runs, but lacks several Vulkan fixes (#139).
+  Its runs write the same pacing lines and periodic captures, so `tools/run_check.py` checks them too.
 - **Audio.** DirectSound through SDL3. Level, balance and spectrum match the reference above about
   60 Hz in menus and gameplay, and voices don't leak over long sessions. In gameplay the reference has
   5-8 dB more energy below 60 Hz. No game sample carries that energy, and it isn't explained.
