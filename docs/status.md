@@ -44,7 +44,7 @@ names them but does not repeat them.
 - Occasional short hitches during play, at the snap: the game's own CPU work (#108). Pregame scene-cut
   hitches are fixed.
 - The ball can flicker and grow at the catch in instant replays (#122).
-- Turf flashes on the Windows Direct3D 12 path (#81), which lacks the Vulkan reversed-depth fix.
+- Distant yard lines shimmer as the camera pans, on both renderers: aliasing of lines thinner than a pixel (#145).
 - Not exercised: memory units, stick clicks, and comparison with real hardware.
 
 Technical notes behind these results are in [findings.md](findings.md).
