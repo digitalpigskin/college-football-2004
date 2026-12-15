@@ -6,6 +6,7 @@
 #include <cstring>
 #include <atomic>
 #include <mutex>
+#include <optional>
 #include <unordered_set>
 #include <chrono>
 
@@ -1990,9 +1991,29 @@ X86_FUNC(sub_00152C40) {
              (unsigned long long)Phase1Ms(), caller, ctx.eax);
     }
 }
+// XBE_RNG_SEED=<hex>: pins the seed of every random generator the game makes, which it otherwise takes from
+// the clock (each run's weather, among the rest, differs). Generator n gets <hex> + n * 0x9E3779B9 in the order
+// they are made, so they stay distinct from each other and the same from run to run. Off by default.
+static std::optional<uint32_t> PinnedRngSeed(uint32_t n) {
+    static const std::optional<uint32_t> base = []() -> std::optional<uint32_t> {
+        const char* v = std::getenv("XBE_RNG_SEED");
+        if (!v || !*v) return std::nullopt;
+        return uint32_t(std::strtoul(v, nullptr, 16));
+    }();
+    if (!base) return std::nullopt;
+    return *base + n * 0x9E3779B9u;
+}
+static uint32_t g_rng_made = 0;
+
 X86_FUNC(__imp__sub_00242410);
 X86_FUNC(sub_00242410) {
     const uint32_t caller = X86_MEM32(ctx.esp);
+    // sub_002427F0 makes its generators through here (return address 0x242801) and has pinned the seed already
+    if (caller != 0x00242801u)
+        if (auto pin = PinnedRngSeed(g_rng_made)) {
+            ++g_rng_made;
+            X86_MEM32(ctx.esp + 4u) = *pin;
+        }
     const uint32_t seed = X86_MEM32(ctx.esp + 4u);
     __imp__sub_00242410(ctx, base);
     if (Phase1Trace())
@@ -2003,6 +2024,10 @@ X86_FUNC(__imp__sub_002427F0);
 X86_FUNC(sub_002427F0) {
     const uint32_t caller = X86_MEM32(ctx.esp);
     const uint32_t index = X86_MEM32(ctx.esp + 4u);
+    if (auto pin = PinnedRngSeed(g_rng_made)) {
+        ++g_rng_made;
+        X86_MEM32(ctx.esp + 8u) = *pin;
+    }
     const uint32_t seed = X86_MEM32(ctx.esp + 8u);
     __imp__sub_002427F0(ctx, base);
     if (Phase1Trace())

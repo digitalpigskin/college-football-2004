@@ -6,7 +6,7 @@ check it. Every switch is off when unset unless the last section says otherwise.
 Descriptions are the code comment that names the switch, where there is one; the
 code is the reference.
 
-171 switches.
+172 switches.
 
 | Switch | Kind | First read | Description |
 | --- | --- | --- | --- |
@@ -16,8 +16,8 @@ code is the reference.
 | `NCAA_REFRESH` | setting | `scripts/run-headless.sh:15` |  |
 | `NCAA_STEP` | capture | `src/common/game_info.cpp:59` |  |
 | `NCAA_STEP_PULSE_MS` | capture | `src/common/game_info.cpp:122` | NCAA_STEP_PULSE_MS: button press length (default 600 ms). Menus auto-repeat a held direction, so 150 ms (xbased's XTest key hold) is one step per token. |
-| `NCAA_TRACE_POPUPS` | trace | `src/game/hooks.cpp:2985` |  |
-| `NCAA_TRACE_XAPIINIT` | trace | `src/game/hooks.cpp:2885` | XAPI process startup (0x2C4DA5) maps T: and U: through 0x2C4A5A(title id, ...). NCAA_TRACE_XAPIINIT=1 logs both and the mapper's NTSTATUS. |
+| `NCAA_TRACE_POPUPS` | trace | `src/game/hooks.cpp:3010` |  |
+| `NCAA_TRACE_XAPIINIT` | trace | `src/game/hooks.cpp:2910` | XAPI process startup (0x2C4DA5) maps T: and U: through 0x2C4A5A(title id, ...). NCAA_TRACE_XAPIINIT=1 logs both and the mapper's NTSTATUS. |
 | `XBE_ALLOW_HIGH_CONTIG` | setting | `sdk/runtime/kernel/memory.cpp:393` |  |
 | `XBE_ALLOW_PTRACE` | trace | `sdk/runtime/app/main_sdl.cpp:619` | XBE_ALLOW_PTRACE=1 (diagnostic, off by default): let any process of this user attach |
 | `XBE_CAPTURE_DIR` | capture | `sdk/runtime/core/diag.h:21` |  |
@@ -68,84 +68,85 @@ code is the reference.
 | `XBE_PROBE_EVERY` | setting | `sdk/runtime/gpu/vulkan.cpp:2534` |  |
 | `XBE_PROBE_READS` | setting | `sdk/runtime/gpu/vulkan.cpp:2532` |  |
 | `XBE_PROF_TITLE` | setting | `sdk/runtime/app/system_info.cpp:349` | XBE_PROF_TITLE=1: title frames over 20 ms log where the title thread's CPU went (tools/title_prof.py) |
-| `XBE_PUSHREC_HOST` | setting | `src/game/hooks.cpp:794` | Host-side record/replay of the field/stadium batches (see hle::rec in the SDK). 0x23CD0 starts a recording, 0x23D40 ends it, 0x23A30 replays it. The replay n... |
+| `XBE_PUSHREC_HOST` | setting | `src/game/hooks.cpp:795` | Host-side record/replay of the field/stadium batches (see hle::rec in the SDK). 0x23CD0 starts a recording, 0x23D40 ends it, 0x23A30 replays it. The replay n... |
 | `XBE_RENDERER` | setting | `sdk/runtime/app/main_sdl.cpp:363` |  |
-| `XBE_RUN_ID` | setting | `src/game/hooks.cpp:237` | Team-select handshake trace state (run-scoped by the harness-supplied id). |
+| `XBE_RNG_SEED` | setting | `src/game/hooks.cpp:1999` | XBE_RNG_SEED=<hex>: pins the seed of every random generator the game makes, which it otherwise takes from the clock (each run's weather, among the rest, diff... |
+| `XBE_RUN_ID` | setting | `src/game/hooks.cpp:238` | Team-select handshake trace state (run-scoped by the harness-supplied id). |
 | `XBE_STATE_VERIFY` | setting | `sdk/runtime/gpu/render_thread.cpp:548` | XBE_STATE_VERIFY: every state piece compared, and a change no mark covered logged; XBE_NO_STATE_DIRTY: every |
 | `XBE_TIME_SCALE` | setting | `src/common/game_info.cpp:70` (+1 files) |  |
-| `XBE_TIME_SCALE_STAGE2` | setting | `src/game/hooks.cpp:2511` (+3 files) | XBE_TIME_SCALE_STAGE2: switch the virtual clock at the first engine entry, keeping the timing-sensitive front-end at the boot scale. |
-| `XBE_TRACE_B40` | trace | `src/game/hooks.cpp:2273` |  |
+| `XBE_TIME_SCALE_STAGE2` | setting | `src/game/hooks.cpp:2536` (+3 files) | XBE_TIME_SCALE_STAGE2: switch the virtual clock at the first engine entry, keeping the timing-sensitive front-end at the boot scale. |
+| `XBE_TRACE_B40` | trace | `src/game/hooks.cpp:2298` |  |
 | `XBE_TRACE_BINK` | trace | `sdk/runtime/xdk/bink.cpp:14` |  |
-| `XBE_TRACE_CPUSTART` | trace | `src/game/hooks.cpp:2291` |  |
-| `XBE_TRACE_DISPATCH` | trace | `src/game/hooks.cpp:2210` | UIStudio per-screen handler 0x16D080 (screen 14 on the play-call path). Its return decides whether the action switch (e.g. action 0xE -> 0x37410) runs. XBE_T... |
-| `XBE_TRACE_DRAW_EMITTER` | trace | `src/game/hooks.cpp:351` | Runtime caller trace for the single guest draw emitter 0x222BA0. The HLE draw hook shows every guest draw reaches 0x222D61; this hook identifies the UI/game... |
+| `XBE_TRACE_CPUSTART` | trace | `src/game/hooks.cpp:2316` |  |
+| `XBE_TRACE_DISPATCH` | trace | `src/game/hooks.cpp:2235` | UIStudio per-screen handler 0x16D080 (screen 14 on the play-call path). Its return decides whether the action switch (e.g. action 0xE -> 0x37410) runs. XBE_T... |
+| `XBE_TRACE_DRAW_EMITTER` | trace | `src/game/hooks.cpp:352` | Runtime caller trace for the single guest draw emitter 0x222BA0. The HLE draw hook shows every guest draw reaches 0x222D61; this hook identifies the UI/game... |
 | `XBE_TRACE_DSOUND_MIX` | trace | `sdk/runtime/xdk/dsound.cpp:634` | (this, mix bin, headroom 0-7) |
 | `XBE_TRACE_DSOUND_VOICES` | trace | `sdk/runtime/xdk/dsound.cpp:470` | XBE_TRACE_DSOUND_VOICES=1: one line per sounding voice with each census, to tell a voice |
 | `XBE_TRACE_DS_CURSOR` | trace | `sdk/runtime/xdk/dsound.cpp:173` |  |
-| `XBE_TRACE_ENGINE` | trace | `src/game/hooks.cpp:1013` | GameLoopEnterStart 0x38560 creates the Play Now engine at 0x4DB60 and installs 0x38C00. Log both under XBE_TRACE_ENGINE to see whether the step actually cons... |
-| `XBE_TRACE_FIELDGATE` | trace | `src/game/hooks.cpp:392` (+1 files) | Live shared-render diagnostics: 0x9AB70 is the per-frame world/scene render called after the mode frame; the field callbacks dispatch inside it. |
-| `XBE_TRACE_FIELD_ALPHA` | trace | `src/game/hooks.cpp:1543` | Log the writers of the vector used by one large mode-2 quad. These hooks observe the guest's values; they do not alter its fade or rendering state. |
+| `XBE_TRACE_ENGINE` | trace | `src/game/hooks.cpp:1014` | GameLoopEnterStart 0x38560 creates the Play Now engine at 0x4DB60 and installs 0x38C00. Log both under XBE_TRACE_ENGINE to see whether the step actually cons... |
+| `XBE_TRACE_FIELDGATE` | trace | `src/game/hooks.cpp:393` (+1 files) | Live shared-render diagnostics: 0x9AB70 is the per-frame world/scene render called after the mode frame; the field callbacks dispatch inside it. |
+| `XBE_TRACE_FIELD_ALPHA` | trace | `src/game/hooks.cpp:1544` | Log the writers of the vector used by one large mode-2 quad. These hooks observe the guest's values; they do not alter its fade or rendering state. |
 | `XBE_TRACE_FIELD_MESH` | trace | `sdk/runtime/gpu/vulkan.cpp:2837` | Off by default: XBE_TRACE_FIELD_MESH=1 logs the field-family draws and the ground material. |
 | `XBE_TRACE_FIELD_TEX` | trace | `sdk/runtime/gpu/vulkan.cpp:2838` |  |
 | `XBE_TRACE_FILEIO` | trace | `sdk/runtime/kernel/files.cpp:443` |  |
 | `XBE_TRACE_FILEIO_MATCH` | trace | `sdk/runtime/kernel/files.cpp:510` | XBE_TRACE_FILEIO_MATCH=<text>: every read or write of a file whose Xbox path contains <text>, |
-| `XBE_TRACE_FLAG` | trace | `src/game/hooks.cpp:2487` |  |
-| `XBE_TRACE_FLAGBITS` | trace | `src/game/hooks.cpp:1428` | XBE_TRACE_FLAGBITS=1 logs the requested bit, caller and resulting engine flags; |
-| `XBE_TRACE_FLAGSET` | trace | `src/game/hooks.cpp:612` | Flag-setter traces for [0x481614] (field batch reset gate). |
-| `XBE_TRACE_FOCUS` | trace | `src/game/hooks.cpp:2698` | Screen-1 action entry: ecx is the a3 control id, esi the UI event. XBE_TRACE_FOCUS is a read-only probe for short-tap focus sweeps. |
+| `XBE_TRACE_FLAG` | trace | `src/game/hooks.cpp:2512` |  |
+| `XBE_TRACE_FLAGBITS` | trace | `src/game/hooks.cpp:1429` | XBE_TRACE_FLAGBITS=1 logs the requested bit, caller and resulting engine flags; |
+| `XBE_TRACE_FLAGSET` | trace | `src/game/hooks.cpp:613` | Flag-setter traces for [0x481614] (field batch reset gate). |
+| `XBE_TRACE_FOCUS` | trace | `src/game/hooks.cpp:2723` | Screen-1 action entry: ecx is the a3 control id, esi the UI event. XBE_TRACE_FOCUS is a read-only probe for short-tap focus sweeps. |
 | `XBE_TRACE_FONT` | trace | `sdk/runtime/gpu/vulkan.cpp:3151` |  |
 | `XBE_TRACE_FONT_DRAW` | trace | `sdk/runtime/gpu/vulkan.cpp:3143` |  |
 | `XBE_TRACE_FONT_PALETTE` | trace | `sdk/runtime/gpu/vulkan.cpp:1677` |  |
-| `XBE_TRACE_FONT_UV` | trace | `src/game/hooks.cpp:222` | Font glyph quad emitter 0x22A810. Logs the font object's UV scale and the glyph record's screen/UV fields. Set XBE_TRACE_FONT_UV=1; diagnostic only. |
-| `XBE_TRACE_GAMEEVENT` | trace | `src/game/hooks.cpp:413` | Game-side UI event handler 0x16A460: event id in EAX, payload in ECX. 0x80000013 starts the field scene through 0x64840 (gate 0x481614=1, camera 120/20, mode... |
-| `XBE_TRACE_MAP` | trace | `src/game/hooks.cpp:204` (+1 files) |  |
+| `XBE_TRACE_FONT_UV` | trace | `src/game/hooks.cpp:223` | Font glyph quad emitter 0x22A810. Logs the font object's UV scale and the glyph record's screen/UV fields. Set XBE_TRACE_FONT_UV=1; diagnostic only. |
+| `XBE_TRACE_GAMEEVENT` | trace | `src/game/hooks.cpp:414` | Game-side UI event handler 0x16A460: event id in EAX, payload in ECX. 0x80000013 starts the field scene through 0x64840 (gate 0x481614=1, camera 120/20, mode... |
+| `XBE_TRACE_MAP` | trace | `src/game/hooks.cpp:205` (+1 files) |  |
 | `XBE_TRACE_MEM` | trace | `sdk/runtime/kernel/memory.cpp:36` |  |
-| `XBE_TRACE_MENUTICK` | trace | `src/game/hooks.cpp:313` |  |
-| `XBE_TRACE_MESHDUMP` | trace | `src/game/hooks.cpp:892` | XBE_TRACE_MESHDUMP=1: per-submission dump of the caller, the part object, |
-| `XBE_TRACE_MESHLIST` | trace | `src/game/hooks.cpp:361` | XBE_TRACE_MESHLIST: log the per-entry skip decision of the mesh submit. |
-| `XBE_TRACE_MESH_CALLER` | trace | `src/game/hooks.cpp:883` | Runtime caller trace for the indexed-mesh submitter 0x215930. The emitter hook above only shows the batch emitter; this shows which scene path submits the me... |
-| `XBE_TRACE_MODE` | trace | `src/game/hooks.cpp:1434` | Log-only mode-manager probes. 0x361660 holds 11 {enter, update, exit} records; 0x7BA00 switches records and 0x7B990 dispatches an update when the GameLoop's... |
-| `XBE_TRACE_MODELS` | trace | `src/game/hooks.cpp:979` | Model loader 0x1F2D30(path, flags) returns a handle; the scene loads from the path table at 0x3C75A0 (index 0 fields.xbm, 1 fieldlines.xbm, 2 stadium.xbm). S... |
+| `XBE_TRACE_MENUTICK` | trace | `src/game/hooks.cpp:314` |  |
+| `XBE_TRACE_MESHDUMP` | trace | `src/game/hooks.cpp:893` | XBE_TRACE_MESHDUMP=1: per-submission dump of the caller, the part object, |
+| `XBE_TRACE_MESHLIST` | trace | `src/game/hooks.cpp:362` | XBE_TRACE_MESHLIST: log the per-entry skip decision of the mesh submit. |
+| `XBE_TRACE_MESH_CALLER` | trace | `src/game/hooks.cpp:884` | Runtime caller trace for the indexed-mesh submitter 0x215930. The emitter hook above only shows the batch emitter; this shows which scene path submits the me... |
+| `XBE_TRACE_MODE` | trace | `src/game/hooks.cpp:1435` | Log-only mode-manager probes. 0x361660 holds 11 {enter, update, exit} records; 0x7BA00 switches records and 0x7B990 dispatches an update when the GameLoop's... |
+| `XBE_TRACE_MODELS` | trace | `src/game/hooks.cpp:980` | Model loader 0x1F2D30(path, flags) returns a handle; the scene loads from the path table at 0x3C75A0 (index 0 fields.xbm, 1 fieldlines.xbm, 2 stadium.xbm). S... |
 | `XBE_TRACE_PADSTALE` | trace | `src/common/game_info.cpp:95` |  |
 | `XBE_TRACE_PADWIN` | trace | `sdk/runtime/xdk/xapi.cpp:138` |  |
-| `XBE_TRACE_PHASE1` | trace | `src/game/hooks.cpp:1446` |  |
-| `XBE_TRACE_PLAYCTL` | trace | `src/game/hooks.cpp:2158` | Player action 0x90990(p1, control, value): control 0x5C starts the play (0x13B6D0) when the controller/side gates hold. XBE_TRACE_PLAYCTL=1 logs each distinc... |
-| `XBE_TRACE_PUSHREC` | trace | `src/game/hooks.cpp:771` (+1 files) | 0x1DFE0(ctx+0x1808 in ecx, &segment, offset): copies the recorded chunk list into the main push context and writes the trailing jump word. Log the copy lengt... |
-| `XBE_TRACE_QUEUE` | trace | `src/game/hooks.cpp:1072` | Task queue probes: 0x49A800 is the descriptor array, 0x480703 the byte count, 0x397D0 the walker. 0x38C00 is the Play Now step; 0x444680 is its completion flag. |
-| `XBE_TRACE_READY` | trace | `src/game/hooks.cpp:2225` | Play-readiness chain: 0x13B960 gates control 0x5C -> 0x13B6D0. XBE_TRACE_READY=1 logs its inputs/return and the three component returns. |
+| `XBE_TRACE_PHASE1` | trace | `src/game/hooks.cpp:1447` |  |
+| `XBE_TRACE_PLAYCTL` | trace | `src/game/hooks.cpp:2183` | Player action 0x90990(p1, control, value): control 0x5C starts the play (0x13B6D0) when the controller/side gates hold. XBE_TRACE_PLAYCTL=1 logs each distinc... |
+| `XBE_TRACE_PUSHREC` | trace | `src/game/hooks.cpp:772` (+1 files) | 0x1DFE0(ctx+0x1808 in ecx, &segment, offset): copies the recorded chunk list into the main push context and writes the trailing jump word. Log the copy lengt... |
+| `XBE_TRACE_QUEUE` | trace | `src/game/hooks.cpp:1073` | Task queue probes: 0x49A800 is the descriptor array, 0x480703 the byte count, 0x397D0 the walker. 0x38C00 is the Play Now step; 0x444680 is its completion flag. |
+| `XBE_TRACE_READY` | trace | `src/game/hooks.cpp:2250` | Play-readiness chain: 0x13B960 gates control 0x5C -> 0x13B6D0. XBE_TRACE_READY=1 logs its inputs/return and the three component returns. |
 | `XBE_TRACE_REGS` | trace | `sdk/runtime/cpu/dispatch.cpp:90` |  |
-| `XBE_TRACE_SCENE` | trace | `src/game/hooks.cpp:2625` | Game scene bootstrap/render instrumentation. 0x3A170 calls 0x1F45E0 (scene/UI setup), builds the camera, and activates screen 11 (group 0x0B/screen 0x26). Lo... |
-| `XBE_TRACE_SNAP` | trace | `src/game/hooks.cpp:2190` |  |
-| `XBE_TRACE_STALL` | trace | `src/game/hooks.cpp:325` |  |
-| `XBE_TRACE_START` | trace | `src/game/hooks.cpp:2679` | Team-select/Play-Now start path: 0x16FF20 dispatches UI events (0x80000006 = activate) to 0x16F6B0(mode), whose mode 0 is "Starting Play Now". Log only under... |
-| `XBE_TRACE_START2` | trace | `src/game/hooks.cpp:1000` | Start-chain probes: 0x160900 event handler (event 0x80000013 -> 0x160030), 0x160030 commits teams and jumps to 0x37460, which installs the 0x381084 game desc... |
-| `XBE_TRACE_STARTGAME` | trace | `src/game/hooks.cpp:165` |  |
-| `XBE_TRACE_STATE` | trace | `src/game/hooks.cpp:1424` |  |
-| `XBE_TRACE_SUBMIT` | trace | `src/game/hooks.cpp:923` | 0x222E70 is the final mesh submit every renderer funnels through. Log the caller transitions and the first two stack arguments, so the submitter of the first... |
+| `XBE_TRACE_SCENE` | trace | `src/game/hooks.cpp:2650` | Game scene bootstrap/render instrumentation. 0x3A170 calls 0x1F45E0 (scene/UI setup), builds the camera, and activates screen 11 (group 0x0B/screen 0x26). Lo... |
+| `XBE_TRACE_SNAP` | trace | `src/game/hooks.cpp:2215` |  |
+| `XBE_TRACE_STALL` | trace | `src/game/hooks.cpp:326` |  |
+| `XBE_TRACE_START` | trace | `src/game/hooks.cpp:2704` | Team-select/Play-Now start path: 0x16FF20 dispatches UI events (0x80000006 = activate) to 0x16F6B0(mode), whose mode 0 is "Starting Play Now". Log only under... |
+| `XBE_TRACE_START2` | trace | `src/game/hooks.cpp:1001` | Start-chain probes: 0x160900 event handler (event 0x80000013 -> 0x160030), 0x160030 commits teams and jumps to 0x37460, which installs the 0x381084 game desc... |
+| `XBE_TRACE_STARTGAME` | trace | `src/game/hooks.cpp:166` |  |
+| `XBE_TRACE_STATE` | trace | `src/game/hooks.cpp:1425` |  |
+| `XBE_TRACE_SUBMIT` | trace | `src/game/hooks.cpp:924` | 0x222E70 is the final mesh submit every renderer funnels through. Log the caller transitions and the first two stack arguments, so the submitter of the first... |
 | `XBE_TRACE_SURFACE_CACHE` | trace | `sdk/runtime/gpu/vulkan.cpp:1809` |  |
-| `XBE_TRACE_TEAMCOMMIT` | trace | `src/game/hooks.cpp:182` |  |
-| `XBE_TRACE_TEAMSEL` | trace | `src/game/hooks.cpp:1047` | Team Select events (XBE_TRACE_TEAMSEL). |
+| `XBE_TRACE_TEAMCOMMIT` | trace | `src/game/hooks.cpp:183` |  |
+| `XBE_TRACE_TEAMSEL` | trace | `src/game/hooks.cpp:1048` | Team Select events (XBE_TRACE_TEAMSEL). |
 | `XBE_TRACE_TIMELINE` | trace | `sdk/runtime/xdk/d3d8.cpp:1664` |  |
 | `XBE_TRACE_TRANSFORM` | trace | `sdk/runtime/xdk/d3d8.cpp:1267` |  |
-| `XBE_TRACE_UIMATRIX` | trace | `src/game/hooks.cpp:532` |  |
-| `XBE_TRACE_UISTUDIO` | trace | `src/game/hooks.cpp:1143` | UIStudio screen load 0x256DB0(studio, group, screen, flags, arg5). Log the group/screen pair on every load under XBE_TRACE_UISTUDIO to see which screens the... |
-| `XBE_TRACE_UIS_CMD` | trace | `src/game/hooks.cpp:1349` |  |
-| `XBE_TRACE_UIS_RATE_EVAL` | trace | `src/game/hooks.cpp:1201` | UIStudio event evaluator 0x255640 (read-only). Entries are {u16 key, u16 type, u32 target}: key bit15 marks a type-keyed action, type 0xFFFF recurses to a no... |
-| `XBE_TRACE_UIS_REC0` | trace | `src/game/hooks.cpp:1374` |  |
-| `XBE_TRACE_UIS_RELOC` | trace | `src/game/hooks.cpp:1294` | UIStudio screen-data relocation 0x255A90. Diagnostic prompt for the still-open c01_s03 rec0/slot layer. Capture the pointer passed by the screen-data callbac... |
-| `XBE_TRACE_UI_EVENTS` | trace | `src/game/hooks.cpp:2858` | Registered UIStudio callback 0x1B7110. Its [esp+8] low word selects the screen (case 0 is the front-end/team-select path). Log high UI event ids only for scr... |
+| `XBE_TRACE_UIMATRIX` | trace | `src/game/hooks.cpp:533` |  |
+| `XBE_TRACE_UISTUDIO` | trace | `src/game/hooks.cpp:1144` | UIStudio screen load 0x256DB0(studio, group, screen, flags, arg5). Log the group/screen pair on every load under XBE_TRACE_UISTUDIO to see which screens the... |
+| `XBE_TRACE_UIS_CMD` | trace | `src/game/hooks.cpp:1350` |  |
+| `XBE_TRACE_UIS_RATE_EVAL` | trace | `src/game/hooks.cpp:1202` | UIStudio event evaluator 0x255640 (read-only). Entries are {u16 key, u16 type, u32 target}: key bit15 marks a type-keyed action, type 0xFFFF recurses to a no... |
+| `XBE_TRACE_UIS_REC0` | trace | `src/game/hooks.cpp:1375` |  |
+| `XBE_TRACE_UIS_RELOC` | trace | `src/game/hooks.cpp:1295` | UIStudio screen-data relocation 0x255A90. Diagnostic prompt for the still-open c01_s03 rec0/slot layer. Capture the pointer passed by the screen-data callbac... |
+| `XBE_TRACE_UI_EVENTS` | trace | `src/game/hooks.cpp:2883` | Registered UIStudio callback 0x1B7110. Its [esp+8] low word selects the screen (case 0 is the front-end/team-select path). Log high UI event ids only for scr... |
 | `XBE_TRACE_UI_FRAME` | trace | `sdk/runtime/xdk/d3d8.cpp:1943` |  |
-| `XBE_TRACE_UI_IMAGES` | trace | `src/game/hooks.cpp:3030` | XBE_TRACE_UI_IMAGES=1: logs each image a UI image node (type 0, handler 0x2E3710) draws, the first time it is drawn: the image reference at +4 is the image s... |
+| `XBE_TRACE_UI_IMAGES` | trace | `src/game/hooks.cpp:3055` | XBE_TRACE_UI_IMAGES=1: logs each image a UI image node (type 0, handler 0x2E3710) draws, the first time it is drawn: the image reference at +4 is the image s... |
 | `XBE_TRACE_UI_ORDER` | trace | `sdk/runtime/xdk/d3d8.cpp:2066` |  |
 | `XBE_TRACE_UI_PANELS` | trace | `sdk/runtime/xdk/d3d8.cpp:1950` |  |
 | `XBE_TRACE_UI_PANELS_FROM` | trace | `sdk/runtime/xdk/d3d8.cpp:1927` |  |
 | `XBE_TRACE_UI_QUADS` | trace | `sdk/runtime/xdk/d3d8.cpp:2073` |  |
-| `XBE_TRACE_UI_TEXT` | trace | `src/game/hooks.cpp:293` |  |
+| `XBE_TRACE_UI_TEXT` | trace | `src/game/hooks.cpp:294` |  |
 | `XBE_TRACE_UI_VERTS` | trace | `sdk/runtime/xdk/d3d8.cpp:2085` |  |
-| `XBE_TRACE_VISFLUSH` | trace | `src/game/hooks.cpp:113` | Query flush/result function 0x118E0: writes the 6-dword command block at [0x31A58]+0x199C and returns the globals 0x3098C/0x30990/0x30994. Log-only; XBE_TRAC... |
-| `XBE_TRACE_VISIBILITY` | trace | `src/game/hooks.cpp:133` (+3 files) | Observe the title's visibility-test result consumer without supplying a result. Its XDK 5455 implementation returns 0x88760828 while the GPU report is pending. |
-| `XBE_TRACE_VISLIST` | trace | `src/game/hooks.cpp:1585` | 0x4D270. XBE_TRACE_VISLIST=1 observes entry flags and counts only. |
-| `XBE_TRACE_VISLIST_DUMP` | trace | `src/game/hooks.cpp:1588` | XBE_TRACE_VISLIST_DUMP=1: full 24-byte entries (half a second cadence), so the |
+| `XBE_TRACE_VISFLUSH` | trace | `src/game/hooks.cpp:114` | Query flush/result function 0x118E0: writes the 6-dword command block at [0x31A58]+0x199C and returns the globals 0x3098C/0x30990/0x30994. Log-only; XBE_TRAC... |
+| `XBE_TRACE_VISIBILITY` | trace | `src/game/hooks.cpp:134` (+3 files) | Observe the title's visibility-test result consumer without supplying a result. Its XDK 5455 implementation returns 0x88760828 while the GPU report is pending. |
+| `XBE_TRACE_VISLIST` | trace | `src/game/hooks.cpp:1586` | 0x4D270. XBE_TRACE_VISLIST=1 observes entry flags and counts only. |
+| `XBE_TRACE_VISLIST_DUMP` | trace | `src/game/hooks.cpp:1589` | XBE_TRACE_VISLIST_DUMP=1: full 24-byte entries (half a second cadence), so the |
 | `XBE_TRACE_VIS_LAYOUT` | trace | `sdk/runtime/xdk/d3d8.cpp:1859` |  |
 | `XBE_TRACE_VSC78` | trace | `sdk/runtime/xdk/d3d8.cpp:483` | This is the API/inline-push boundary; a present number is a correlation aid, not an asynchronous renderer draw ID. |
 | `XBE_TRACE_VSCKEY` | trace | `sdk/runtime/xdk/d3d8.cpp:505` | Field-shader key constants: the field vertex program reads c96-c98 (world), c173 and c187-c190 (lights). Trace the stores to these registers so the field's t... |
@@ -163,9 +164,9 @@ code is the reference.
 | `XBE_VK_DUMP_FIELD_VERTS` | dump | `sdk/runtime/gpu/vulkan.cpp:3020` |  |
 | `XBE_VK_DUMP_POS_COUNTS` | dump | `sdk/runtime/gpu/vulkan.cpp:2680` | XBE_VK_DUMP_POS_COUNTS=3526,190: once per listed index count, write each vertex's input |
 | `XBE_VK_DUMP_TEX` | dump | `sdk/runtime/gpu/vulkan.cpp:1712` |  |
-| `XBE_VK_GATE_CAPTURE` | capture | `src/game/hooks.cpp:705` (+1 files) | XBE_VK_GATE_CAPTURE: request a frame capture at the first flash that |
+| `XBE_VK_GATE_CAPTURE` | capture | `src/game/hooks.cpp:706` (+1 files) | XBE_VK_GATE_CAPTURE: request a frame capture at the first flash that |
 | `XBE_VK_GATE_DELAY` | setting | `sdk/runtime/gpu/vulkan.cpp:3092` |  |
-| `XBE_VK_GATE_FLASH` | setting | `src/game/hooks.cpp:713` | XBE_VK_GATE_FLASH=<n> picks which gate flash to capture (2 = the mode-2/kickoff entry in the natural route, where the FLDOBJ batch runs). |
+| `XBE_VK_GATE_FLASH` | setting | `src/game/hooks.cpp:714` | XBE_VK_GATE_FLASH=<n> picks which gate flash to capture (2 = the mode-2/kickoff entry in the natural route, where the FLDOBJ batch runs). |
 | `XBE_VK_REVERSED_Z` | setting | `src/common/game_info.cpp:42` (+2 files) | 9537 frames and no grey seam. The bias stays the default only with XBE_VK_REVERSED_Z=0. |
 | `XBE_VK_SHOT_TARGETS` | capture | `sdk/runtime/gpu/vulkan.cpp:3753` | XBE_VK_SHOT_TARGETS=1: also save every offscreen color target drawn this |
 | `XBE_VK_STEP_DETAIL_DRAWS` | capture | `sdk/runtime/gpu/vulkan.cpp:2710` | Optional deeper diagnostics for individual zero-based draw prefixes. The ordinary step log only samples four vertices and omits shader source. |

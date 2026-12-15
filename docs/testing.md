@@ -43,6 +43,9 @@ is its Play Now route.
   - use `--no-gate-capture` with the play route.
 - `XBE_PROF_TITLE=1` (Linux) samples the title thread in frames over 20 ms. `python3 tools/title_prof.py <game.log>`
   totals where that CPU went, by function, resolved against the binary that wrote the log.
+- `XBE_RNG_SEED=<hex>` pins the game's random seeds, which otherwise come from the clock. Weather, time
+  of day and the crowd then match from run to run and between renderers, so comparing captures across
+  runs compares like with like.
 
 Every switch is listed in [switches.md](switches.md), and all of them are off when unset.
 
