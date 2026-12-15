@@ -280,4 +280,5 @@ const app::GameInfo app::kGame = {
     .rumble = nullptr,
     .picture_top = 0,
     .picture_height = 0,
+    .mouse = kbm::NoteMouse,
 };
