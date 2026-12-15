@@ -31,22 +31,13 @@
 // is what those keys did there. It has not been tuned for football yet. Here the left stick runs
 // and steers the kick-off aim, and the README's Controls table maps each key to its Xbox button.
 //
-// Collecting the keys and the mouse is the one platform split. Both platforms fill the State
-// snapshot below, and the one Apply under it turns that snapshot into the pad.
-//   Windows: the SDK host owns a Win32 window and runs SDL3 for controllers only, with no SDL
-//   window, so kbm::Message (app::GameInfo::message, game_info.cpp) keeps every key and button
-//   the window's messages report in atomics, and its focus messages say whether the window has
-//   the keyboard. Keys are virtual-key codes, which follow the keyboard layout.
-//   Linux: the SDL3 host's event loop feeds ImGui and calls no message hook, so the keys come
-//   from SDL_GetKeyboardState, which SDL allows on any thread, and the mouse from the sample
-//   kbm::NoteMouse caches on the window thread, the one thread SDL_GetMouseState may be called
-//   on. Focus is app::platform::HasFocus(). Keys are SDL scancodes, places on the keyboard named
-//   for a US layout: on a QWERTY keyboard the two platforms read the same keys, on any other
-//   Linux keeps the places and Windows the letters.
-// The wheel is the one input that arrives as events rather than state: WM_MOUSEWHEEL on Windows,
-// kbm::NoteWheel on Linux (forwarded from ImGui's wheel by overlay::Draw), and both feed the same
-// time-based right stick pulse. Alt belongs to the window on both: a key pressed with it is the
-// window's shortcut (alt-tab, alt-F4, the SDL host's alt-enter), not a press on the pad.
+// The keys come from SDL_GetKeyboardState, which SDL allows on any thread, and the mouse from the
+// sample kbm::NoteMouse caches on the window thread, the one thread SDL_GetMouseState may be called
+// on. Focus is app::platform::HasFocus(). Keys are SDL scancodes, places on the keyboard named for a
+// US layout. The wheel is the one input that arrives as events rather than state: kbm::NoteWheel
+// (forwarded from ImGui's wheel by overlay::Draw) feeds a time-based right stick pulse. Alt belongs
+// to the window: a key pressed with it is the
+// window's shortcut (alt-tab, alt-F4, alt-enter), not a press on the pad.
 //
 // Keys are only read while the game window has focus, and are dropped when it loses focus, so an
 // alt-tabbed game does not keep walking. While the F1 settings panel is up the overlay owns the
@@ -60,17 +51,11 @@
 #include <cstdlib>
 #include <iterator>
 
-#if defined(_WIN32) && !defined(XBE_HOST_SDL)
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#else
 #include <mutex>
 
 #include <SDL3/SDL.h>
 
 #include "app/platform.h"
-#endif
 
 #include "common/overlay.h"
 #include "core/log.h"
@@ -165,63 +150,6 @@ void Deflect(float x, float y, int16_t& out_x, int16_t& out_y) {
 
 void Press(uint8_t& analog) { analog = 0xFF; }  // the Xbox pressure byte, fully pressed
 
-#if defined(_WIN32) && !defined(XBE_HOST_SDL)
-
-// the window thread writes these through Message, the guest's polling threads read them
-std::atomic<bool> g_down[256];      // by virtual-key code
-std::atomic<bool> g_focus{false};   // the game window has the keyboard
-std::atomic<bool> g_rmb{false};     // right mouse button: the right stick drag
-std::atomic<bool> g_mmb{false};     // middle mouse button: right stick click
-std::atomic<int> g_mouse_x{0}, g_mouse_y{0};    // client pixels, last move
-std::atomic<int> g_anchor_x{0}, g_anchor_y{0};  // where the right button went down
-
-bool DownVk(int vk) { return g_down[vk].load(std::memory_order_relaxed); }
-
-void ReleaseAll() {
-    for (std::atomic<bool>& key : g_down) key.store(false, std::memory_order_relaxed);
-    g_rmb.store(false, std::memory_order_relaxed);
-    g_mmb.store(false, std::memory_order_relaxed);
-    g_wheel_until.store(0, std::memory_order_relaxed);
-}
-
-bool PlatformFocused() { return g_focus.load(std::memory_order_relaxed); }
-
-// the snapshot, from what Message kept
-bool Collect(State& state) {
-    state.Set(Key::LsLeft, DownVk('A'));
-    state.Set(Key::LsRight, DownVk('D'));
-    state.Set(Key::LsDown, DownVk('S'));
-    state.Set(Key::LsUp, DownVk('W'));
-    state.Set(Key::RsLeft, DownVk('Q'));
-    state.Set(Key::RsRight, DownVk('E'));
-    state.Set(Key::RsDown, DownVk('F'));
-    state.Set(Key::RsUp, DownVk('R'));
-    state.Set(Key::DpadUp, DownVk(VK_UP));
-    state.Set(Key::DpadDown, DownVk(VK_DOWN));
-    state.Set(Key::DpadLeft, DownVk(VK_LEFT));
-    state.Set(Key::DpadRight, DownVk(VK_RIGHT));
-    state.Set(Key::Start, DownVk(VK_RETURN));
-    state.Set(Key::Back, DownVk(VK_TAB));
-    state.Set(Key::LeftClick, DownVk(VK_SHIFT));
-    state.Set(Key::RightClick, DownVk(VK_CONTROL));
-    state.Set(Key::A, DownVk(VK_SPACE));
-    state.Set(Key::B, DownVk(VK_ESCAPE) || DownVk(VK_BACK));
-    state.Set(Key::X, DownVk('X'));
-    state.Set(Key::Y, DownVk('Y'));
-    state.Set(Key::Black, DownVk('1'));
-    state.Set(Key::White, DownVk('2'));
-    state.Set(Key::LeftTrigger, DownVk('Z'));
-    state.Set(Key::RightTrigger, DownVk('C'));
-    state.rmb = g_rmb.load(std::memory_order_relaxed);
-    state.mmb = g_mmb.load(std::memory_order_relaxed);
-    state.mouse_x = float(g_mouse_x.load(std::memory_order_relaxed));
-    state.mouse_y = float(g_mouse_y.load(std::memory_order_relaxed));
-    state.anchor_x = float(g_anchor_x.load(std::memory_order_relaxed));
-    state.anchor_y = float(g_anchor_y.load(std::memory_order_relaxed));
-    return true;
-}
-
-#else
 
 // the window thread's latest mouse sample (NoteMouse, below), read here on the guest's polling
 // threads: SDL_GetMouseState may only be called on the window thread, so nothing here calls it
@@ -242,8 +170,8 @@ bool PlatformFocused() { return app::platform::HasFocus(); }
 bool Collect(State& state) {
     const bool* keys = SDL_GetKeyboardState(nullptr);
     if (!keys) return false;
-    // alt is the window's: a key pressed with it is a shortcut (alt-enter switches the SDL host to
-    // fullscreen), and Windows never reports those keys to Message as presses either
+    // alt is the window's: a key pressed with it is a shortcut (alt-enter switches the window to
+    // fullscreen), not a press on the pad
     const bool alt = keys[SDL_SCANCODE_LALT] || keys[SDL_SCANCODE_RALT];
     auto down = [keys, alt](SDL_Scancode scan) { return !alt && keys[scan]; };
 
@@ -290,68 +218,9 @@ bool Collect(State& state) {
     return true;
 }
 
-#endif
 
 }  // namespace
 
-#if defined(_WIN32) && !defined(XBE_HOST_SDL)
-
-bool Message(void* hwnd, uint32_t msg, uintptr_t wp, intptr_t lp, intptr_t* result) {
-    (void)hwnd;
-    (void)result;
-    switch (msg) {
-        case WM_KEYDOWN:
-            if (wp < 256) g_down[wp].store(true, std::memory_order_relaxed);
-            break;
-        case WM_KEYUP:
-            if (wp < 256) g_down[wp].store(false, std::memory_order_relaxed);
-            break;
-        // alt is the window's (alt-tab, alt-F4): WM_SYSKEY* is deliberately not tracked
-        case WM_SETFOCUS:
-            g_focus.store(true, std::memory_order_relaxed);
-            break;
-        case WM_KILLFOCUS:
-            g_focus.store(false, std::memory_order_relaxed);
-            ReleaseAll();  // keys held at alt-tab get no WM_KEYUP
-            break;
-        case WM_ACTIVATE:
-            if (LOWORD(wp) == WA_INACTIVE) {
-                g_focus.store(false, std::memory_order_relaxed);
-                ReleaseAll();
-            } else {
-                g_focus.store(true, std::memory_order_relaxed);
-            }
-            break;
-        case WM_MOUSEMOVE:
-            g_mouse_x.store(int(int16_t(lp & 0xFFFF)), std::memory_order_relaxed);
-            g_mouse_y.store(int(int16_t((lp >> 16) & 0xFFFF)), std::memory_order_relaxed);
-            break;
-        case WM_RBUTTONDOWN:
-            g_anchor_x.store(int(int16_t(lp & 0xFFFF)), std::memory_order_relaxed);
-            g_anchor_y.store(int(int16_t((lp >> 16) & 0xFFFF)), std::memory_order_relaxed);
-            g_mouse_x.store(g_anchor_x.load(std::memory_order_relaxed), std::memory_order_relaxed);
-            g_mouse_y.store(g_anchor_y.load(std::memory_order_relaxed), std::memory_order_relaxed);
-            g_rmb.store(true, std::memory_order_relaxed);
-            break;
-        case WM_RBUTTONUP:
-            g_rmb.store(false, std::memory_order_relaxed);
-            break;
-        case WM_MBUTTONDOWN:
-            g_mmb.store(true, std::memory_order_relaxed);
-            break;
-        case WM_MBUTTONUP:
-            g_mmb.store(false, std::memory_order_relaxed);
-            break;
-        case WM_MOUSEWHEEL:
-            PulseWheel(GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA);
-            break;
-        default:
-            break;
-    }
-    return false;  // never takes a message
-}
-
-#else
 
 void NoteWheel(int notches) { PulseWheel(notches); }
 
@@ -363,7 +232,6 @@ void NoteMouse(float x, float y, bool right, bool middle) {
     g_mouse_mmb.store(middle, std::memory_order_relaxed);
 }
 
-#endif
 
 void Apply(int port, input::Pad& pad) {
     if (port != 0) return;

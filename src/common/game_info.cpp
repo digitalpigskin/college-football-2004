@@ -268,17 +268,11 @@ const app::GameInfo app::kGame = {
     .load = nullptr,
     .save = nullptr,
     .init = nullptr,
-#if !defined(_WIN32) || defined(XBE_HOST_SDL)
     .launcher = launcher::Frame,
     .launcher_wanted = launcher::Wanted,
-#endif
     .loaded = nullptr,
     .window = &SetupOverlay,
-#if defined(_WIN32) && !defined(XBE_HOST_SDL)
-    .message = &kbm::Message,  // the Win32 host's keys reach the keyboard pad as window messages
-#else
-    .message = nullptr,  // the SDL host: input_kbm.cpp reads SDL's keyboard state itself
-#endif
+    .message = nullptr,  // input_kbm.cpp reads SDL's keyboard state itself
     .ui = &DrawOverlay,
     .pad = &AutostartPad,
     .rumble = nullptr,

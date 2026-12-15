@@ -4,9 +4,6 @@
 // or artwork of the game's. Pad, keyboard and mouse all work: up/down and A/Enter/click, B/Esc back.
 #include "launcher/launcher.h"
 
-// the SDL host only: the Win32 host has no launcher (app::Launcher's methods live in launcher_sdl.cpp)
-#if !defined(_WIN32) || defined(XBE_HOST_SDL)
-
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -987,4 +984,3 @@ void Frame(app::Launcher& l) {
 
 }  // namespace launcher
 
-#endif  // the SDL host
