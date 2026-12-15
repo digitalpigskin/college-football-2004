@@ -206,6 +206,9 @@ def main():
                          "menu steps want a short hold, such as 0.15)")
     ap.add_argument("--mode4-interval", type=float, default=1.0, help="seconds between mode-4 actions")
     ap.add_argument("--mode4-delay", type=float, default=1.0, help="seconds after mode-4 entry before acting")
+    ap.add_argument("--mode4-unstick", type=float, default=0.0,
+                    help="seconds in one mode-4 stay before pressing A every 3 s (0: off); answers screens "
+                         "that wait for a button, such as the penalty accept/decline (#140)")
     ap.add_argument("--mode6-action", choices=("A", "START"),
                     help="press this every --mode6-interval seconds while in mode 6 (the half-time menu)")
     ap.add_argument("--mode6-interval", type=float, default=3.0, help="seconds between mode-6 presses")
@@ -700,6 +703,8 @@ def main():
                     mode3_action_last = None
                     mode4_seen = None
                     mode4_action_last = None
+                    mode4_stay = None
+                    mode4_unstick_last = None
                     mode6_action_last = None
                     while time.monotonic() < deadline and proc.poll() is None and not result["guest_fault"]:
                         poll_log()
@@ -857,6 +862,18 @@ def main():
                             set_pad("NONE")
                         if (result["current_mode"] == 4 and mode4_seen is None):
                             mode4_seen = time.monotonic()
+                        if result["current_mode"] != 4:
+                            mode4_stay = None
+                        elif mode4_stay is None:
+                            mode4_stay = time.monotonic()
+                        if (args.mode4_unstick > 0 and mode4_stay is not None and
+                                time.monotonic() - mode4_stay >= args.mode4_unstick / TS and
+                                (mode4_unstick_last is None or time.monotonic() - mode4_unstick_last >= 3.0 / TS)):
+                            set_pad("A")
+                            result["mode4_unstick_presses"] = result.get("mode4_unstick_presses", 0) + 1
+                            mode4_unstick_last = time.monotonic()
+                            wait(min(0.5, max(0, deadline - time.monotonic())), stop_on_engine=False)
+                            set_pad("NONE")
                         m4seq = args.mode4_script.replace(" ", "").split(",") if args.mode4_script else None
                         m4n = len(m4seq) if m4seq else args.mode4_actions
                         if ((m4seq or args.mode4_action) and mode4_seen is not None and result["current_mode"] == 4 and

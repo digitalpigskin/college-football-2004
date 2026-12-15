@@ -8,6 +8,8 @@
 # which stalls a frame per play), captures a frame every 600 presents, then runs
 # tools/run_check.py on the run: no crash or device loss, plays keep coming, sounds and
 # commentary keep starting, no blank frames. Exit status 0 only if every check passes.
+# A screen that waits for a button after a play (the penalty accept/decline) gets A after 20 game
+# seconds in mode 4 (--mode4-unstick, #140).
 # The run and its check (check.json) land in local/runs/regress/ (gitignored); captures are
 # game screenshots and stay there.
 #
@@ -35,7 +37,7 @@ before=$(count_runs)
 status=0
 PLAY_ROUTE_OUT="$OUT" XBE_TRACE_FILEIO_MATCH=spchdata XBE_VK_TRACE_PACING=1 \
     "$ROOT/scripts/play-route.sh" --mode5-script "$M5" --mode2-script "$M2" \
-    --observe "$OBS" --timeout $(( OBS + 600 )) --capture-every 600 --no-gate-capture "$@" || status=$?
+    --observe "$OBS" --timeout $(( OBS + 600 )) --capture-every 600 --no-gate-capture --mode4-unstick 20 "$@" || status=$?
 run=$(ls -dt "$OUT"/ncaa_mode_*/ 2>/dev/null | head -1 || true)
 run="${run%/}"
 if [[ -z "$run" || $(count_runs) -le $before ]]; then
