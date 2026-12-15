@@ -248,6 +248,9 @@ bool g_hide_progress_popups = true;
 // settings.toml fast_boot_storage: run the game clock 8x while the hidden storage popups after START are up, until
 // the main menu first appears (hooks.cpp, FastBootClock). Host smoothing, on by default; false keeps normal time.
 bool g_fast_boot_storage = true;
+// settings.toml show_fps: a small frame rate readout in the top right corner of the picture (fps_overlay.cpp).
+// Off by default.
+bool g_show_fps = false;
 
 const app::GameInfo app::kGame = {
     .title = L"NCAA Football 2004",
@@ -260,7 +263,8 @@ const app::GameInfo app::kGame = {
     .images = {{"default.xbe", "NCAA2004"}},
     .options = {{"skip_message_hold", &g_skip_message_hold, nullptr},
                 {"hide_progress_popups", &g_hide_progress_popups, nullptr},
-                {"fast_boot_storage", &g_fast_boot_storage, nullptr}},
+                {"fast_boot_storage", &g_fast_boot_storage, nullptr},
+                {"show_fps", &g_show_fps, nullptr}},
     .load = nullptr,
     .save = nullptr,
     .init = nullptr,
@@ -269,13 +273,13 @@ const app::GameInfo app::kGame = {
     .launcher_wanted = launcher::Wanted,
 #endif
     .loaded = nullptr,
-    .window = nullptr,
+    .window = &SetupOverlay,
 #if defined(_WIN32) && !defined(XBE_HOST_SDL)
     .message = &kbm::Message,  // the Win32 host's keys reach the keyboard pad as window messages
 #else
     .message = nullptr,  // the SDL host: input_kbm.cpp reads SDL's keyboard state itself
 #endif
-    .ui = &DrawExitHint,
+    .ui = &DrawOverlay,
     .pad = &AutostartPad,
     .rumble = nullptr,
     .picture_top = 0,

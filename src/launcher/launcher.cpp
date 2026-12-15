@@ -43,6 +43,8 @@ extern const uint8_t BarlowCondensed_SemiBoldItalic[];
 extern const size_t BarlowCondensed_SemiBoldItalic_size;
 }  // namespace launcher_fonts
 
+extern bool g_show_fps;  // settings.toml show_fps (src/common/game_info.cpp)
+
 namespace launcher {
 
 namespace {
@@ -386,13 +388,25 @@ bool D3D12Chosen() { return app::Get().renderer == "d3d12"; }
 
 std::string RendererLine() { return std::string("Renderer: ") + (D3D12Chosen() ? "Direct3D 12" : "Vulkan"); }
 
-// Windows: Vulkan (the default) or Direct3D 12. The host reads the setting after the launcher closes,
-// so the choice applies from this launch on; it is saved with the rest when Play is pressed.
+std::string FpsLine() { return std::string("Frame rate counter: ") + (g_show_fps ? "On" : "Off"); }
+
+// The renderer (Windows only: Vulkan, the default, or Direct3D 12) and the frame rate counter. The host reads them
+// after the launcher closes, so a change applies from this launch on; they are saved with the rest when Play is pressed.
 void SettingsScreen(app::Launcher&, bool input) {
     DrawTitle("Settings");
-    std::vector<Item> items = {{RendererLine()}, {"Back"}};
+    std::vector<Item> items;
+#if defined(_WIN32)
+    const int kRenderer = int(items.size());
+    items.push_back({RendererLine()});
+#else
+    const int kRenderer = -2;  // never a menu index, nor Menu's -1 for "nothing chosen"
+#endif
+    const int kFps = int(items.size());
+    items.push_back({FpsLine()});
+    const int kBack = int(items.size());
+    items.push_back({"Back"});
     const int chosen = Menu(g_focus[3], items, input);
-    if (g_focus[3] == 0)
+    if (g_focus[3] == kRenderer)
         Panel("Renderer", {{D3D12Chosen() ? "Direct3D 12" : "Vulkan (default)", kInk, true},
                            {""},
                            {"Select to switch between Vulkan and Direct3D 12."},
@@ -402,30 +416,40 @@ void SettingsScreen(app::Launcher&, bool input) {
                            {""},
                            {"The choice is saved when you press Play and used from that launch on. If the chosen "
                             "renderer can't start, the game uses the other one."}});
+    else if (g_focus[3] == kFps)
+        Panel("Frame Rate Counter", {{g_show_fps ? "On" : "Off (default)", kInk, true},
+                                     {""},
+                                     {"Select to show or hide a small frame rate readout in the top right corner "
+                                      "of the game."},
+                                     {""},
+                                     {"Saved when you press Play. It can also be set in settings.toml (show_fps)."}});
     else
         Panel("Back", {{"Return to the main menu."}});
     DrawBar({{"A", "SELECT"}, {"B", "BACK"}});
-    if (chosen == 0) {
+    if (chosen == kRenderer) {
         app::Get().renderer = D3D12Chosen() ? "vulkan" : "d3d12";
         LOGR("launcher: renderer set to %s", app::Get().renderer.c_str());
+    } else if (chosen == kFps) {
+        g_show_fps = !g_show_fps;
+        LOGR("launcher: frame rate counter %s", g_show_fps ? "on" : "off");
     }
-    if (chosen == 1 || Back(input)) g_screen = Screen::Main;
+    if (chosen == kBack || Back(input)) g_screen = Screen::Main;
 }
 
 void MainScreen(app::Launcher& l, bool input) {
     DrawTitle("Main Menu");
     std::vector<Item> items = {{"Play", g_probe.match != app::GameMatch::None || Busy()}, {"Game"}, {"Rosters", GameReady()}};
-#if defined(_WIN32)
-    const int kSettings = int(items.size());  // Windows: the renderer choice (Linux has only Vulkan)
+    const int kSettings = int(items.size());
     items.push_back({"Settings"});
-#else
-    const int kSettings = -1;
-#endif
     const int kQuit = int(items.size());
     items.push_back({"Quit"});
     const int chosen = Menu(g_focus[0], items, input);
-    if (kSettings >= 0 && g_focus[0] == kSettings) {
-        Panel("Settings", {{"Choose the renderer."}, {""}, {RendererLine(), kInk, true}});
+    if (g_focus[0] == kSettings) {
+#if defined(_WIN32)
+        Panel("Settings", {{"Choose the renderer and the frame rate counter."}, {""}, {RendererLine(), kInk, true}, {FpsLine(), kInk, true}});
+#else
+        Panel("Settings", {{"Show or hide the frame rate counter."}, {""}, {FpsLine(), kInk, true}});
+#endif
     } else if (g_focus[0] == kQuit) {
         Panel("Quit", {{"Close without starting the game."}});
     } else switch (g_focus[0]) {
@@ -449,8 +473,7 @@ void MainScreen(app::Launcher& l, bool input) {
     default: break;
     }
     DrawBar({{"A", "SELECT"}});
-    // kSettings is -1 without a Settings entry (Linux), the same as Menu's "nothing chosen"
-    if (kSettings >= 0 && chosen == kSettings) {
+    if (chosen == kSettings) {
         g_screen = Screen::Settings;
         return;
     }
