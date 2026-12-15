@@ -82,6 +82,18 @@ the rest are in this repo (`src/game/hooks.cpp`, `src/common/game_info.cpp`).
   The hook gives the re-initialised record to the requested material and restores the other.
 - **Point-size and layouts (SDK).** Vertex shaders write `PointSize`, and images move out of
   `UNDEFINED` before first use. Validation runs are clean.
+- **Distant yard-line shimmer (#145).**
+  - The yard lines, sidelines, goal lines and hashes are blended strip meshes at z = 0, all on one
+    128x64 texture with a single mip level, which the title samples with 4x anisotropy.
+  - Near the far end a strip is under a pixel tall. Where it covers no pixel centre it isn't drawn
+    at all, so the lines break up and pop as the camera pans.
+  - That is geometric dropout. Ruled out: generated mip levels (no gain on slow pans), the
+    anisotropy setting, and render scale (150% and 200% still shimmer when shown at 100%).
+  - Conservative rasterisation of the strips keeps the far lines whole, but it fringes the
+    sidelines, and on devices that rasterise degenerate triangles it draws the strips' joins.
+  - Multisampling fixes it: at 4x, in one run alternating with 1x, the far-field flicker count drops
+    31%, and the far lines stay whole and steady. It is the opt-in `msaa` setting (Vulkan); the
+    default keeps the console's single-sample look.
 
 ## Audio (SDK)
 
