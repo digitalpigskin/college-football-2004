@@ -76,6 +76,13 @@ the rest are in this repo (`src/game/hooks.cpp`, `src/common/game_info.cpp`).
 - **Visibility tests (SDK).** A flare's test draws one point, which is one host fragment at the scaled
   resolution. Dividing the host count by the scale rounded it to 0, so every flare read as hidden. The
   result is now at least 1 when any fragment was drawn.
+- **Visibility reports without a GPU wait (SDK).** Each report used to submit the commands so far and
+  wait for the GPU, 2–5 times a frame on the field (the light flares), which a slower GPU turned into
+  10–12 ms of title waiting a frame. A report is now written once the GPU is past its draws, and
+  the title sees it pending until then. At 1080, title waits fell to 0.06 ms a frame on D3D12 and
+  0.5 ms on Vulkan, and slow presents fell from 994 to 10 and from 201 to 21. The flares look the
+  same. The title tests each light about a third as often, since it starts the next test only once
+  the last report is complete. `XBE_VIS_ASYNC=0` restores the wait.
 - **Tunnel ceiling light.** The logo swap `0x215520` (from `0x20DBA0`, material 14) re-initialises the
   model's texture record through `0x21E9E0`, indexed by texture number. In the tunnel pack, material
   11 reuses a texture, so the record it hit was the ceiling light's, and the light showed the team logo.
