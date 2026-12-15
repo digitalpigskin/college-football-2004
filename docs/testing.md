@@ -29,6 +29,11 @@ press length. `tools/drive_steps.py` writes tokens with delays. `tools/probe_mod
 routes, reacting to the game's mode changes (mode map in [findings.md](findings.md)); `play-route.sh`
 is its Play Now route.
 
+A held direction auto-repeats in the game's menus: the route holds each mode-4 token 0.5 s, long enough
+to move the pause menu's cursor two items. `--mode4-hold 0.15` steps one item. With it,
+`--mode4-script START,DOWN,A,A` opens the pause menu, picks Instant Replay, starts the replay and
+pauses it.
+
 ## Headless and captures
 
 - `NCAA_HEADLESS=1` (with `SDL_VIDEODRIVER=dummy`) runs without a window; `scripts/run-headless.sh`

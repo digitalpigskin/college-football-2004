@@ -201,6 +201,9 @@ def main():
                     help="button or stick direction to send during mode 4")
     ap.add_argument("--mode4-actions", type=int, default=1, help="mode-4 action repeats (1-40)")
     ap.add_argument("--mode4-script", help="comma-separated mode-4 tokens sent in order (overrides --mode4-action)")
+    ap.add_argument("--mode4-hold", type=float, default=0.5,
+                    help="seconds each mode-4 token is held (a held direction auto-repeats in the game's menus, so "
+                         "menu steps want a short hold, such as 0.15)")
     ap.add_argument("--mode4-interval", type=float, default=1.0, help="seconds between mode-4 actions")
     ap.add_argument("--mode4-delay", type=float, default=1.0, help="seconds after mode-4 entry before acting")
     ap.add_argument("--mode6-action", choices=("A", "START"),
@@ -866,7 +869,7 @@ def main():
                             result["mode4_action_sent"] = True
                             result["mode4_action_count"] = result.get("mode4_action_count", 0) + 1
                             mode4_action_last = time.monotonic()
-                            wait(min(0.5, max(0, deadline - time.monotonic())), stop_on_engine=False)
+                            wait(min(args.mode4_hold, max(0, deadline - time.monotonic())), stop_on_engine=False)
                             set_pad("NONE")
                         if (args.kick and kick_seen is not None and result["current_mode"] == 2 and
                                 result["kick_pulses_sent"] < 3 and
