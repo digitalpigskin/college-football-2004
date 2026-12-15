@@ -141,9 +141,10 @@ change applies on the next launch. If the chosen renderer can't start, the game 
 logs why. Direct3D 12 is still catching up with Vulkan (#139). `XBE_WIN_HOST=win32` builds the older
 Win32-window host, which has only Direct3D 12.
 
-`msaa = 4` in `settings.toml` (or 2 or 8) multisamples the frame on Vulkan: distant yard lines stop
-breaking up as the camera pans (#145). It is off by default, which keeps the console's look; 4x took
-the GPU from about 5 to 11 ms a frame on a 960x720 render. Direct3D 12 ignores it for now.
+`msaa = 4` in `settings.toml` (or 2 or 8) multisamples the frame on both renderers: distant yard
+lines stop breaking up as the camera pans (#145). It is off by default, which keeps the console's
+look. At 4x on a 960x720 render, Vulkan's GPU time went from about 5 to 11 ms a frame; both renderers
+held 60 frames a second.
 
 ## Repository layout
 
