@@ -90,7 +90,7 @@ std::string Upper(std::string s) {
 
 // ---- state ----
 
-enum class Screen { Main, Game, Rosters, Browse, Settings };
+enum class Screen { Main, Game, Rosters, Browse, Settings, Graphics };
 enum class Pick { None, DiscImage, Template, Import };
 
 struct Job {  // a slow step (reading the disc, writing a roster) off the window's thread
@@ -100,7 +100,7 @@ struct Job {  // a slow step (reading the disc, writing a roster) off the window
 };
 
 Screen g_screen = Screen::Main;
-int g_focus[4] = {0, 0, 0, 0};
+int g_focus[5] = {0, 0, 0, 0, 0};
 Pick g_pick = Pick::None;
 
 std::string g_game;            // UTF-8: the place the game is looked for
@@ -391,9 +391,105 @@ bool Locked30() { return app::Get().frame_lock == 30; }
 
 std::string LockLine() { return std::string("Frame rate: ") + (Locked30() ? "30" : "60"); }
 
-// The renderer (Windows only: Vulkan, the default, or Direct3D 12), the frame rate (60, or locked to 30 by showing
-// every second frame) and the frame rate counter. The host reads them
-// after the launcher closes, so a change applies from this launch on; they are saved with the rest when Play is pressed.
+// Settings are written to settings.toml as soon as one changes, so a change holds however the launcher is left
+// (Play, Quit or closing the window). The host reads them when the game starts, so they apply from the next Play.
+void SaveNow(const char* what) {
+    app::Save();
+    LOGR("launcher: %s, saved", what);
+}
+
+// the next value after cur in a list, wrapping; a value not in the list goes to the list's fallback
+uint32_t NextOf(const std::vector<uint32_t>& list, uint32_t cur, uint32_t fallback) {
+    for (size_t i = 0; i < list.size(); i++)
+        if (list[i] == cur) return list[(i + 1) % list.size()];
+    return fallback;
+}
+
+const std::vector<uint32_t> kScales = {50, 75, 100, 125, 150, 200};
+const std::vector<uint32_t> kMsaa = {0, 2, 4, 8};
+const std::vector<uint32_t> kAniso = {0, 2, 4, 8, 16};
+
+std::string DisplayName() {
+    switch (app::Get().display_mode) {
+    case app::DisplayMode::Fullscreen: return "Fullscreen";
+    case app::DisplayMode::Windowed: return "Window";
+    default: return "Borderless";
+    }
+}
+std::string DisplayLine() { return "Display: " + DisplayName(); }
+std::string ScaleLine() { return "Render scale: " + std::to_string(app::Get().render_percent) + "%"; }
+std::string MsaaName() { uint32_t m = app::Get().msaa; return m >= 2 ? std::to_string(m) + "x MSAA" : "Off"; }
+std::string MsaaLine() { return "Anti-aliasing: " + MsaaName(); }
+std::string AnisoName() { uint32_t a = app::Get().aniso; return a >= 2 ? std::to_string(a) + "x" : "Game default"; }
+std::string AnisoLine() { return "Texture filtering: " + AnisoName(); }
+std::string VsyncLine() { return std::string("V-sync: ") + (app::Get().vsync ? "On" : "Off"); }
+
+const Line kSavedNote{"Saved as soon as you change it, and used from the next Play."};
+
+// Display mode, render scale, anti-aliasing, texture filtering and v-sync: the host's display settings.
+void GraphicsScreen(app::Launcher&, bool input) {
+    DrawTitle("Graphics");
+    app::Settings& st = app::Get();
+    std::vector<Item> items = {{DisplayLine()}, {ScaleLine()}, {MsaaLine()}, {AnisoLine()}, {VsyncLine()}, {"Back"}};
+    enum { kDisplay, kScale, kMsaaRow, kAnisoRow, kVsync, kBack };
+    const int chosen = Menu(g_focus[4], items, input);
+    switch (g_focus[4]) {
+    case kDisplay:
+        Panel("Display", {{DisplayName(), kInk, true}, {""},
+                          {"Select to switch between Borderless, Fullscreen and Window."}, {""},
+                          {"Borderless fills the screen in a window without edges and switches away quickly. "
+                           "Fullscreen takes over the display. Window opens a resizable window."}, {""}, kSavedNote});
+        break;
+    case kScale:
+        Panel("Render Scale", {{std::to_string(st.render_percent) + "%" + (st.render_percent == 100 ? " (default)" : ""), kInk, true}, {""},
+                               {"Select to step through 50% to 200%."}, {""},
+                               {"The game is drawn at this share of your screen's height. 100% matches your "
+                                "display. Higher is sharper and costs more of the graphics card; lower is faster."},
+                               {""}, kSavedNote});
+        break;
+    case kMsaaRow:
+        Panel("Anti-aliasing", {{MsaaName() + (st.msaa < 2 ? " (default)" : ""), kInk, true}, {""},
+                                {"Select to step through Off, 2x, 4x and 8x."}, {""},
+                                {"Smooths jagged edges and keeps thin, distant yard lines from breaking up. "
+                                 "4x is a good balance; 8x costs more. Off is the original look."},
+                                {""}, kSavedNote});
+        break;
+    case kAnisoRow:
+        Panel("Texture Filtering", {{AnisoName() + (st.aniso < 2 ? " (default)" : ""), kInk, true}, {""},
+                                    {"Select to step through Game default, 2x, 4x, 8x and 16x."}, {""},
+                                    {"Sharpens textures seen at a low angle, such as the turf and the yard lines "
+                                     "far down the field. It costs very little. Game default keeps the game's own "
+                                     "filtering."},
+                                    {""}, kSavedNote});
+        break;
+    case kVsync:
+        Panel("V-sync", {{st.vsync ? "On (default)" : "Off", kInk, true}, {""},
+                         {"Select to turn v-sync on or off."}, {""},
+                         {"On shows each frame in step with your display, so the picture never tears. Off can "
+                          "tear, for a little less input delay."},
+                         {""}, kSavedNote});
+        break;
+    default: Panel("Back", {{"Return to Settings."}}); break;
+    }
+    DrawBar({{"A", "SELECT"}, {"B", "BACK"}});
+    switch (chosen) {
+    case kDisplay:
+        st.display_mode = st.display_mode == app::DisplayMode::Borderless ? app::DisplayMode::Fullscreen
+                          : st.display_mode == app::DisplayMode::Fullscreen ? app::DisplayMode::Windowed
+                                                                            : app::DisplayMode::Borderless;
+        SaveNow(("display " + DisplayName()).c_str());
+        break;
+    case kScale: st.render_percent = NextOf(kScales, st.render_percent, 100); SaveNow(ScaleLine().c_str()); break;
+    case kMsaaRow: st.msaa = NextOf(kMsaa, st.msaa, 0); SaveNow(MsaaLine().c_str()); break;
+    case kAnisoRow: st.aniso = NextOf(kAniso, st.aniso, 0); SaveNow(AnisoLine().c_str()); break;
+    case kVsync: st.vsync = !st.vsync; SaveNow(VsyncLine().c_str()); break;
+    default: break;
+    }
+    if (chosen == kBack || Back(input)) g_screen = Screen::Settings;
+}
+
+// The renderer (Windows only: Vulkan, the default, or Direct3D 12), the graphics screen, the frame rate (60, or
+// locked to 30 by showing every second frame) and the frame rate counter.
 void SettingsScreen(app::Launcher&, bool input) {
     DrawTitle("Settings");
     std::vector<Item> items;
@@ -403,6 +499,8 @@ void SettingsScreen(app::Launcher&, bool input) {
 #else
     const int kRenderer = -2;  // never a menu index, nor Menu's -1 for "nothing chosen"
 #endif
+    const int kGraphics = int(items.size());
+    items.push_back({"Graphics"});
     const int kLock = int(items.size());
     items.push_back({LockLine()});
     const int kFps = int(items.size());
@@ -418,8 +516,12 @@ void SettingsScreen(app::Launcher&, bool input) {
                            {"Vulkan is the tested renderer. Direct3D 12 still lacks some of its fixes, so a few "
                             "scenes can look different. HDR output works only with Direct3D 12."},
                            {""},
-                           {"The choice is saved when you press Play and used from that launch on. If the chosen "
-                            "renderer can't start, the game uses the other one."}});
+                           {"Saved as soon as you change it and used from the next Play. If the chosen renderer "
+                            "can't start, the game uses the other one."}});
+    else if (g_focus[3] == kGraphics)
+        Panel("Graphics", {{"Display, resolution, anti-aliasing, texture filtering and v-sync."}, {""},
+                           {DisplayLine(), kInk, true}, {ScaleLine(), kInk, true}, {MsaaLine(), kInk, true},
+                           {AnisoLine(), kInk, true}, {VsyncLine(), kInk, true}});
     else if (g_focus[3] == kLock)
         Panel("Frame Rate", {{Locked30() ? "30" : "60 (default)", kInk, true},
                              {""},
@@ -429,26 +531,28 @@ void SettingsScreen(app::Launcher&, bool input) {
                               "which halves the work for the graphics card. Use it if the game can't hold 60 "
                               "at your resolution."},
                              {""},
-                             {"Saved when you press Play. It can also be set in settings.toml (frame_lock)."}});
+                             kSavedNote});
     else if (g_focus[3] == kFps)
         Panel("Frame Rate Counter", {{g_show_fps ? "On" : "Off (default)", kInk, true},
                                      {""},
                                      {"Select to show or hide a small frame rate readout in the top right corner "
                                       "of the game."},
                                      {""},
-                                     {"Saved when you press Play. It can also be set in settings.toml (show_fps)."}});
+                                     kSavedNote});
     else
         Panel("Back", {{"Return to the main menu."}});
     DrawBar({{"A", "SELECT"}, {"B", "BACK"}});
     if (chosen == kRenderer) {
         app::Get().renderer = D3D12Chosen() ? "vulkan" : "d3d12";
-        LOGR("launcher: renderer set to %s", app::Get().renderer.c_str());
+        SaveNow(("renderer " + app::Get().renderer).c_str());
+    } else if (chosen == kGraphics) {
+        g_screen = Screen::Graphics;
     } else if (chosen == kLock) {
         app::Get().frame_lock = Locked30() ? 60 : 30;
-        LOGR("launcher: frame rate %u", app::Get().frame_lock);
+        SaveNow(LockLine().c_str());
     } else if (chosen == kFps) {
         g_show_fps = !g_show_fps;
-        LOGR("launcher: frame rate counter %s", g_show_fps ? "on" : "off");
+        SaveNow(FpsLine().c_str());
     }
     if (chosen == kBack || Back(input)) g_screen = Screen::Main;
 }
@@ -463,9 +567,9 @@ void MainScreen(app::Launcher& l, bool input) {
     const int chosen = Menu(g_focus[0], items, input);
     if (g_focus[0] == kSettings) {
 #if defined(_WIN32)
-        Panel("Settings", {{"Choose the renderer, the frame rate and the frame rate counter."}, {""}, {RendererLine(), kInk, true}, {LockLine(), kInk, true}, {FpsLine(), kInk, true}});
+        Panel("Settings", {{"Renderer, graphics, frame rate and the frame rate counter."}, {""}, {RendererLine(), kInk, true}, {DisplayLine(), kInk, true}, {ScaleLine(), kInk, true}, {MsaaLine(), kInk, true}, {AnisoLine(), kInk, true}, {VsyncLine(), kInk, true}, {LockLine(), kInk, true}, {FpsLine(), kInk, true}});
 #else
-        Panel("Settings", {{"Choose the frame rate and the frame rate counter."}, {""}, {LockLine(), kInk, true}, {FpsLine(), kInk, true}});
+        Panel("Settings", {{"Graphics, frame rate and the frame rate counter."}, {""}, {DisplayLine(), kInk, true}, {ScaleLine(), kInk, true}, {MsaaLine(), kInk, true}, {AnisoLine(), kInk, true}, {VsyncLine(), kInk, true}, {LockLine(), kInk, true}, {FpsLine(), kInk, true}});
 #endif
     } else if (g_focus[0] == kQuit) {
         Panel("Quit", {{"Close without starting the game."}});
@@ -994,6 +1098,7 @@ void Frame(app::Launcher& l) {
     DrawField();
     switch (g_screen) {
     case Screen::Main: MainScreen(l, input); break;
+    case Screen::Graphics: GraphicsScreen(l, input); break;
     case Screen::Game: GameScreen(l, input); break;
     case Screen::Rosters: RostersScreen(l, input); break;
     case Screen::Browse: BrowserScreen(l, input); break;
