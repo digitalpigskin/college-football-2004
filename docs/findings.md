@@ -119,6 +119,13 @@ the rest are in this repo (`src/game/hooks.cpp`, `src/common/game_info.cpp`).
   scene cut creates 70–160 textures in one frame, and one `vkAllocateMemory` each (~0.45 ms apiece)
   was 70–75% of the cut's hitch. With blocks, the worst pregame frame fell from 107–143 ms to about
   35 ms on Windows.
+- **Texture memory on Direct3D 12.** Textures are placed in shared 64 MiB heaps rather than each made
+  as a committed resource. Creating a committed texture took about 0.6 ms; a placed one takes about
+  0.03 ms. Scene changes on the way to the field create 100–170 textures at once. Their frames fell
+  from 190–290 ms to under 100 ms.
+- **Shader cache on Direct3D 12.** Compiled shaders are kept on disk between runs, as Vulkan keeps
+  SPIR-V. Before, `D3DCompile` added about 1.3 s a run, in hitches of up to 650 ms. Caching the
+  pipelines too (`ID3D12PipelineLibrary`) was tried and dropped: creating them is cheap here.
 - **GPU load.** `XBE_VK_TRACE_GPU_TIME` measures 4–10 ms of GPU time per present on the field, well
   inside a 60 Hz frame. The remaining hitches during play are the game's own CPU work at the snap
   (26–52 ms of title-thread CPU, more on slower CPUs).
