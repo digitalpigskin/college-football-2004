@@ -387,7 +387,12 @@ std::string RendererLine() { return std::string("Renderer: ") + (D3D12Chosen() ?
 
 std::string FpsLine() { return std::string("Frame rate counter: ") + (g_show_fps ? "On" : "Off"); }
 
-// The renderer (Windows only: Vulkan, the default, or Direct3D 12) and the frame rate counter. The host reads them
+bool Locked30() { return app::Get().frame_lock == 30; }
+
+std::string LockLine() { return std::string("Frame rate: ") + (Locked30() ? "30" : "60"); }
+
+// The renderer (Windows only: Vulkan, the default, or Direct3D 12), the frame rate (60, or locked to 30 by showing
+// every second frame) and the frame rate counter. The host reads them
 // after the launcher closes, so a change applies from this launch on; they are saved with the rest when Play is pressed.
 void SettingsScreen(app::Launcher&, bool input) {
     DrawTitle("Settings");
@@ -398,6 +403,8 @@ void SettingsScreen(app::Launcher&, bool input) {
 #else
     const int kRenderer = -2;  // never a menu index, nor Menu's -1 for "nothing chosen"
 #endif
+    const int kLock = int(items.size());
+    items.push_back({LockLine()});
     const int kFps = int(items.size());
     items.push_back({FpsLine()});
     const int kBack = int(items.size());
@@ -413,6 +420,16 @@ void SettingsScreen(app::Launcher&, bool input) {
                            {""},
                            {"The choice is saved when you press Play and used from that launch on. If the chosen "
                             "renderer can't start, the game uses the other one."}});
+    else if (g_focus[3] == kLock)
+        Panel("Frame Rate", {{Locked30() ? "30" : "60 (default)", kInk, true},
+                             {""},
+                             {"Select to switch between 60 and 30 frames a second."},
+                             {""},
+                             {"At 30 the game still runs at full speed and only every second frame is drawn, "
+                              "which halves the work for the graphics card. Use it if the game can't hold 60 "
+                              "at your resolution."},
+                             {""},
+                             {"Saved when you press Play. It can also be set in settings.toml (frame_lock)."}});
     else if (g_focus[3] == kFps)
         Panel("Frame Rate Counter", {{g_show_fps ? "On" : "Off (default)", kInk, true},
                                      {""},
@@ -426,6 +443,9 @@ void SettingsScreen(app::Launcher&, bool input) {
     if (chosen == kRenderer) {
         app::Get().renderer = D3D12Chosen() ? "vulkan" : "d3d12";
         LOGR("launcher: renderer set to %s", app::Get().renderer.c_str());
+    } else if (chosen == kLock) {
+        app::Get().frame_lock = Locked30() ? 60 : 30;
+        LOGR("launcher: frame rate %u", app::Get().frame_lock);
     } else if (chosen == kFps) {
         g_show_fps = !g_show_fps;
         LOGR("launcher: frame rate counter %s", g_show_fps ? "on" : "off");
@@ -443,9 +463,9 @@ void MainScreen(app::Launcher& l, bool input) {
     const int chosen = Menu(g_focus[0], items, input);
     if (g_focus[0] == kSettings) {
 #if defined(_WIN32)
-        Panel("Settings", {{"Choose the renderer and the frame rate counter."}, {""}, {RendererLine(), kInk, true}, {FpsLine(), kInk, true}});
+        Panel("Settings", {{"Choose the renderer, the frame rate and the frame rate counter."}, {""}, {RendererLine(), kInk, true}, {LockLine(), kInk, true}, {FpsLine(), kInk, true}});
 #else
-        Panel("Settings", {{"Show or hide the frame rate counter."}, {""}, {FpsLine(), kInk, true}});
+        Panel("Settings", {{"Choose the frame rate and the frame rate counter."}, {""}, {LockLine(), kInk, true}, {FpsLine(), kInk, true}});
 #endif
     } else if (g_focus[0] == kQuit) {
         Panel("Quit", {{"Close without starting the game."}});
