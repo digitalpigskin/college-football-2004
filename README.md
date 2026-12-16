@@ -44,12 +44,16 @@ A gamepad works as the original Xbox controller. Player 1 is the first pad plugg
 
 The keyboard and a pad on player 1 can be used together. Keys only count while the game window has focus. The game's own on-screen prompts name the Xbox buttons; this table translates them.
 
-To quit from a controller, hold L + R + Back + Start on the main menu for half a second; the menu's button bar shows it as EXIT. This works only on the main menu, so the combo can't end a game in progress. Closing the window also quits.
+To quit from a controller, hold L + R + Back + Start on the main menu for half a second; the menu's button bar shows it as EXIT. The combo closes the program. It works only on the main menu, so it can't end a game in progress: to leave one, pause with Start, choose Quit Game to return to the main menu, then hold the combo. Closing the window also quits.
+
+On offense, pick a play on the play-call screen with the button shown beside it. Once the players have walked to the line and are set, A snaps the ball. A pressed before the offense is set does nothing, as on the original console, so wait a moment after the huddle breaks. The play clock keeps running meanwhile.
 
 ## Launcher
 
 The recomp opens to a launcher in the style of the game's menus. It's where you choose your disc image or
-game folder, set up custom rosters, and start the game. `--game <path>` skips it. See
+game folder, set up custom rosters, change settings and start the game. `--game <path>` skips it. Render scale
+is a percentage of the display's height, and Graphics shows the size it draws at (for example 150% on a 1440p
+display draws 3840 × 2160 at 16:9). See
 [docs/launcher.md](docs/launcher.md).
 
 ## Custom rosters

@@ -703,7 +703,7 @@ void LoadPlaces() {
     const fs::path home = HomeDir();
     add("Home", home);
     for (const char* sub : {"Desktop", "Documents", "Downloads", "Games"}) add(sub, home / sub);
-    add("Next to the Recomp", app::ExeDir());
+    add("This Program's Folder", app::ExeDir());
 #if defined(_WIN32)
     // drive letters from the system's list, without touching the media: probing an empty card reader or a
     // disconnected network drive can block for seconds. Network drives are listed, not checked.
