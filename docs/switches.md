@@ -27,9 +27,9 @@ code is the reference.
 | `XBE_DEBUG_VS` | debug | `sdk/runtime/xdk/d3d8.cpp:1418` |  |
 | `XBE_DSOUND_DUMP` | dump | `sdk/runtime/xdk/dsound.cpp:308` |  |
 | `XBE_DSOUND_DUMP_VOICES` | dump | `sdk/runtime/xdk/dsound.cpp:340` | Diagnostic: XBE_DSOUND_DUMP_VOICES=dir writes each voice's first channel before its levels, raw |
-| `XBE_DUMP_RAM_ON_STEP` | dump | `sdk/runtime/gpu/vulkan.cpp:4207` |  |
-| `XBE_DUMP_RAM_PATH` | dump | `sdk/runtime/gpu/vulkan.cpp:4159` | Diagnostic: XBE_DUMP_RAM_PATH=<file> + XBE_DUMP_RAM_PRESENT=<n> writes the |
-| `XBE_DUMP_RAM_PRESENT` | dump | `sdk/runtime/gpu/vulkan.cpp:4160` |  |
+| `XBE_DUMP_RAM_ON_STEP` | dump | `sdk/runtime/gpu/vulkan.cpp:4212` |  |
+| `XBE_DUMP_RAM_PATH` | dump | `sdk/runtime/gpu/vulkan.cpp:4164` | Diagnostic: XBE_DUMP_RAM_PATH=<file> + XBE_DUMP_RAM_PRESENT=<n> writes the |
+| `XBE_DUMP_RAM_PRESENT` | dump | `sdk/runtime/gpu/vulkan.cpp:4165` |  |
 | `XBE_DUMP_TEX_ADDR` | dump | `sdk/runtime/gpu/vulkan.cpp:2001` |  |
 | `XBE_DUMP_TEX_ALPHA` | dump | `sdk/runtime/gpu/vulkan.cpp:2029` |  |
 | `XBE_DUMP_TEX_LIMIT` | dump | `sdk/runtime/gpu/vulkan.cpp:2007` |  |
@@ -172,12 +172,12 @@ code is the reference.
 | `XBE_VK_GATE_FLASH` | setting | `src/game/hooks.cpp:714` | XBE_VK_GATE_FLASH=<n> picks which gate flash to capture (2 = the mode-2/kickoff entry in the natural route, where the FLDOBJ batch runs). |
 | `XBE_VK_MOTION` | setting | `sdk/runtime/gpu/vulkan.cpp:198` |  |
 | `XBE_VK_REVERSED_Z` | setting | `src/common/game_info.cpp:42` (+2 files) | 9537 frames and no grey seam. The bias stays the default only with XBE_VK_REVERSED_Z=0. |
-| `XBE_VK_SHOT_TARGETS` | capture | `sdk/runtime/gpu/vulkan.cpp:4219` | XBE_VK_SHOT_TARGETS=1: also save every offscreen color target drawn this |
+| `XBE_VK_SHOT_TARGETS` | capture | `sdk/runtime/gpu/vulkan.cpp:4224` | XBE_VK_SHOT_TARGETS=1: also save every offscreen color target drawn this |
 | `XBE_VK_STEP_DETAIL_DRAWS` | capture | `sdk/runtime/gpu/vulkan.cpp:3014` | Optional deeper diagnostics for individual zero-based draw prefixes. The ordinary step log only samples four vertices and omits shader source. |
 | `XBE_VK_STEP_DRAWS` | capture | `sdk/runtime/gpu/vulkan.cpp:2877` | Optional draw-prefix captures for a single present. The numbers in the comma-separated list are zero-based Draw calls, captured before the call. |
 | `XBE_VK_STEP_ON_COUNT` | capture | `sdk/runtime/gpu/vulkan.cpp:2878` | Optional draw-prefix captures for a single present. The numbers in the comma-separated list are zero-based Draw calls, captured before the call. |
 | `XBE_VK_STEP_PRESENT` | capture | `sdk/runtime/gpu/vulkan.cpp:2876` | Optional draw-prefix captures for a single present. The numbers in the comma-separated list are zero-based Draw calls, captured before the call. |
-| `XBE_VK_STEP_TRIGGER` | capture | `sdk/runtime/gpu/vulkan.cpp:4308` |  |
+| `XBE_VK_STEP_TRIGGER` | capture | `sdk/runtime/gpu/vulkan.cpp:4313` |  |
 | `XBE_VK_TAAU` | setting | `sdk/runtime/gpu/vulkan.cpp:208` |  |
 | `XBE_VK_TRACE_DRAW_COUNT` | trace | `sdk/runtime/gpu/vulkan.cpp:3424` | Diagnostic: log every draw with a given index count (e.g. the proof field mesh, 1464 indices) to test per-frame submission. Log-only, off by default. |
 | `XBE_VK_TRACE_DRAW_MINVERTS` | trace | `sdk/runtime/gpu/vulkan.cpp:3410` | Diagnostic: log every draw with at least N vertices (large meshes; field, stands) to test per-frame submission. Log-only, off by default. |
