@@ -9,10 +9,18 @@ on:
 permissions:
   contents: read
 
+# a newer push to the same branch or PR cancels the older run, so the runners only build the latest
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The jobs run on the project's own machines (self-hosted runners, labels ncaa-linux and
+# ncaa-windows): the org's hosted minutes for private repositories are spent.
 jobs:
   hygiene:
     name: hygiene (no game data)
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, ncaa-linux]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - name: Reject game data, firmware and generated code
@@ -37,7 +45,8 @@ jobs:
 
   host-tools:
     name: host-tools (Linux)
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, ncaa-linux]
+    timeout-minutes: 30
     env:
       # While the SDK repo is private, CI reads it with a read-only deploy key stored in this
       # secret. Without the secret the build steps are skipped (not failed).
@@ -53,19 +62,27 @@ jobs:
           SDK_DEPLOY_KEY: ${{ secrets.SDK_DEPLOY_KEY }}
         run: |
           set -euo pipefail
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SDK_DEPLOY_KEY" > ~/.ssh/sdk_key
-          chmod 600 ~/.ssh/sdk_key
-          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          # the key and host list stay in the job's own temporary folder, never in the runner account's ~/.ssh
+          key="$RUNNER_TEMP/sdk_key"; hosts="$RUNNER_TEMP/known_hosts"
+          ( umask 077; printf '%s\n' "$SDK_DEPLOY_KEY" > "$key" )
+          ssh-keyscan github.com > "$hosts" 2>/dev/null
           git submodule init
           git config submodule.sdk.url git@github.com:digitalpigskin/XboxXBERecomp.git
-          GIT_SSH_COMMAND='ssh -i ~/.ssh/sdk_key -o IdentitiesOnly=yes' git submodule update --depth 1
-          rm -f ~/.ssh/sdk_key
+          GIT_SSH_COMMAND="ssh -i '$key' -o IdentitiesOnly=yes -o UserKnownHostsFile='$hosts'" git submodule update --depth 1
+          rm -f "$key"
+      - name: Remove the SDK key, whatever happened
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sdk_key" "$RUNNER_TEMP/known_hosts"
       - name: Install build tools
-        if: env.HAS_SDK_KEY == 'true'
+        if: env.HAS_SDK_KEY == 'true' && runner.environment == 'github-hosted'
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build python3
+      - name: Use the runner's own toolchain
+        if: env.HAS_SDK_KEY == 'true' && runner.environment == 'self-hosted'
+        run: |
+          # clang and cmake live in ~/ncaa2004-tools/bin on the project's Linux runner (no root there)
+          if [ -d "$HOME/ncaa2004-tools/bin" ]; then echo "$HOME/ncaa2004-tools/bin" >> "$GITHUB_PATH"; fi
       - name: Configure host tools
         if: env.HAS_SDK_KEY == 'true'
         run: cmake --preset host-tools
@@ -80,9 +97,16 @@ jobs:
 
   host-tools-windows:
     name: host-tools (Windows)
+    # No self-hosted Windows runner yet and no hosted minutes: the job runs only when started by
+    # hand (workflow_dispatch). Until then, PRs that need it get a "Windows: build and host tests
+    # pass" comment from a local Windows build on the PR's commit instead.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-2022
+    timeout-minutes: 30
     env:
       HAS_SDK_KEY: ${{ secrets.SDK_DEPLOY_KEY != '' }}
+      # the Windows runner shares a small machine with test runs: two compile jobs at most
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
     defaults:
       run:
         shell: bash
@@ -97,14 +121,17 @@ jobs:
           SDK_DEPLOY_KEY: ${{ secrets.SDK_DEPLOY_KEY }}
         run: |
           set -euo pipefail
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SDK_DEPLOY_KEY" > ~/.ssh/sdk_key
-          chmod 600 ~/.ssh/sdk_key
-          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          # the key and host list stay in the job's own temporary folder, never in the runner account's ~/.ssh
+          key="$RUNNER_TEMP/sdk_key"; hosts="$RUNNER_TEMP/known_hosts"
+          ( umask 077; printf '%s\n' "$SDK_DEPLOY_KEY" > "$key" )
+          ssh-keyscan github.com > "$hosts" 2>/dev/null
           git submodule init
           git config submodule.sdk.url git@github.com:digitalpigskin/XboxXBERecomp.git
-          GIT_SSH_COMMAND='ssh -i ~/.ssh/sdk_key -o IdentitiesOnly=yes' git submodule update --depth 1
-          rm -f ~/.ssh/sdk_key
+          GIT_SSH_COMMAND="ssh -i '$key' -o IdentitiesOnly=yes -o UserKnownHostsFile='$hosts'" git submodule update --depth 1
+          rm -f "$key"
+      - name: Remove the SDK key, whatever happened
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sdk_key" "$RUNNER_TEMP/known_hosts"
       - name: MSVC environment (clang links against the MSVC runtime and Windows SDK)
         if: env.HAS_SDK_KEY == 'true'
         uses: ilammy/msvc-dev-cmd@v1
