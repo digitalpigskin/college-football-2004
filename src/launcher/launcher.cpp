@@ -417,7 +417,17 @@ std::string DisplayName() {
     }
 }
 std::string DisplayLine() { return "Display: " + DisplayName(); }
-std::string ScaleLine() { return "Render scale: " + std::to_string(app::Get().render_percent) + "%"; }
+// the size the game is drawn at for a render scale: the output's pixel height times the scale, at the shape of the
+// picture the game draws (16:9 at full width on a widescreen output, else 4:3), rounded to even as the renderer does
+std::string ScaleSize(uint32_t percent) {
+    app::Mode px = app::OutputPixels();
+    uint32_t h = uint32_t(px.height * (percent / 100.0f) + 0.5f) & ~1u;
+    float aspect = app::Widescreen() ? 16.0f / 9.0f : 4.0f / 3.0f;
+    uint32_t w = uint32_t(h * aspect + 0.5f) & ~1u;
+    return std::to_string(w) + " x " + std::to_string(h);
+}
+std::string ScaleName(uint32_t percent) { return std::to_string(percent) + "% (" + ScaleSize(percent) + ")"; }
+std::string ScaleLine() { return "Render scale: " + ScaleName(app::Get().render_percent); }
 std::string MsaaName() { uint32_t m = app::Get().msaa; return m >= 2 ? std::to_string(m) + "x MSAA" : "Off"; }
 std::string MsaaLine() { return "Anti-aliasing: " + MsaaName(); }
 std::string AnisoName() { uint32_t a = app::Get().aniso; return a >= 2 ? std::to_string(a) + "x" : "Game default"; }
@@ -441,9 +451,9 @@ void GraphicsScreen(app::Launcher&, bool input) {
                            "Fullscreen takes over the display. Window opens a resizable window."}, {""}, kSavedNote});
         break;
     case kScale:
-        Panel("Render Scale", {{std::to_string(st.render_percent) + "%" + (st.render_percent == 100 ? " (default)" : ""), kInk, true}, {""},
+        Panel("Render Scale", {{ScaleName(st.render_percent) + (st.render_percent == 100 ? " (default)" : ""), kInk, true}, {""},
                                {"Select to step through 50% to 200%."}, {""},
-                               {"The game is drawn at this share of your screen's height. 100% matches your "
+                               {"The game is drawn at this size, a share of your screen's height. 100% matches your "
                                 "display. Higher is sharper and costs more of the graphics card; lower is faster."},
                                {""}, kSavedNote});
         break;
