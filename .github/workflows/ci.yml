@@ -14,8 +14,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# The jobs run on the project's own machines (self-hosted runners, labels ncaa-linux and
-# ncaa-windows): the org's hosted minutes for private repositories are spent.
+# hygiene and host-tools (Linux) run on the project's own Linux runner (label ncaa-linux);
+# host-tools (Windows) runs on a GitHub-hosted Windows machine.
 jobs:
   hygiene:
     name: hygiene (no game data)
@@ -97,10 +97,7 @@ jobs:
 
   host-tools-windows:
     name: host-tools (Windows)
-    # No self-hosted Windows runner yet and no hosted minutes: the job runs only when started by
-    # hand (workflow_dispatch). Until then, PRs that need it get a "Windows: build and host tests
-    # pass" comment from a local Windows build on the PR's commit instead.
-    if: github.event_name == 'workflow_dispatch'
+    # GitHub-hosted (the Linux jobs run on the project's own runner, which saves hosted minutes)
     runs-on: windows-2022
     timeout-minutes: 30
     env:
