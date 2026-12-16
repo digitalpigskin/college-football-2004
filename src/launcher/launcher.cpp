@@ -428,6 +428,18 @@ std::string ScaleSize(uint32_t percent) {
 }
 std::string ScaleName(uint32_t percent) { return std::to_string(percent) + "% (" + ScaleSize(percent) + ")"; }
 std::string ScaleLine() { return "Render scale: " + ScaleName(app::Get().render_percent); }
+// aspect_ratio: auto follows the output (16:9 on one 3:2 or wider, else 4:3); 16:9 and 4:3 set it. Other values
+// from the settings file (16:10, 21:9, 32:9) are shown as they are, and the next select goes back to Auto.
+std::string ShapeName() {
+    const std::string& a = app::Get().aspect_ratio;
+    if (a == "auto") return std::string("Auto (") + (app::Widescreen() ? "16:9" : "4:3") + ")";
+    return a;
+}
+std::string ShapeLine() { return "Picture shape: " + ShapeName(); }
+void NextShape() {
+    std::string& a = app::Get().aspect_ratio;
+    a = a == "auto" ? "16:9" : a == "16:9" ? "4:3" : "auto";
+}
 std::string MsaaName() { uint32_t m = app::Get().msaa; return m >= 2 ? std::to_string(m) + "x MSAA" : "Off"; }
 std::string MsaaLine() { return "Anti-aliasing: " + MsaaName(); }
 std::string AnisoName() { uint32_t a = app::Get().aniso; return a >= 2 ? std::to_string(a) + "x" : "Game default"; }
@@ -440,8 +452,8 @@ const Line kSavedNote{"Saved as soon as you change it, and used from the next Pl
 void GraphicsScreen(app::Launcher&, bool input) {
     DrawTitle("Graphics");
     app::Settings& st = app::Get();
-    std::vector<Item> items = {{DisplayLine()}, {ScaleLine()}, {MsaaLine()}, {AnisoLine()}, {VsyncLine()}, {"Back"}};
-    enum { kDisplay, kScale, kMsaaRow, kAnisoRow, kVsync, kBack };
+    std::vector<Item> items = {{DisplayLine()}, {ShapeLine()}, {ScaleLine()}, {MsaaLine()}, {AnisoLine()}, {VsyncLine()}, {"Back"}};
+    enum { kDisplay, kShape, kScale, kMsaaRow, kAnisoRow, kVsync, kBack };
     const int chosen = Menu(g_focus[4], items, input);
     switch (g_focus[4]) {
     case kDisplay:
@@ -449,6 +461,14 @@ void GraphicsScreen(app::Launcher&, bool input) {
                           {"Select to switch between Borderless, Fullscreen and Window."}, {""},
                           {"Borderless fills the screen in a window without edges and switches away quickly. "
                            "Fullscreen takes over the display. Window opens a resizable window."}, {""}, kSavedNote});
+        break;
+    case kShape:
+        Panel("Picture Shape", {{ShapeName() + (st.aspect_ratio == "auto" ? " (default)" : ""), kInk, true}, {""},
+                                {"Select to step through Auto, 16:9 and 4:3."}, {""},
+                                {"Auto plays widescreen on a widescreen display and 4:3 on an older, squarer one. "
+                                 "4:3 is the original framing, with bars at the sides. 16:9 plays widescreen on any "
+                                 "display, with bars above and below on a squarer one."},
+                                {""}, kSavedNote});
         break;
     case kScale:
         Panel("Render Scale", {{ScaleName(st.render_percent) + (st.render_percent == 100 ? " (default)" : ""), kInk, true}, {""},
@@ -493,6 +513,7 @@ void GraphicsScreen(app::Launcher&, bool input) {
     case kMsaaRow: st.msaa = NextOf(kMsaa, st.msaa, 0); SaveNow(MsaaLine().c_str()); break;
     case kAnisoRow: st.aniso = NextOf(kAniso, st.aniso, 0); SaveNow(AnisoLine().c_str()); break;
     case kVsync: st.vsync = !st.vsync; SaveNow(VsyncLine().c_str()); break;
+    case kShape: NextShape(); SaveNow(ShapeLine().c_str()); break;
     default: break;
     }
     if (chosen == kBack || Back(input)) g_screen = Screen::Settings;
@@ -530,7 +551,7 @@ void SettingsScreen(app::Launcher&, bool input) {
                             "can't start, the game uses the other one."}});
     else if (g_focus[3] == kGraphics)
         Panel("Graphics", {{"Display, resolution, anti-aliasing, texture filtering and v-sync."}, {""},
-                           {DisplayLine(), kInk, true}, {ScaleLine(), kInk, true}, {MsaaLine(), kInk, true},
+                           {DisplayLine(), kInk, true}, {ShapeLine(), kInk, true}, {ScaleLine(), kInk, true}, {MsaaLine(), kInk, true},
                            {AnisoLine(), kInk, true}, {VsyncLine(), kInk, true}});
     else if (g_focus[3] == kLock)
         Panel("Frame Rate", {{Locked30() ? "30" : "60 (default)", kInk, true},
@@ -577,9 +598,9 @@ void MainScreen(app::Launcher& l, bool input) {
     const int chosen = Menu(g_focus[0], items, input);
     if (g_focus[0] == kSettings) {
 #if defined(_WIN32)
-        Panel("Settings", {{"Renderer, graphics, frame rate and the frame rate counter."}, {""}, {RendererLine(), kInk, true}, {DisplayLine(), kInk, true}, {ScaleLine(), kInk, true}, {MsaaLine(), kInk, true}, {AnisoLine(), kInk, true}, {VsyncLine(), kInk, true}, {LockLine(), kInk, true}, {FpsLine(), kInk, true}});
+        Panel("Settings", {{"Renderer, graphics, frame rate and the frame rate counter."}, {""}, {RendererLine(), kInk, true}, {DisplayLine(), kInk, true}, {ShapeLine(), kInk, true}, {ScaleLine(), kInk, true}, {MsaaLine(), kInk, true}, {AnisoLine(), kInk, true}, {VsyncLine(), kInk, true}, {LockLine(), kInk, true}, {FpsLine(), kInk, true}});
 #else
-        Panel("Settings", {{"Graphics, frame rate and the frame rate counter."}, {""}, {DisplayLine(), kInk, true}, {ScaleLine(), kInk, true}, {MsaaLine(), kInk, true}, {AnisoLine(), kInk, true}, {VsyncLine(), kInk, true}, {LockLine(), kInk, true}, {FpsLine(), kInk, true}});
+        Panel("Settings", {{"Graphics, frame rate and the frame rate counter."}, {""}, {DisplayLine(), kInk, true}, {ShapeLine(), kInk, true}, {ScaleLine(), kInk, true}, {MsaaLine(), kInk, true}, {AnisoLine(), kInk, true}, {VsyncLine(), kInk, true}, {LockLine(), kInk, true}, {FpsLine(), kInk, true}});
 #endif
     } else if (g_focus[0] == kQuit) {
         Panel("Quit", {{"Close without starting the game."}});
