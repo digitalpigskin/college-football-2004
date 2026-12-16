@@ -2909,9 +2909,8 @@ X86_FUNC(sub_001B7110) {
         LOGE("P1 UIEVENT t=%llu event=%08X screen=%u control=%u a3=%08X a4=%08X a5=%08X caller=%08X",
              (unsigned long long)Phase1Ms(), event, screen, a3 & 0xFFFFu, a3,
              X86_MEM32(ctx.esp + 0x10u), X86_MEM32(ctx.esp + 0x14u), X86_MEM32(ctx.esp));
-    if (screen == 1u && event == 0x80000006u && (a3 & 1u) == 1u) {
-        LOGE("TEAMSEL stage2_seen a3=%08X team=%u", a3, X86_MEM32(0x466640u));
-    }
+    if (trace && screen == 1u && event == 0x80000006u && (a3 & 1u) == 1u)
+        LOGI("TEAMSEL stage2_seen a3=%08X team=%u", a3, X86_MEM32(0x466640u));
     if (event == 0x80000000u && screen == 1u) g_teamSelectSeen = true;
     if (screen == 14u) g_playCallSeen = true;
     if (trace && event >= 0x80000000u && event != 0x80000004u) {  // ignore the per-frame no-op poll
