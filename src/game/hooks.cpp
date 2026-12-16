@@ -2227,6 +2227,27 @@ X86_FUNC(sub_00152110) {
     }
     __imp__sub_00152110(ctx, base);
 }
+// The game's pad read 0x248E40 (its only XInputGetState call, once a frame per port). XBE_TRACE_BALLSNAP=1 logs when
+// the ball (Play Now, 0x81C60150: x, y, height in yards) comes to rest and when it first moves again, so the snap
+// can be timed against the A presses XInputGetState logs. Log-only.
+X86_FUNC(__imp__sub_00248E40);
+X86_FUNC(sub_00248E40) {
+    __imp__sub_00248E40(ctx, base);
+    static const bool trace = std::getenv("XBE_TRACE_BALLSNAP") != nullptr;
+    if (!trace) return;
+    const uint32_t xi = ModeRead32(base, 0x81C60150u), yi = ModeRead32(base, 0x81C60154u);
+    static uint32_t lx = 0, ly = 0;
+    static int still = 0;
+    const bool moved = xi != lx || yi != ly;
+    float x = 0, y = 0;
+    std::memcpy(&x, &xi, 4);
+    std::memcpy(&y, &yi, 4);
+    if (moved && still >= 120) LOGE("BALLSNAP moved after %d still reads, at %.2f, %.2f", still, x, y);
+    still = moved ? 0 : still + 1;
+    if (still == 120) LOGE("BALLSNAP still at %.2f, %.2f", x, y);
+    lx = xi;
+    ly = yi;
+}
 // UIStudio per-screen handler 0x16D080 (screen 14 on the play-call path).
 // Its return decides whether the action switch (e.g. action 0xE -> 0x37410)
 // runs. XBE_TRACE_DISPATCH=1 logs args/return samples. Log-only.

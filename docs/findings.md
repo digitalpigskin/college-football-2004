@@ -146,6 +146,10 @@ the rest are in this repo (`src/game/hooks.cpp`, `src/common/game_info.cpp`).
   - 4 presentation, huddle and cut-ins, 5 play call, 6 end-of-quarter menu, 7 post-game
 - **The ball** in a Play Now game is at `0x81C60150` (yards; 60 ticks a second). A pass launches in
   `0xEBEE0`.
+- **Snap timing.** After the huddle breaks, A does nothing until the offense has been set for a while: on the
+  original (paired run, A every 3 s), the offense showed set at three presses in a row before one snapped, about
+  9–10 s from the huddle breaking. The recomp's scripted games (`XBE_TRACE_BALLSNAP`, A every 0.5 s) snap 8–13 s
+  after the first press on most offensive plays. Same rule; a slow player sees delay-of-game penalties on both.
 - **Practice.** The quarterback throws to the primary receiver about 3 s after the snap if no throw
   button is pressed.
 - **Jersey nameplates.** Some teams show no nameplate above the number. That's per-team presentation
