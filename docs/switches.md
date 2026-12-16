@@ -6,12 +6,12 @@ check it. Every switch is off when unset unless the last section says otherwise.
 Descriptions are the code comment that names the switch, where there is one; the
 code is the reference.
 
-180 switches.
+183 switches.
 
 | Switch | Kind | First read | Description |
 | --- | --- | --- | --- |
 | `NCAA_AUTOSTART` | setting | `src/common/game_info.cpp:170` | the keyboard and mouse as port 0's pad (input_kbm.cpp), merged with a real controller there |
-| `NCAA_HEADLESS` | setting | `sdk/runtime/app/launcher_sdl.cpp:138` (+2 files) | a headless run (XBE_HEADLESS, or the older NCAA_HEADLESS) never shows the launcher |
+| `NCAA_HEADLESS` | setting | `sdk/runtime/app/launcher_sdl.cpp:139` (+2 files) | a headless run (XBE_HEADLESS, or the older NCAA_HEADLESS) never shows the launcher |
 | `NCAA_INSTANCE` | setting | `scripts/run-headless.sh:25` |  |
 | `NCAA_REFRESH` | setting | `scripts/run-headless.sh:15` |  |
 | `NCAA_STEP` | capture | `src/common/game_info.cpp:59` |  |
@@ -48,16 +48,16 @@ code is the reference.
 | `XBE_FONT_Z0` | setting | `sdk/runtime/gpu/vulkan.cpp:3066` |  |
 | `XBE_FONT_ZALWAYS` | setting | `sdk/runtime/gpu/vulkan.cpp:2870` |  |
 | `XBE_FULL_WIDTH` | setting | `sdk/runtime/gpu/d3d12.cpp:1454` (+1 files) | ---- targets ---- Hor+ ultrawide widening: at app::HostAspect() (wider than 16:9, ultrawide on) the frame target is built wider than the guest's buffer by th... |
-| `XBE_HEADLESS` | setting | `sdk/runtime/app/launcher_sdl.cpp:138` (+1 files) | a headless run (XBE_HEADLESS, or the older NCAA_HEADLESS) never shows the launcher |
-| `XBE_LAUNCHER_KEYS` | setting | `sdk/runtime/app/launcher_sdl.cpp:50` | e.g. down,a,pad_b |
-| `XBE_LAUNCHER_PICK` | setting | `sdk/runtime/app/launcher_sdl.cpp:112` | e.g. /games/disc.iso\|/tmp/roster.csv |
-| `XBE_LAUNCHER_SHOT` | capture | `sdk/runtime/app/launcher_sdl.cpp:97` | a folder for the BMPs |
+| `XBE_HEADLESS` | setting | `sdk/runtime/app/launcher_sdl.cpp:139` (+1 files) | a headless run (XBE_HEADLESS, or the older NCAA_HEADLESS) never shows the launcher |
+| `XBE_LAUNCHER_KEYS` | setting | `sdk/runtime/app/launcher_sdl.cpp:51` | e.g. down,a,pad_b |
+| `XBE_LAUNCHER_PICK` | setting | `sdk/runtime/app/launcher_sdl.cpp:113` | e.g. /games/disc.iso\|/tmp/roster.csv |
+| `XBE_LAUNCHER_SHOT` | capture | `sdk/runtime/app/launcher_sdl.cpp:98` | a folder for the BMPs |
 | `XBE_MSAA_AB` | setting | `sdk/runtime/gpu/d3d12.cpp:1677` (+1 files) | A/B (diagnostic): single-sampled on even blocks of n presents; a block's first frames may show the other mode's leftovers where the title draws over last fra... |
 | `XBE_MUTE` | setting | `sdk/runtime/audio/sdl_audio.cpp:195` |  |
 | `XBE_NO_CALLBACK_ABI` | disable | `sdk/runtime/cpu/dispatch.cpp:96` |  |
 | `XBE_NO_CS_SPIN` | disable | `sdk/runtime/kernel/xboxkrnl.cpp:163` |  |
 | `XBE_NO_DEPTH_3D` | disable | `sdk/runtime/xdk/d3d8.cpp:1692` |  |
-| `XBE_NO_LAUNCHER` | disable | `sdk/runtime/app/launcher_sdl.cpp:136` | XBE_NO_LAUNCHER=1: straight into the game, as with --game |
+| `XBE_NO_LAUNCHER` | disable | `sdk/runtime/app/launcher_sdl.cpp:137` | XBE_NO_LAUNCHER=1: straight into the game, as with --game |
 | `XBE_NO_QUAD` | disable | `sdk/runtime/gpu/vulkan.cpp:2428` |  |
 | `XBE_NO_STATE_DIRTY` | disable | `sdk/runtime/gpu/render_thread.cpp:551` |  |
 | `XBE_NO_SURFACE_CACHE` | disable | `sdk/runtime/gpu/vulkan.cpp:2030` |  |
@@ -75,6 +75,9 @@ code is the reference.
 | `XBE_RNG_SEED` | setting | `src/game/hooks.cpp:1999` | XBE_RNG_SEED=<hex>: pins the seed of every random generator the game makes, which it otherwise takes from the clock (each run's weather, among the rest, diff... |
 | `XBE_RUN_ID` | setting | `src/game/hooks.cpp:238` | Team-select handshake trace state (run-scoped by the harness-supplied id). |
 | `XBE_STATE_VERIFY` | setting | `sdk/runtime/gpu/render_thread.cpp:550` | XBE_STATE_VERIFY: every state piece compared, and a change no mark covered logged; XBE_NO_STATE_DIRTY: every |
+| `XBE_TEST_PADS` | setting | `sdk/runtime/core/input.cpp:124` |  |
+| `XBE_TEST_PADS_CMD` | setting | `sdk/runtime/core/input.cpp:169` |  |
+| `XBE_TEST_PADS_SCRIPT` | setting | `sdk/runtime/core/input.cpp:206` | the script's steps not yet run; each is "second:pad" then + / - and a button name, or x (unplug) / + alone (plug) |
 | `XBE_TIME_SCALE` | setting | `src/common/game_info.cpp:70` (+1 files) |  |
 | `XBE_TIME_SCALE_STAGE2` | setting | `src/game/hooks.cpp:2557` (+3 files) | XBE_TIME_SCALE_STAGE2: switch the virtual clock at the first engine entry, keeping the timing-sensitive front-end at the boot scale. |
 | `XBE_TRACE_B40` | trace | `src/game/hooks.cpp:2319` |  |
