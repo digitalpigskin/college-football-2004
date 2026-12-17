@@ -47,6 +47,7 @@ extern const size_t Barlow_Medium_size;
 }  // namespace launcher_fonts
 
 extern bool g_show_fps;  // settings.toml show_fps (src/common/game_info.cpp)
+extern bool g_hardware_checked;  // settings.toml hardware_checked: the first-run offer has been answered
 
 namespace launcher {
 
@@ -107,7 +108,7 @@ std::string Upper(std::string s) {
 
 // ---- state ----
 
-enum class Screen { Main, Game, Rosters, Browse, Settings, Graphics };
+enum class Screen { Main, Game, Rosters, Browse, Settings, Graphics, FirstRun, Detect };
 enum class Pick { None, DiscImage, Template, Import };
 
 struct Job {  // a slow step (reading the disc, writing a roster) off the window's thread
@@ -131,6 +132,9 @@ Job g_last;               // the last roster step's outcome, shown on the Roster
 bool g_has_last = false;
 bool g_roster_installed = false;
 bool g_confirm_remove = false;
+app::Hardware g_hw;      // the machine, read when an offer of settings is first drawn
+bool g_hw_read = false;
+bool g_offered = false;  // the first-run offer was shown this session
 
 fs::path TitleDir() { return app::HddDir() / "E" / "UDATA" / "45410035"; }
 fs::path BackupDir() { return app::HddDir().parent_path() / "roster-backups"; }
@@ -254,8 +258,8 @@ void DrawTitle(const std::string& title, const std::string& crumb = "Home") {
 }
 
 // the title lockup on Home: the name in two lines and the year beside it, underlined
-void DrawLockup(float x, float y) {
-    Eyebrow(x, y, "Static recompilation");
+void DrawLockup(float x, float y, const char* eyebrow = "Static recompilation") {
+    Eyebrow(x, y, eyebrow);
     const float px = 58;
     Text(g_heavy, px, x, y + 20, kInk, "COLLEGE");
     Text(g_heavy, px, x, y + 20 + px * 0.9f, kInk, "FOOTBALL");
@@ -582,8 +586,9 @@ void GraphicsScreen(app::Launcher&, bool input) {
     app::Settings& st = app::Get();
     std::vector<Item> items = {{"Display mode", true, DisplayName()},       {"Picture shape", true, ShapeName()},
                                {"Render scale", true, ScaleName(st.render_percent)}, {"Anti-aliasing", true, MsaaName()},
-                               {"Texture filtering", true, AnisoName()},    {"V-sync", true, st.vsync ? "On" : "Off"}};
-    enum { kDisplay, kShape, kScale, kMsaaRow, kAnisoRow, kVsync };
+                               {"Texture filtering", true, AnisoName()},    {"V-sync", true, st.vsync ? "On" : "Off"},
+                               {"Detect again"}};
+    enum { kDisplay, kShape, kScale, kMsaaRow, kAnisoRow, kVsync, kDetect };
     const int chosen = Menu(g_focus[4], items, input);
     switch (g_focus[4]) {
     case kDisplay:
@@ -618,6 +623,11 @@ void GraphicsScreen(app::Launcher&, bool input) {
                                      "filtering."},
                                     {""}, kSavedNote});
         break;
+    case kDetect:
+        Panel("Detect again", {{"Recommended settings", kInk, true}, {""},
+                               {"Checks this PC again and shows what it would change. Nothing changes until you "
+                                "choose Apply."}});
+        break;
     default:
         Panel("V-sync", {{st.vsync ? "On (default)" : "Off", kInk, true}, {""},
                          {"On shows each frame in step with your display, so the picture never tears. Off can "
@@ -641,6 +651,9 @@ void GraphicsScreen(app::Launcher&, bool input) {
     case kAnisoRow: st.aniso = StepOf(kAniso, st.aniso, 0); SaveNow(AnisoLine().c_str()); break;
     case kVsync: st.vsync = !st.vsync; SaveNow(VsyncLine().c_str()); break;
     case kShape: StepShape(); SaveNow(ShapeLine().c_str()); break;
+    case kDetect:
+        if (g_dir > 0) g_hw_read = false, g_screen = Screen::Detect;  // read the machine again
+        break;
     default: break;
     }
     if (Back(input)) g_screen = Screen::Main;
@@ -784,6 +797,157 @@ bool ExitDialog(app::Launcher& l, bool input) {
     return true;
 }
 
+// ---- recommended settings (issue #178): the machine, a table of rules, and the screen that offers them ----
+
+struct Recommendation {
+    app::DisplayMode display = app::DisplayMode::Borderless;
+    uint32_t render_percent = 100, msaa = 0, aniso = 0, frame_lock = 60;
+    bool vsync = true;
+    std::string basis;  // where the values come from, in a line
+};
+
+// The rules, from measured runs; a row marked "starting guess" hasn't been measured yet
+Recommendation Recommend(const app::Hardware& hw) {
+    Recommendation r;
+    using G = app::Hardware::Gpu;
+    if (hw.steam_deck) {
+        r.display = app::DisplayMode::Fullscreen, r.msaa = 2, r.aniso = 4;
+        r.basis = "A starting guess for the Steam Deck: not yet measured there.";
+    } else if (hw.gpu == G::Discrete && hw.gpu_mib >= 6 * 1024) {
+        const bool uhd = hw.display_h > 1440;
+        r.msaa = uhd ? 4 : 8, r.aniso = 16;
+        r.basis = uhd ? "Tested on a similar card: 8x isn't tested yet above 1440p, so 4x."
+                      : "Tested on a similar card at up to 1440p: a steady 60 with these.";
+    } else if (hw.gpu == G::Discrete) {
+        r.msaa = 4, r.aniso = 8;
+        r.basis = "Tested on a similar card: well within 60 at these.";
+    } else if (hw.gpu == G::Integrated) {
+        r.msaa = 2, r.aniso = 4;
+        r.basis = "Tested on similar graphics at 1080p: a steady 60 with these.";
+    } else {
+        r.basis = "The graphics card couldn't be read, so the game's own look.";
+    }
+    if (hw.ram_mib && hw.ram_mib < 8 * 1024) r.msaa = std::min<uint32_t>(r.msaa, 2);
+    return r;
+}
+
+// The system reports a little under the installed memory (firmware and graphics keep some): 31996 MiB on a
+// 32 GB machine. Round up to the next whole 2 GB above 2, the sizes memory is sold in.
+uint64_t InstalledGb(uint64_t mib) {
+    const uint64_t gb = (mib + 1023) / 1024;
+    return gb > 2 ? (gb + 1) / 2 * 2 : gb;
+}
+
+std::string GpuWords(const app::Hardware& hw) {
+    using G = app::Hardware::Gpu;
+    const char* kind = hw.gpu == G::Discrete ? "Discrete" : hw.gpu == G::Integrated ? "Integrated" : hw.gpu == G::Software ? "Software" : "Unknown";
+    if (hw.gpu == G::Unknown) return kind;
+    if (hw.gpu == G::Integrated) return std::string(kind) + ", shared memory";
+    return std::string(kind) + ", " + std::to_string((hw.gpu_mib + 512) / 1024) + " GB";
+}
+
+std::string ModeName(app::DisplayMode m) {
+    return m == app::DisplayMode::Fullscreen ? "Fullscreen" : m == app::DisplayMode::Windowed ? "Window" : "Borderless";
+}
+std::string MsaaWords(uint32_t m) { return m >= 2 ? std::to_string(m) + "x MSAA" : "Off"; }
+std::string AnisoWords(uint32_t a) { return a >= 2 ? std::to_string(a) + "x" : "Game default"; }
+
+// The offer: the machine on the left, the proposed values on the right. A value that differs from the current one
+// shows both (current struck through, proposed in the accent). first: the first run (Use these / Choose myself),
+// else Detect again from Graphics (Apply / Keep mine).
+void OfferScreen(app::Launcher&, bool input, bool first) {
+    if (!g_hw_read) g_hw = app::DetectHardware(), g_hw_read = true;
+    const Recommendation r = Recommend(g_hw);
+    app::Settings& st = app::Get();
+    if (first) {
+        DrawLockup(48, 44, "First start");
+    } else {
+        DrawTitle("Detect again", "Home · Graphics");
+    }
+    // this PC
+    {
+        const float x = 48, w = 400, h = 118, y = kPanelBottom - h;
+        c.dl->AddRectFilled(c.P(x, y), c.P(x + w, y + h), kSurface, c.S(12));
+        c.dl->AddRect(c.P(x, y), c.P(x + w, y + h), kHairline, c.S(12), 0, c.S(1));
+        Eyebrow(x + 22, y + 18, "This PC");
+        const std::string rows[3][2] = {
+            {"Graphics", GpuWords(g_hw)},
+            {"Display", g_hw.display_w ? std::to_string(g_hw.display_w) + " × " + std::to_string(g_hw.display_h) +
+                                             (g_hw.refresh > 0 ? " at " + std::to_string(int(g_hw.refresh + 0.5f)) + " Hz" : "")
+                                       : "Unknown"},
+            {"Memory", g_hw.ram_mib ? std::to_string(InstalledGb(g_hw.ram_mib)) + " GB" : "Unknown"}};
+        for (int i = 0; i < 3; i++) {
+            Text(g_body, kBodyPx, x + 22, y + 40 + i * 22, kInkFaint, rows[i][0]);
+            Text(g_body, kBodyPx, x + 110, y + 40 + i * 22, kInk, rows[i][1]);
+        }
+    }
+    // the proposal
+    struct Row { const char* name; std::string now, next; };
+    const Row rows[] = {{"Display mode", ModeName(st.display_mode), ModeName(r.display)},
+                        {"Render scale", std::to_string(st.render_percent) + "%", std::to_string(r.render_percent) + "%"},
+                        {"Anti-aliasing", MsaaWords(st.msaa), MsaaWords(r.msaa)},
+                        {"Texture filtering", AnisoWords(st.aniso), AnisoWords(r.aniso)},
+                        {"Frame rate", std::to_string(st.frame_lock), std::to_string(r.frame_lock)},
+                        {"V-sync", st.vsync ? "On" : "Off", r.vsync ? "On" : "Off"}};
+    bool changes = false;
+    for (const Row& row : rows) changes |= row.now != row.next;
+    const float x = 488, w = 424, h = 330, y = kPanelBottom - h;
+    c.dl->AddRectFilled(c.P(x, y), c.P(x + w, y + h), kSurface, c.S(12));
+    c.dl->AddRect(c.P(x, y), c.P(x + w, y + h), kHairline, c.S(12), 0, c.S(1));
+    Text(g_title, 26, x + 22, y + 18, kInk, first ? "RECOMMENDED FOR THIS PC" : "RECOMMENDED NOW");
+    const float ty = y + 58;
+    c.dl->AddRectFilled(c.P(x + 22, ty), c.P(x + w - 22, ty + 6 * 24 + 16), kRaised, c.S(6));
+    for (int i = 0; i < 6; i++) {
+        const Row& row = rows[i];
+        const float ry = ty + 8 + i * 24, right = x + w - 36;
+        Text(g_body, 17, x + 34, ry, kInk, row.name);
+        const float nw = TextWidth(g_medium, 17, row.next);
+        Text(g_medium, 17, right - nw, ry, kAccent, row.next);
+        if (row.now != row.next) {
+            const float ow = TextWidth(g_body, 15, row.now), ox = right - nw - 30 - ow;
+            Text(g_body, 15, ox, ry + 1, kInkFaint, row.now);
+            c.dl->AddLine(c.P(ox - 1, ry + 10), c.P(ox + ow + 1, ry + 10), kInkFaint, c.S(1));
+            Text(g_body, 15, right - nw - 20, ry + 1, kInkFaint, ">");
+        }
+    }
+    Text(g_body, 14, x + 22, ty + 6 * 24 + 28, kInkFaint, changes || first ? r.basis : "Your settings already fit this PC.", w - 44);
+    // the buttons: Use these / Choose myself (or Apply / Keep mine)
+    static int focus = 0;
+    const char* labels[2] = {first ? "USE THESE" : "APPLY", first ? "CHOOSE MYSELF" : "KEEP MINE"};
+    float bx = x + 22;
+    int chosen = -1;
+    for (int i = 0; i < 2; i++) {
+        const float bw = TextWidth(g_title, 18, labels[i]) + 36, by = y + h - 58, bh = 38;
+        const bool f = focus == i;
+        if (input && ImGui::IsMouseHoveringRect(c.P(bx, by), c.P(bx + bw, by + bh), false)) {
+            const ImVec2 d = ImGui::GetIO().MouseDelta;
+            if (d.x != 0 || d.y != 0) focus = i;
+            if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) chosen = i;
+        }
+        c.dl->AddRectFilled(c.P(bx, by), c.P(bx + bw, by + bh), f ? kAccent : kRaised, c.S(6));
+        if (!f) c.dl->AddRect(c.P(bx, by), c.P(bx + bw, by + bh), kHairline, c.S(6), 0, c.S(1));
+        Text(g_title, 18, bx + 18, by + 9, f ? kAccentInk : kInk, labels[i]);
+        bx += bw + 12;
+    }
+    if (first) DrawBar({{'A', "Enter", "Choose"}});
+    else DrawBar({{'A', "Enter", "Choose"}, {'B', "Esc", "Back"}});
+    if (input) {
+        if (Key({ImGuiKey_LeftArrow, ImGuiKey_GamepadDpadLeft, ImGuiKey_GamepadLStickLeft})) focus = 0;
+        if (Key({ImGuiKey_RightArrow, ImGuiKey_GamepadDpadRight, ImGuiKey_GamepadLStickRight})) focus = 1;
+        if (KeyOnce({ImGuiKey_Enter, ImGuiKey_KeypadEnter, ImGuiKey_Space, ImGuiKey_GamepadFaceDown}) || Clicked('A')) chosen = focus;
+        if (!first && Back(input)) chosen = 1;
+    }
+    if (chosen < 0) return;
+    if (chosen == 0) {
+        st.display_mode = r.display, st.render_percent = r.render_percent, st.msaa = r.msaa, st.aniso = r.aniso;
+        st.frame_lock = r.frame_lock, st.vsync = r.vsync;
+    }
+    g_hardware_checked = true;
+    SaveNow(chosen == 0 ? "recommended settings applied" : "recommended settings declined");
+    focus = 0;
+    g_screen = first && chosen == 1 ? Screen::Graphics : first ? Screen::Main : Screen::Graphics;
+}
+
 void MainScreen(app::Launcher& l, bool input) {
     DrawLockup(48, 44);
     std::vector<Item> items = {{"Play", g_probe.match != app::GameMatch::None || Busy()}, {"Game"}, {"Rosters", GameReady()},
@@ -892,7 +1056,7 @@ void LoadPlaces() {
     if (!LastDir(g_br.mode).empty()) add("Last Folder Used", LastDir(g_br.mode));
     if (!g_game.empty()) {
         fs::path gp = app::PathFromUtf8(g_game);
-        add("Game's Folder", fs::is_directory(gp, ec) ? gp : gp.parent_path());
+        add("Where Your Game Is", fs::is_directory(gp, ec) ? gp : gp.parent_path());
     }
     const fs::path home = HomeDir();
     add("Home", home);
@@ -1119,7 +1283,7 @@ void BrowserScreen(app::Launcher& l, bool input) {
 
     std::vector<Line> lines;
     lines.push_back({g_br.places ? "Choose where to start." : app::Utf8(g_br.dir), kInk, true});
-    lines.push_back({"LB and RB, or Page Up and Page Down, move a page at a time."});
+    lines.push_back({"White and Black (LB and RB), or Page Up and Page Down, move a page at a time."});
     if (!g_br.error.empty()) lines.push_back({g_br.error, kBad});
     lines.push_back({""});
     switch (g_br.mode) {
@@ -1331,6 +1495,8 @@ void Frame(app::Launcher& l) {
     c.s = std::min(c.win_w / kW, c.win_h / kH);
     c.origin = {(c.win_w - kW * c.s) / 2, (c.win_h - kH * c.s) / 2};
 
+    // the first run: once the game is found, offer settings for this PC (answered once, remembered)
+    if (!g_hardware_checked && !g_offered && g_screen == Screen::Main && GameReady()) g_offered = true, g_screen = Screen::FirstRun;
     const bool input = !Busy() && g_pick == Pick::None && g_leaving == Leaving::No;
     g_click = input ? g_click_next : 0;
     g_click_next = 0;
@@ -1343,6 +1509,8 @@ void Frame(app::Launcher& l) {
     case Screen::Rosters: RostersScreen(l, input); break;
     case Screen::Browse: BrowserScreen(l, input); break;
     case Screen::Settings: SettingsScreen(l, input); break;
+    case Screen::FirstRun: OfferScreen(l, input, true); break;
+    case Screen::Detect: OfferScreen(l, input, false); break;
     }
     DrawToast();
     ExitDialog(l, !Busy() && g_pick == Pick::None);

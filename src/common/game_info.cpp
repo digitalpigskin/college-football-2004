@@ -251,6 +251,8 @@ bool g_fast_boot_storage = true;
 // settings.toml show_fps: a small frame rate readout in the top right corner of the picture (fps_overlay.cpp).
 // Off by default.
 bool g_show_fps = false;
+// settings.toml hardware_checked: the launcher's first-run offer of settings for this PC has been answered
+bool g_hardware_checked = false;
 
 const app::GameInfo app::kGame = {
     .title = L"NCAA Football 2004",
@@ -264,7 +266,8 @@ const app::GameInfo app::kGame = {
     .options = {{"skip_message_hold", &g_skip_message_hold, nullptr},
                 {"hide_progress_popups", &g_hide_progress_popups, nullptr},
                 {"fast_boot_storage", &g_fast_boot_storage, nullptr},
-                {"show_fps", &g_show_fps, nullptr}},
+                {"show_fps", &g_show_fps, nullptr},
+                {"hardware_checked", &g_hardware_checked, nullptr}},
     .load = nullptr,
     .save = nullptr,
     .init = nullptr,
