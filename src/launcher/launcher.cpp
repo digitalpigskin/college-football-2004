@@ -1260,6 +1260,7 @@ void TakePick(app::Launcher& l) {
 
 void Setup(app::Launcher& l) {
     ImGuiIO& io = ImGui::GetIO();
+    l.confirm_close = true;  // the window's close button asks, as Exit does
     // fonts rasterised at the size they are first drawn at; text is scaled from there as the window changes
     const float px = std::max(1.0f, l.height / kH);
     ImFontConfig cfg;
@@ -1312,6 +1313,12 @@ void Frame(app::Launcher& l) {
         g_roster_installed = roster::HasRosterSave(TitleDir());
     }
     TakePick(l);
+    // the window's close button: the same confirm as Exit; pressed again while it asks, it closes
+    if (l.close_requested) {
+        l.close_requested = false;
+        if (g_leaving == Leaving::No) g_leaving = Leaving::Asking, g_leave_focus = 0, g_asked_frame = ImGui::GetFrameCount();
+        else if (g_leaving == Leaving::Asking) l.Quit();
+    }
 
     const ImGuiIO& io = ImGui::GetIO();
     ImGui::SetNextWindowPos({0, 0});
