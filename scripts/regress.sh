@@ -35,7 +35,7 @@ M2="A@3,A@1,A@1,$(repeat 'A@1.5' $(( PLAYS * 5 )))"
 count_runs() { local n=0 d; for d in "$OUT"/ncaa_mode_*/; do [[ -d "$d" ]] && n=$((n + 1)); done; echo "$n"; }
 before=$(count_runs)
 status=0
-PLAY_ROUTE_OUT="$OUT" XBE_TRACE_FILEIO_MATCH=spchdata XBE_VK_TRACE_PACING=1 \
+PLAY_ROUTE_OUT="$OUT" XBE_TRACE_FILEIO_MATCH=spchdata XBE_VK_TRACE_PACING=1 XBE_TRACE_DSOUND=1 \
     "$ROOT/scripts/play-route.sh" --mode5-script "$M5" --mode2-script "$M2" \
     --observe "$OBS" --timeout $(( OBS + 600 )) --capture-every 600 --no-gate-capture --mode4-unstick 20 "$@" || status=$?
 run=$(ls -dt "$OUT"/ncaa_mode_*/ 2>/dev/null | head -1 || true)

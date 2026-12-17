@@ -19,7 +19,8 @@ This plays a scripted Play Now game headless (`scripts/play-route.sh`), then
 
 It also reports presents per second and the slowest presents. Run it before merging a runtime change
 that could affect play. `tools/run_check.py <run dir | game.log>` also works on any log written with
-`XBE_TRACE_MODE`, `XBE_TRACE_FILEIO_MATCH=spchdata` and `XBE_VK_TRACE_PACING` set.
+`XBE_TRACE_MODE`, `XBE_TRACE_FILEIO_MATCH=spchdata`, `XBE_VK_TRACE_PACING` and `XBE_TRACE_DSOUND` set
+(without `XBE_TRACE_DSOUND` there are no `dsound: mix` lines, and the sound check fails).
 
 ## Scripted input
 

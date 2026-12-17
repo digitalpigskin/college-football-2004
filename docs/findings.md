@@ -133,6 +133,14 @@ the rest are in this repo (`src/game/hooks.cpp`, `src/common/game_info.cpp`).
 - **Shader cache on Direct3D 12.** Compiled shaders are kept on disk between runs, as Vulkan keeps
   SPIR-V. Before, `D3DCompile` added about 1.3 s a run, in hitches of up to 650 ms. Caching the
   pipelines too (`ID3D12PipelineLibrary`) was tried and dropped: creating them is cheap here.
+- **Direct3D 12 start stall.** A swap chain covering its whole monitor (borderless, or a window as
+  large as the display) is promoted by Windows to independent flip. On some drivers that switch
+  stopped presents for about 5 s about 8 frames into a start: in 6 of 20 windowed 1920×1080 starts and
+  4 of 21 borderless starts on one machine, and never with a smaller window or on Vulkan. The back
+  buffer is now one row short of such a window, so the compositor keeps drawing it. There were no
+  stalls in 60 starts after the change, and the taskbar stays hidden. The cost is that full-screen
+  Direct3D 12 can no longer tear with V-sync off or use variable refresh. A wait on a frame-latency
+  waitable object was tried first: it hung for good about 11 s in (SDK #104, #105).
 - **GPU load.** `XBE_VK_TRACE_GPU_TIME` measures 4–10 ms of GPU time per present on the field, well
   inside a 60 Hz frame. The remaining hitches during play are the game's own CPU work at the snap
   (26–52 ms of title-thread CPU, more on slower CPUs).

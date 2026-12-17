@@ -18,7 +18,8 @@ Checks (FAIL makes the exit status 1; INFO never does):
                --min-plays times
   play-gaps    once on the field, no stretch longer than --max-play-gap seconds without
                a play-call screen (a stuck game: delay of game, a hang, a stuck menu)
-  sound-gaps   once on the field, the count of started sound buffers (dsound plays=)
+  sound-gaps   once on the field, the count of started sound buffers (dsound plays=,
+               logged with XBE_TRACE_DSOUND=1)
                never stays flat longer than --max-sound-gap seconds
   speech-gaps  once on the field, no stretch longer than --max-speech-gap seconds without
                a commentary read (only with XBE_TRACE_FILEIO_MATCH=spchdata)
