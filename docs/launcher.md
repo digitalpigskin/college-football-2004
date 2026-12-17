@@ -56,13 +56,28 @@ chosen, the launcher uses the `assets` folder beside the executable, as the reco
 - The SDK runs it (`sdk/runtime/app/launcher_sdl.cpp`) before the game window exists. It uses its own SDL
   window with SDL's 2D renderer and an ImGui context. When it closes, all of that is torn down, and
   startup carries on exactly as without it.
-- The game draws the screens (`src/launcher/launcher.cpp`, `GameInfo::launcher`) with ImGui draw lists on a
-  1280x720 canvas scaled to the window.
+- The screens are drawn by the SDK's menu module (`sdk/runtime/menu`), with ImGui draw lists on a 960x540 canvas
+  scaled to the window. `GameInfo::launcher` calls `menu::Frame(launcher, game)` every frame.
+  - **The SDK's screens:** Home (Play, Game, the game's items, Settings, Graphics, Exit), Choose Game and the file
+    browser (`choose.cpp`), Settings, Graphics, the first-start offer and Detect again, and the exit sequence (the
+    confirm, the fade, and the close-button confirm). The game check uses `app::ProbeGame`; Play remembers a game
+    chosen in the menu.
+  - **What the game supplies** (`menu::Game`, here `src/launcher/launcher.cpp`): its look (`Theme`, a backdrop and
+    a title lockup); pointers to its `show_fps` and `hardware_checked` settings; its rules for recommended settings
+    (`Rules`, first matching row wins); its anti-aliasing and texture-filtering texts; the line shown for a different
+    release; Play's extra lines; its Home items; setup, poll and busy hooks for its own slow work; and `draw` for its
+    own screens (`menu::screen` 1 and up). Here that's Rosters.
+  - **Browse modes** (`menu::BrowseMode`, opened with `menu::Browse(mode, back)`): the files shown (extensions), an
+    optional entry that chooses the folder itself, the panel's help line, a history key (modes with the same key
+    start in the same folder), the system dialog's filters and whether it saves, and a callback for the chosen path.
+    The disc image is the SDK's own mode; Rosters adds Save Template and Import Roster.
+  - **Helpers for a game's screens:** `DrawTitle`, `Menu`, `Panel`, `DrawBar`, `SaveNow`, `Key`, `KeyOnce`, `Back`,
+    `menu::GameFound()` and `menu::GamePath()`.
 - The system dialog (Y in the browser) is SDL's: native on Windows, the desktop portal or zenity on Linux.
   Its answer is taken on the launcher's thread in a later frame.
 - Disc checks and roster work run off the window's thread.
-- Typeface: Barlow Condensed Bold Italic and SemiBold Italic (`res/fonts`, SIL Open Font License 1.1),
-  compiled into the executable.
+- Typeface: Barlow and Barlow Condensed (`sdk/res/fonts`, SIL Open Font License 1.1), compiled into the
+  executable by the SDK.
 
 Diagnostics for testing without a desktop (all off by default; see [switches.md](switches.md)):
 - `XBE_LAUNCHER_SHOT=<dir>` writes a BMP every 30 frames.
