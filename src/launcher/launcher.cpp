@@ -142,15 +142,15 @@ Job Remove() {
 void DrawBackdrop() {
     const float w = c.win_w, h = c.win_h;
     c.dl->AddRectFilled({0, 0}, {w, h}, kBg);
-    Glow({w * 0.75f, h * 0.10f}, {w * 0.42f, h * 0.55f}, kBrand2, 0.45f);
-    Glow({w * 0.10f, h * 1.10f}, {w * 0.36f, h * 0.36f}, kBrand, 0.35f);
+    Glow({w * 0.75f, h * 0.10f}, {w * 0.42f, h * 0.55f}, kBrand2, 0.63f);
+    Glow({w * 0.10f, h * 1.10f}, {w * 0.36f, h * 0.36f}, kBrand, 0.54f);
     const float lines[5][2] = {{0.125f, 0.3125f}, {0.333f, 0.4375f}, {0.542f, 0.5625f}, {0.75f, 0.6875f}, {0.958f, 0.8125f}};
     for (const auto& l : lines) c.dl->AddLine({w * l[0], h}, {w * l[1], 0}, Alpha(kInk, 0.07f), 1.0f);
     c.dl->AddLine({0, h * 0.796f}, {w, h * 0.796f}, Alpha(kInk, 0.05f), 1.0f);
 }
 
-// the title lockup on Home: the name in two lines and the year beside it, underlined
-void DrawLockup(float x, float y, const char* eyebrow) {
+// the title lockup on Home: the name in two lines and the year beside it, underlined; returns its bottom edge
+float DrawLockup(float x, float y, const char* eyebrow) {
     Eyebrow(x, y, eyebrow);
     const float px = 58;
     Text(g_heavy, px, x, y + 20, kInk, "COLLEGE");
@@ -159,6 +159,7 @@ void DrawLockup(float x, float y, const char* eyebrow) {
     Text(g_number, npx, nx, ny, kAccent, "2004");
     c.dl->AddRectFilled(c.P(nx + 4, ny + npx * 0.86f), c.P(nx + TextWidth(g_number, npx, "2004"), ny + npx * 0.86f + 3),
                         Alpha(kInk, 0.85f), c.S(2));
+    return std::max(y + 20 + px * 0.9f + px, ny + npx * 0.86f + 3);
 }
 
 // ---- recommended settings (issue #178): the rules, from measured runs ----
