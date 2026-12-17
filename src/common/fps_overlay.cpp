@@ -9,10 +9,7 @@
 #include "app/app.h"
 #include "common/main_menu.h"
 
-namespace launcher_fonts {  // res/fonts, SIL Open Font License 1.1; compiled in by CMakeLists.txt
-extern const uint8_t BarlowCondensed_SemiBoldItalic[];
-extern const size_t BarlowCondensed_SemiBoldItalic_size;
-}  // namespace launcher_fonts
+#include "menu/menu.h"  // menu_fonts: the SDK's Barlow faces (sdk/res/fonts, SIL Open Font License 1.1)
 
 extern bool g_show_fps;  // game_info.cpp
 
@@ -31,8 +28,8 @@ void SetupOverlay(void*) {
     cfg.FontDataOwnedByAtlas = false;
     static const ImWchar kRanges[] = {0x0020, 0x007E, 0};
     cfg.GlyphRanges = kRanges;
-    g_font = io.Fonts->AddFontFromMemoryTTF(const_cast<uint8_t*>(launcher_fonts::BarlowCondensed_SemiBoldItalic),
-                                            int(launcher_fonts::BarlowCondensed_SemiBoldItalic_size), kBakePx, &cfg);
+    g_font = io.Fonts->AddFontFromMemoryTTF(const_cast<uint8_t*>(menu_fonts::BarlowCondensed_SemiBoldItalic),
+                                            int(menu_fonts::BarlowCondensed_SemiBoldItalic_size), kBakePx, &cfg);
 }
 
 namespace {

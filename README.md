@@ -185,4 +185,4 @@ this repository's GitHub Releases page.
 - [XboxXBERecomp](https://github.com/abilliontokens/XboxXBERecomp) by TGP482 and contributors: the recompiler and runtime this port is built on.
 - [xbased](https://github.com/crazyriddler/xbased): the retail reference emulator used for comparisons.
 - [xboxrecomp](https://github.com/sp00nznet/xboxrecomp), [UnleashedRecomp](https://github.com/hedge-dev/UnleashedRecomp) and [NCAAFootball14Recomp](https://github.com/LegendaryDoors/NCAAFootball14Recomp): prior art for how recompilation projects are run.
-- [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby: the launcher's typeface (Barlow Condensed, SIL Open Font License 1.1, `res/fonts/OFL.txt`).
+- [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby: the launcher's typeface (Barlow and Barlow Condensed, SIL Open Font License 1.1), compiled in from the SDK (`sdk/res/fonts/OFL.txt`).
