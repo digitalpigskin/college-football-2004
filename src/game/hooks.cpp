@@ -944,22 +944,22 @@ X86_FUNC(sub_00222E70) {
         ++calls;
         const bool sane = GuestRam(list);
         const uint32_t count = sane ? X86_MEM32(list + 4u) : 0u;
-        const uint32_t base = sane ? X86_MEM32(list) : 0u;
-        const bool entriesOk = sane && GuestRam(base) && count <= 64u &&
-                               base + count * 0x14u < 0x84000000u;
+        const uint32_t entries = sane ? X86_MEM32(list) : 0u;
+        const bool entriesOk = sane && GuestRam(entries) && count <= 64u &&
+                               entries + count * 0x14u < 0x84000000u;
         const uint32_t n = entriesOk ? (count < 16u ? count : 16u) : 0u;
-        uint32_t key = caller ^ (count << 8) ^ list ^ base;
+        uint32_t key = caller ^ (count << 8) ^ list ^ entries;
         for (uint32_t i = 0; i < n; ++i) {
-            const uint32_t e = base + i * 0x14u;
+            const uint32_t e = entries + i * 0x14u;
             key = key * 31u + X86_MEM32(e) + (X86_MEM32(e + 4u) << 3) +
                   X86_MEM32(e + 8u) + (X86_MEM32(e + 0x10u) << 5);
         }
         if (key != lastKey || calls % 4096u == 0) {
             lastKey = key;
             LOGE("MESHLIST 222E70 n=%u caller=%08X list=%08X base=%08X count=%u sane=%d entries=%u",
-                 calls, caller, list, base, count, sane ? 1 : 0, entriesOk ? 1 : 0);
+                 calls, caller, list, entries, count, sane ? 1 : 0, entriesOk ? 1 : 0);
             for (uint32_t i = 0; i < n; ++i) {
-                const uint32_t e = base + i * 0x14u;
+                const uint32_t e = entries + i * 0x14u;
                 LOGE("MESHLIST  entry[%u]=%08X e0=%08X e4=%08X idx=%d e0C=%08X e0E=%04X "
                      "e10=%04X flags=%02X e12=%04X",
                      i, e, X86_MEM32(e), X86_MEM32(e + 4u),
@@ -1208,10 +1208,10 @@ X86_FUNC(sub_00255640) {
         const uint32_t g = inm(rec) ? (X86_MEM32(rec + 4) & 0xFFFFu) : 0xFFFFFFFFu;
         const uint32_t sc = inm(rec) ? (X86_MEM32(rec + 6) & 0xFFFFu) : 0xFFFFFFFFu;
         if (g == 1u && sc == 0u) {
-            const uint32_t base = inm(rec) ? X86_MEM32(rec + 0x10u) : 0;
+            const uint32_t table = inm(rec) ? X86_MEM32(rec + 0x10u) : 0;
             uint32_t nd = 0, nd4 = 0, nd60 = 0, ec = 0, ep = 0;
-            if (inm(base) && node < 256u) {
-                const uint32_t nrec = X86_MEM32(base + 4) + node * 0x14u;
+            if (inm(table) && node < 256u) {
+                const uint32_t nrec = X86_MEM32(table + 4) + node * 0x14u;
                 if (inm(nrec)) {
                     nd = X86_MEM32(nrec);
                     ec = X86_MEM32(nrec + 0xC);
@@ -1225,7 +1225,7 @@ X86_FUNC(sub_00255640) {
                 evt == 0xFFFFFFFDu || evt == 0xFFFFFFF8u || evt == 0xFFFFFFFCu ||
                 evt == 0xFFFFFFFBu || evt == 0xFFFFFFF5u;
             LOGE("UIRATE studio=%08X rec=%08X g=%u s=%u node=%u a3=%08X a5=%08X a6=%08X a7=%08X a8=%08X evt=%08X gate=%d base=%08X nd=%08X nd4=%08X nd60=%08X ec=%u ep=%08X",
-                 studio, rec, g, sc, node, a[2], a[4], a[5], a[6], a[7], evt, int(gate), base, nd, nd4, nd60, ec, ep);
+                 studio, rec, g, sc, node, a[2], a[4], a[5], a[6], a[7], evt, int(gate), table, nd, nd4, nd60, ec, ep);
             if (inm(ep) && ec < 4096u) {
                 const uint32_t evt16 = evt & 0xFFFFu, a5_16 = a[5] & 0xFFFFu;
                 for (uint32_t i = 0; i < ec && i < 64u; ++i) {
@@ -1238,10 +1238,10 @@ X86_FUNC(sub_00255640) {
                 }
             }
             static uint32_t dumped = 0;
-            if (inm(base)) {
+            if (inm(table)) {
                 static const uint32_t sites[2] = {0x134D7u, 0xE3CEu};
                 for (int s = 0; s < 2; ++s) {
-                    const uint32_t addr = base + sites[s];
+                    const uint32_t addr = table + sites[s];
                     if (!(dumped & (1u << s)) && inm(addr) && addr + 32u < 0x84000000u) {
                         dumped |= 1u << s;
                         LOGE("UISDUMP site=%05X addr=%08X", sites[s], addr);
