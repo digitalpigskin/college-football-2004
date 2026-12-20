@@ -24,6 +24,7 @@ no original Xbox hardware, BIOS or Wine.
 | Audio | DirectSound through SDL3. |
 | Input | Gamepads through SDL3, with analog pressure; the keyboard and mouse as player 1's pad. |
 | Performance | 60 fps in menus and on the field. |
+| Tested on | Radeon RX 6800 and Radeon Vega 8 (Linux, Windows); GeForce RTX 3060 and Steam Deck (Linux, headless). See [tested hardware](docs/status.md#tested-hardware). |
 
 Details, how they were checked and what is open: [docs/status.md](docs/status.md).
 

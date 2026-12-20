@@ -38,6 +38,21 @@ names them but does not repeat them.
   game, gaps in sound or commentary, or blank frames. See [testing.md](testing.md).
 - **Both platforms.** Runtime changes are checked on Linux and Windows before they merge.
 
+## Tested hardware
+
+As of December 2026 (main at 149048d, SDK 59f25dd). The regression run is `scripts/regress.sh 12`: a
+scripted 12-minute game, headless.
+
+| Machine | CPU | GPU | RAM | OS | What was run | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Desktop | Ryzen 5 5600X | Radeon RX 6800 | 32 GB | Linux | Development and play: every mode, the launcher, the in-game panel, the regression run before each runtime merge | Passes; 60 fps |
+| Desktop | Ryzen 3 2200G | Radeon Vega 8 (integrated) | 8 GB | Windows | Play on Vulkan and Direct3D 12, the launcher, the in-game panel; the Windows check of every runtime change | Passes; 60 fps in menus and on the field |
+| Desktop | Core i7-6700K | GeForce RTX 3060 | 16 GB | Linux | Build and the regression run | Passes: no faults, 42 play calls, no sound or commentary gaps |
+| Steam Deck (LCD) | Steam Deck APU | Steam Deck APU (integrated) | 16 GB | Linux | The Linux build as-is, with the glslang libraries beside it, and the regression run | Passes: no faults, 43 play calls, no sound or commentary gaps |
+
+Not yet checked on the GeForce and the Steam Deck: the game on a screen (window, v-sync), controllers and
+sound output. Those runs were headless.
+
 ## Open
 
 - Commentary can go silent for minutes in long sessions (#116). Scripted games haven't reproduced it.
