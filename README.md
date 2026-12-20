@@ -78,14 +78,15 @@ Check your copy with `sha1sum assets/default.xbe` after extraction.
 
 ## Building (Linux)
 
-Requirements: x86-64 Linux, a Vulkan GPU driver, clang, CMake 3.25+, Ninja, Python 3, Git,
-SDL3 and glslang. On Arch Linux:
+Requirements: x86-64 Linux, a Vulkan GPU driver, clang, CMake 3.25+, Ninja, Python 3, Git and
+SDL3. glslang (the shader compiler) is fetched and built into the game, so the executable runs on
+a system without it, such as a Steam Deck. On Arch Linux:
 
 ```sh
-sudo pacman -S --needed clang cmake ninja git python vulkan-icd-loader sdl3 glslang zlib
+sudo pacman -S --needed clang cmake ninja git python vulkan-icd-loader sdl3 zlib
 ```
 
-On Ubuntu 22.04, three packages are too old or incomplete, so it needs a few extra steps:
+On Ubuntu 22.04, two packages are too old or incomplete, so it needs a few extra steps:
 
 ```sh
 sudo apt-get install -y clang-15 libstdc++-12-dev ninja-build libvulkan-dev zlib1g-dev python3-venv \
@@ -97,9 +98,6 @@ python3 -m venv ~/.local/cmake-venv && ~/.local/cmake-venv/bin/pip install 'cmak
 - **CMake:** 22.04 ships 3.22, so install 3.25 or newer with pip (above) and put it on `PATH`.
 - **clang:** link or alias `clang-15` as `clang`/`clang++`. Without `libstdc++-12-dev`, clang
   picks GCC 12 and fails with `cannot find -lstdc++`.
-- **glslang:** 22.04's glslang 11 lacks `glslang/Public/ResourceLimits.h`. Build glslang 12 or newer
-  from source with `-DBUILD_SHARED_LIBS=ON -DENABLE_OPT=OFF`, install it to a prefix, and set
-  `CMAKE_PREFIX_PATH` to that prefix when running `./build.sh`.
 - The X11, Wayland, audio, D-Bus and udev headers are for SDL3, which the build fetches and compiles.
 
 Then:
