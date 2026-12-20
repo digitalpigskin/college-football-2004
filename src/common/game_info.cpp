@@ -21,7 +21,7 @@
 // vertex's depth differently and leave grey bands, so this title lets depth ties
 // pass. XBE_VK_ZLESS_AS_LEQUAL=0 restores the console's literal LESS.
 // Ties are not enough on every GPU: the base can still win by under one depth step, and the grey
-// grass-detail layer it carries shows through the turf in wedges (issue #41, on Windows and
+// grass-detail layer it carries shows through the turf in wedges (on Windows and
 // Linux). So the 3526-index base is pushed back, and the 190-index grass under the
 // alpha-blended overlay quads drawn over it too: with only the base at 2 steps, the
 // overlay lost to the grass in about 3% of field frames, a one-frame brightening of the near turf.

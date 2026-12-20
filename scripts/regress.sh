@@ -9,7 +9,7 @@
 # tools/run_check.py on the run: no crash or device loss, plays keep coming, sounds and
 # commentary keep starting, no blank frames. Exit status 0 only if every check passes.
 # A screen that waits for a button after a play (the penalty accept/decline) gets A after 20 game
-# seconds in mode 4 (--mode4-unstick, #140).
+# seconds in mode 4 (--mode4-unstick).
 # The run and its check (check.json) land in local/runs/regress/ (gitignored); captures are
 # game screenshots and stay there.
 #
