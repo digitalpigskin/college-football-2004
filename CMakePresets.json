@@ -99,6 +99,24 @@
             }
         },
         {
+            "name": "dist",
+            "displayName": "Distributable (no game code: built from the player's disc on first start)",
+            "inherits": "base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "XBE_SPLIT_IMAGE": "ON"
+            }
+        },
+        {
+            "name": "linux-dist",
+            "displayName": "Linux distributable (no game code: built from the player's disc on first start)",
+            "inherits": "linux-base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "XBE_SPLIT_IMAGE": "ON"
+            }
+        },
+        {
             "name": "host-tools",
             "displayName": "Host tools only (xbe_recomp, xbe_symbols)",
             "inherits": "linux-base",
@@ -153,6 +171,14 @@
         {
             "name": "windows-host-tools",
             "configurePreset": "windows-host-tools"
+        },
+        {
+            "name": "dist",
+            "configurePreset": "dist"
+        },
+        {
+            "name": "linux-dist",
+            "configurePreset": "linux-dist"
         }
     ]
 }

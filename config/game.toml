@@ -3,6 +3,7 @@
 [xbe]
 path = "assets/default.xbe"
 title = 0x45410035
+sha1 = "479dac8b5430c74438aa0a2a3dbb4fc006ff0ccb"
 entry = 0x2BE32E
 xdk = 5455
 out = "generated/game"
