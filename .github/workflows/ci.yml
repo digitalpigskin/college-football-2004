@@ -46,32 +46,10 @@ jobs:
     name: host-tools (Linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      # A read-only deploy key in this secret reads the SDK while it is private; without the secret
-      # the SDK is fetched over HTTPS
-      HAS_SDK_KEY: ${{ secrets.SDK_DEPLOY_KEY != '' }}
     steps:
       - uses: actions/checkout@v7
       - name: Check out the SDK submodule
-        if: env.HAS_SDK_KEY != 'true'
         run: git submodule update --init --depth 1
-      - name: Check out the SDK submodule with its deploy key
-        if: env.HAS_SDK_KEY == 'true'
-        env:
-          SDK_DEPLOY_KEY: ${{ secrets.SDK_DEPLOY_KEY }}
-        run: |
-          set -euo pipefail
-          # the key and host list stay in the job's own temporary folder, never in the runner account's ~/.ssh
-          key="$RUNNER_TEMP/sdk_key"; hosts="$RUNNER_TEMP/known_hosts"
-          ( umask 077; printf '%s\n' "$SDK_DEPLOY_KEY" > "$key" )
-          ssh-keyscan github.com > "$hosts" 2>/dev/null
-          git submodule init
-          git config submodule.sdk.url git@github.com:digitalpigskin/XboxXBERecomp.git
-          GIT_SSH_COMMAND="ssh -i '$key' -o IdentitiesOnly=yes -o UserKnownHostsFile='$hosts'" git submodule update --depth 1
-          rm -f "$key"
-      - name: Remove the SDK key, whatever happened
-        if: always()
-        run: rm -f "$RUNNER_TEMP/sdk_key" "$RUNNER_TEMP/known_hosts"
       - name: Install build tools
         run: |
           sudo apt-get update
@@ -89,33 +67,13 @@ jobs:
     name: host-tools (Windows)
     runs-on: windows-2022
     timeout-minutes: 30
-    env:
-      HAS_SDK_KEY: ${{ secrets.SDK_DEPLOY_KEY != '' }}
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7
       - name: Check out the SDK submodule
-        if: env.HAS_SDK_KEY != 'true'
         run: git submodule update --init --depth 1
-      - name: Check out the SDK submodule with its deploy key
-        if: env.HAS_SDK_KEY == 'true'
-        env:
-          SDK_DEPLOY_KEY: ${{ secrets.SDK_DEPLOY_KEY }}
-        run: |
-          set -euo pipefail
-          # the key and host list stay in the job's own temporary folder, never in the runner account's ~/.ssh
-          key="$RUNNER_TEMP/sdk_key"; hosts="$RUNNER_TEMP/known_hosts"
-          ( umask 077; printf '%s\n' "$SDK_DEPLOY_KEY" > "$key" )
-          ssh-keyscan github.com > "$hosts" 2>/dev/null
-          git submodule init
-          git config submodule.sdk.url git@github.com:digitalpigskin/XboxXBERecomp.git
-          GIT_SSH_COMMAND="ssh -i '$key' -o IdentitiesOnly=yes -o UserKnownHostsFile='$hosts'" git submodule update --depth 1
-          rm -f "$key"
-      - name: Remove the SDK key, whatever happened
-        if: always()
-        run: rm -f "$RUNNER_TEMP/sdk_key" "$RUNNER_TEMP/known_hosts"
       - name: MSVC environment (clang links against the MSVC runtime and Windows SDK)
         uses: ilammy/msvc-dev-cmd@v1
       - name: Configure host tools
