@@ -1,42 +1,52 @@
 # Launcher
 
 The first thing the recomp shows: a menu, in the style of the game's own menus, to choose the game
-and set up a custom roster before the game boots. It contains none of the game's logos or artwork.
+and give the players names before the game boots. It contains none of the game's logos or artwork.
 Everything can be done with a controller alone: D-pad or stick, A to select, B to go back. Keyboard
 (arrows, Enter, Esc) and mouse work too. Every connected controller is read, and the launcher's window
 does not need focus for that.
 
 | Screen | Entries |
 |---|---|
-| Main Menu | **Play** boots the game. **Game** chooses it. **Rosters** sets up custom names. **Quit** |
-| Choose Game | **Browse...** opens the file browser for a disc image (.iso / .xiso), a folder of extracted files, or `default.xbe` |
-| Rosters | **Make Template...** (choose a folder, saved as `roster-template.csv`), **Import Roster...** (choose the CSV), **Use Default Roster** (select twice), as in [rosters.md](rosters.md) |
+| Home | **Play** boots the game. **Game disc** chooses it. **Player names** sets up names for the players. **Settings**, **Graphics**, **Exit** |
+| Game disc | The disc in use, and **Choose another...**, which opens the file browser for a disc image (.iso / .xiso) or the folder it was extracted to. A file or folder dropped on the window works too |
+| Player names | **Save a blank names sheet...** (choose a folder, saved as `roster-template.csv`), **Load a filled sheet...** (choose the CSV), **Reset to default names** (select twice), as in [rosters.md](rosters.md) |
+| Settings | Frame rate (60, or 30 if the game stutters), the frame rate counter, texture packs; on Windows also the renderer |
+| Graphics | Display mode, aspect ratio, render scale, anti-aliasing, texture filtering, v-sync, and **Recommended settings**, which checks this PC again |
+
+Settings are saved as soon as they change ("Saved automatically" in the hint band). On the first start, once the game
+is found, the launcher offers settings for this PC; **Choose myself** goes to Graphics instead. **Exit** asks first
+(**Stay** has the focus, **Exit** is red), and so does the window's close button.
 
 ## File browser
 
 Every file choice uses the launcher's own browser, so nothing needs a mouse or keyboard. A strip above
-the list shows where you are as a trail of folders; the first row goes up a folder and names it
-("Up to Documents"). With a mouse, click a row, a folder in the trail, or any button in the bar at the
-bottom (it does what that button does).
+the list shows where you are as a trail of folders. The list is **Up one folder** (**Up to places** at the
+top of a drive), then the files that fit, then the folders, then the entry that chooses the folder itself
+(**Use this folder**, **Save it here**) where the mode has one. Each file says what it is at its right ("Disc
+image", "Extracted game", "Spreadsheet"). The focus starts on the file most likely wanted: the game in use if
+it's in the folder, otherwise the first disc image (before a `default.xbe` beside it). With a mouse, click a row,
+a folder in the trail, or any button in the hint band (it does what that button does).
 
 | Button | Does |
 |---|---|
 | D-pad / stick up, down | move |
-| LB / RB (or D-pad left, right) | a page up or down |
-| A | open a folder, or choose the file or the green entry (**Use This Folder**, **Save the Template Here**) |
+| LB / RB (or D-pad left, right; PgUp / PgDn) | a page up or down |
+| A | open a folder, or choose the file or the folder entry |
 | B | up a folder; from the top of a drive to the places; from the places back out |
-| X | the places: last folder used, the game's folder, home and its Desktop, Documents, Downloads and Games, the recomp's folder, and each drive (Windows: the drive letters from the system's list, read without touching the media, so an empty card reader or a disconnected network drive can't stall it; Linux: removable drives and `/`) |
-| Y | the system's own file dialog instead, for a mouse |
+| X / F2 | the places: last folder used, where your game is, home and its Desktop, Documents, Downloads and Games, this program's folder, and each drive (Windows: the drive letters from the system's list, read without touching the media, so an empty card reader or a disconnected network drive can't stall it; Linux: removable drives and `/`) |
+| Y / F3 | the system's own file picker instead, for a mouse |
 
-Only folders and the files that fit are listed: images and xbe files for the game, CSV files for a roster.
-Hidden entries (names starting with `.` or `$`) are left out. Names in Latin script show with their accents; other scripts (CJK,
-Cyrillic and so on) show as `?`, because the typeface has no such letters. The files still open.
+Only folders and the files that fit are listed: disc images and xbe files for the game, CSV files for the names.
+Hidden entries are left out: names starting with `.` or `$`, and on Windows anything with the hidden or system
+attribute. Names in Latin script show with their accents; other scripts (CJK, Cyrillic and so on) show as `?`,
+because the typeface has no such letters. The files still open.
 
-The panel on the right explains the focused entry and shows the game's state:
+The Game disc panel shows the game's state:
 - **Ready**: this build's release.
-- **A different release**: it will most likely crash; Play still asks first.
-- **Data files missing**: only `default.xbe` was found.
-- **No game found**.
+- **A different release of the game**: it will most likely crash; Play still asks first.
+- **The game's data files are missing**: only `default.xbe` was found.
+- **No game found here**, or **No game chosen yet**.
 
 The game chosen here is saved as `game` in `settings.toml` and used from then on. Before any game is
 chosen, the launcher uses the `assets` folder beside the executable, as the recomp always has.
@@ -48,8 +58,6 @@ chosen, the launcher uses the `assets` folder beside the executable, as the reco
 - Automation: `NCAA_HEADLESS`, `NCAA_AUTOSTART` or `NCAA_STEP` set, or SDL's video driver is `dummy` or
   `offscreen`. `scripts/run-headless.sh` sets `XBE_NO_LAUNCHER=1`.
 - A relaunch (the game switching executables) never shows it again.
-- The Win32/D3D12 host has no launcher yet; it starts the game as before (`src/launcher` compiles only for
-  the SDL host).
 
 ## How it is built
 
@@ -58,7 +66,7 @@ chosen, the launcher uses the `assets` folder beside the executable, as the reco
   startup carries on exactly as without it.
 - The screens are drawn by the SDK's menu module (`sdk/runtime/menu`), with ImGui draw lists on a 960x540 canvas
   scaled to the window. `GameInfo::launcher` calls `menu::Frame(launcher, game)` every frame.
-  - **The SDK's screens:** Home (Play, Game, the game's items, Settings, Graphics, Exit), Choose Game and the file
+  - **The SDK's screens:** Home (Play, Game disc, the game's items, Settings, Graphics, Exit), Game disc and the file
     browser (`choose.cpp`), Settings, Graphics, the first-start offer and Detect again, and the exit sequence (the
     confirm, the fade, and the close-button confirm). The game check uses `app::ProbeGame`; Play remembers a game
     chosen in the menu.
@@ -66,16 +74,17 @@ chosen, the launcher uses the `assets` folder beside the executable, as the reco
     a title lockup); pointers to its `show_fps` and `hardware_checked` settings; its rules for recommended settings
     (`Rules`, first matching row wins); its anti-aliasing and texture-filtering texts; the line shown for a different
     release; Play's extra lines; its Home items; setup, poll and busy hooks for its own slow work; and `draw` for its
-    own screens (`menu::screen` 1 and up). Here that's Rosters.
+    own screens (`menu::screen` 1 and up). Here that's Player names.
   - **Browse modes** (`menu::BrowseMode`, opened with `menu::Browse(mode, back)`): the files shown (extensions), an
     optional entry that chooses the folder itself, the panel's help line, a history key (modes with the same key
     start in the same folder), the system dialog's filters and whether it saves, and a callback for the chosen path.
-    The disc image is the SDK's own mode; Rosters adds Save Template and Import Roster.
-  - **Helpers for a game's screens:** `DrawTitle`, `Menu`, `Panel`, `DrawBar`, `SaveNow`, `Key`, `KeyOnce`, `Back`,
+    The disc image is the SDK's own mode; Player names adds Save the names sheet and Load a filled sheet. A mode can
+    also name each file's kind by its extension (`kinds`) and put a word beside the folder entry (`choose_hint`).
+  - **Helpers for a game's screens:** `DrawTitle`, `Menu`, `Panel`, `DrawBar`, `DrawNote`, `SaveNow`, `Key`, `KeyOnce`, `Back`,
     `menu::GameFound()` and `menu::GamePath()`.
-- The system dialog (Y in the browser) is SDL's: native on Windows, the desktop portal or zenity on Linux.
+- The system file picker (Y in the browser) is SDL's: native on Windows, the desktop portal or zenity on Linux.
   Its answer is taken on the launcher's thread in a later frame.
-- Disc checks and roster work run off the window's thread.
+- Disc checks and the names sheet's work run off the window's thread.
 - Typeface: Barlow and Barlow Condensed (`sdk/res/fonts`, SIL Open Font License 1.1), compiled into the
   executable by the SDK.
 
