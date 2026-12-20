@@ -14,12 +14,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# hygiene and host-tools (Linux) run on the project's own Linux runner (label ncaa-linux);
-# host-tools (Windows) runs on a GitHub-hosted Windows machine.
+# Every job runs on a GitHub-hosted machine.
 jobs:
   hygiene:
     name: hygiene (no game data)
-    runs-on: [self-hosted, ncaa-linux]
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -45,18 +44,18 @@ jobs:
 
   host-tools:
     name: host-tools (Linux)
-    runs-on: [self-hosted, ncaa-linux]
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      # While the SDK repo is private, CI reads it with a read-only deploy key stored in this
-      # secret. Without the secret the build steps are skipped (not failed).
+      # A read-only deploy key in this secret reads the SDK while it is private; without the secret
+      # the SDK is fetched over HTTPS
       HAS_SDK_KEY: ${{ secrets.SDK_DEPLOY_KEY != '' }}
     steps:
       - uses: actions/checkout@v7
-      - name: SDK access not configured
+      - name: Check out the SDK submodule
         if: env.HAS_SDK_KEY != 'true'
-        run: echo "::notice::SDK_DEPLOY_KEY secret not set; skipping the host-tools build."
-      - name: Check out the private SDK submodule with its deploy key
+        run: git submodule update --init --depth 1
+      - name: Check out the SDK submodule with its deploy key
         if: env.HAS_SDK_KEY == 'true'
         env:
           SDK_DEPLOY_KEY: ${{ secrets.SDK_DEPLOY_KEY }}
@@ -74,45 +73,33 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/sdk_key" "$RUNNER_TEMP/known_hosts"
       - name: Install build tools
-        if: env.HAS_SDK_KEY == 'true' && runner.environment == 'github-hosted'
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build python3
-      - name: Use the runner's own toolchain
-        if: env.HAS_SDK_KEY == 'true' && runner.environment == 'self-hosted'
-        run: |
-          # clang and cmake live in ~/ncaa2004-tools/bin on the project's Linux runner (no root there)
-          if [ -d "$HOME/ncaa2004-tools/bin" ]; then echo "$HOME/ncaa2004-tools/bin" >> "$GITHUB_PATH"; fi
       - name: Configure host tools
-        if: env.HAS_SDK_KEY == 'true'
         run: cmake --preset host-tools
       - name: Build host tools
-        if: env.HAS_SDK_KEY == 'true'
         run: cmake --build --preset host-tools
       - name: Roster tool tests
-        if: env.HAS_SDK_KEY == 'true'
         run: out/build/host-tools/test_roster
       - name: Python tools parse
         run: python3 -m py_compile tools/*.py
 
   host-tools-windows:
     name: host-tools (Windows)
-    # GitHub-hosted (the Linux jobs run on the project's own runner, which saves hosted minutes)
     runs-on: windows-2022
     timeout-minutes: 30
     env:
       HAS_SDK_KEY: ${{ secrets.SDK_DEPLOY_KEY != '' }}
-      # the Windows runner shares a small machine with test runs: two compile jobs at most
-      CMAKE_BUILD_PARALLEL_LEVEL: 2
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-      - name: SDK access not configured
+      - name: Check out the SDK submodule
         if: env.HAS_SDK_KEY != 'true'
-        run: echo "::notice::SDK_DEPLOY_KEY secret not set; skipping the Windows host-tools build."
-      - name: Check out the private SDK submodule with its deploy key
+        run: git submodule update --init --depth 1
+      - name: Check out the SDK submodule with its deploy key
         if: env.HAS_SDK_KEY == 'true'
         env:
           SDK_DEPLOY_KEY: ${{ secrets.SDK_DEPLOY_KEY }}
@@ -130,16 +117,12 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/sdk_key" "$RUNNER_TEMP/known_hosts"
       - name: MSVC environment (clang links against the MSVC runtime and Windows SDK)
-        if: env.HAS_SDK_KEY == 'true'
         uses: ilammy/msvc-dev-cmd@v1
       - name: Configure host tools
-        if: env.HAS_SDK_KEY == 'true'
         run: cmake --preset windows-host-tools
       - name: Build host tools
-        if: env.HAS_SDK_KEY == 'true'
         run: cmake --build --preset windows-host-tools
       - name: Roster tool tests
-        if: env.HAS_SDK_KEY == 'true'
         run: out/build/windows-host-tools/test_roster.exe
       # The game itself needs default.xbe (generated code, the image hash) and cannot build here.
       - name: build.ps1 parses
