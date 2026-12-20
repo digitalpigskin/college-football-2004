@@ -90,3 +90,23 @@ Diagnostics for testing without a desktop (all off by default; see [switches.md]
 
 The launcher is also meant to be a stop between games (options before the next one). That needs the
 running game to hand back to it, which isn't built yet.
+
+## In game
+
+**F1**, or both stick clicks held for half a second, opens a panel over the game and pauses it:
+**Resume**, **Settings**, **Graphics** and **Quit to desktop**. B, Esc or F1 resume.
+
+- While it is open the game stands still. Its clocks, sound and vertical blanks stop, and the game
+  reads every pad at rest. The last frame is shown again under the panel. When the panel closes, each
+  pad stays at rest for the game until all of its buttons are released, so the press that closed the
+  panel doesn't reach the game.
+- Settings and Graphics are the launcher's own pages. Most changes apply at once: display mode, frame
+  rate, the frame rate counter, texture filtering and v-sync. Render scale and aspect ratio apply on
+  resume. Rows tagged **After restart** (anti-aliasing, the renderer, texture packs) take effect the
+  next time the game starts.
+- **Quit to desktop** asks first: "Anything since your last save in the game is lost". **Keep
+  playing** has the focus, and the confirm ignores the press that opened it. The window's close
+  button opens the same confirm; pressed again while it asks, the window closes.
+
+The SDK side is `menu::PauseSetup` / `menu::PausePanel` (`sdk/runtime/menu/menu.h`) and
+`app::SetPaused` (`sdk/runtime/app/app.h`); `src/common/fps_overlay.cpp` opts in.

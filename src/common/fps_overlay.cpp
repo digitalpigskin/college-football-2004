@@ -8,6 +8,7 @@
 
 #include "app/app.h"
 #include "common/main_menu.h"
+#include "launcher/launcher.h"
 
 #include "menu/menu.h"  // menu_fonts: the SDK's Barlow faces (sdk/res/fonts, SIL Open Font License 1.1)
 
@@ -30,6 +31,7 @@ void SetupOverlay(void*) {
     cfg.GlyphRanges = kRanges;
     g_font = io.Fonts->AddFontFromMemoryTTF(const_cast<uint8_t*>(menu_fonts::BarlowCondensed_SemiBoldItalic),
                                             int(menu_fonts::BarlowCondensed_SemiBoldItalic_size), kBakePx, &cfg);
+    menu::PauseSetup(launcher::Look());  // the in-game panel (F1, or both stick clicks held)
 }
 
 namespace {
@@ -58,6 +60,7 @@ void DrawFps(double fps) {
 
 // GameInfo::ui: everything the game draws over the picture
 void DrawOverlay(double fps) {
+    if (menu::PausePanel(launcher::Look())) return;  // paused: the panel alone
     DrawExitHint(fps);
     DrawFps(fps);
 }
