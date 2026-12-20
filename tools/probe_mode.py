@@ -209,7 +209,7 @@ def main():
     ap.add_argument("--mode4-delay", type=float, default=1.0, help="seconds after mode-4 entry before acting")
     ap.add_argument("--mode4-unstick", type=float, default=0.0,
                     help="seconds in one mode-4 stay before pressing A every 3 s (0: off); answers screens "
-                         "that wait for a button, such as the penalty accept/decline (#140)")
+                         "that wait for a button, such as the penalty accept/decline")
     ap.add_argument("--mode6-action", choices=("A", "START"),
                     help="press this every --mode6-interval seconds while in mode 6 (the half-time menu)")
     ap.add_argument("--mode6-interval", type=float, default=3.0, help="seconds between mode-6 presses")

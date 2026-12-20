@@ -8,8 +8,8 @@ does both), then check the run before handing the build to a person. The checks 
 log lines the runtime already writes when these switches are set:
 
   XBE_TRACE_MODE=1             mode-manager entries (play-route.sh sets it)
-  XBE_TRACE_FILEIO_MATCH=spchdata   every commentary archive read (#116)
-  XBE_VK_TRACE_PACING=1        per-second present and title-frame timing (#108)
+  XBE_TRACE_FILEIO_MATCH=spchdata   every commentary archive read (#4)
+  XBE_VK_TRACE_PACING=1        per-second present and title-frame timing (#3)
 
 Checks (FAIL makes the exit status 1; INFO never does):
   crash        no guest trap, host exception, guest fault, unhandled guest exception

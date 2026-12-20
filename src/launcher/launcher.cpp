@@ -162,7 +162,7 @@ float DrawLockup(float x, float y, const char* eyebrow) {
     return std::max(y + 20 + px * 0.9f + px, ny + npx * 0.86f + 3);
 }
 
-// ---- recommended settings (issue #178): the rules, from measured runs ----
+// ---- recommended settings (issue #11): the rules, from measured runs ----
 
 Rule Row(Rule::Machine m, uint64_t min_gpu_mib, uint32_t max_display_h, app::DisplayMode display, uint32_t msaa,
          uint32_t aniso, const char* basis) {

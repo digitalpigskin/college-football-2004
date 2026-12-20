@@ -3092,7 +3092,7 @@ X86_FUNC(sub_002E3710) {
 // which are numbered by material, with the entry's texture index. The two agree until a pack reuses a texture: the
 // locker-room tunnel pack's material 11 reuses texture 10, so the logo slot, material 14 (texture 13), re-initialised
 // record 13, the ceiling light's (texture 12), and the light drew the logo's pixels with its own grey palette:
-// speckles where real hardware shows a fluorescent tube (#109). The copy runs unchanged; afterwards the re-initialised
+// speckles where real hardware shows a fluorescent tube. The copy runs unchanged; afterwards the re-initialised
 // record goes to the material asked for and the other record gets its previous contents back.
 X86_FUNC(__imp__sub_00215520);
 X86_FUNC(sub_00215520) {

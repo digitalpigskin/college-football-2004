@@ -18,15 +18,15 @@
 
 // The field's base (3526-index) and grass (190-index) meshes lie on the same z = 0 plane and both
 // draw with depth func LESS; the grass must win. Host GPUs (and the xbased reference) round each
-// vertex's depth differently and leave grey bands (issue #11), so this title lets depth ties
+// vertex's depth differently and leave grey bands, so this title lets depth ties
 // pass. XBE_VK_ZLESS_AS_LEQUAL=0 restores the console's literal LESS.
 // Ties are not enough on every GPU: the base can still win by under one depth step, and the grey
 // grass-detail layer it carries shows through the turf in wedges (issue #41, on Windows and
 // Linux). So the 3526-index base is pushed back, and the 190-index grass under the
-// alpha-blended overlay quads drawn over it too (issue #81): with only the base at 2 steps, the
+// alpha-blended overlay quads drawn over it too: with only the base at 2 steps, the
 // overlay lost to the grass in about 3% of field frames, a one-frame brightening of the near turf.
 // The base must stay furthest back or the grass loses to it and the turf turns grey; 200 and 100
-// steps cut the flashes about 15 times on both platforms (#81). XBE_VK_ZBIAS_INDEXED=off turns
+// steps cut the flashes about 15 times on both platforms. XBE_VK_ZBIAS_INDEXED=off turns
 // both off.
 static int SetDefault(const char* name, const char* value) {
 #if defined(_WIN32)
@@ -37,7 +37,7 @@ static int SetDefault(const char* name, const char* value) {
 #endif
 }
 [[maybe_unused]] static const int kZlessDefault = SetDefault("XBE_VK_ZLESS_AS_LEQUAL", "1");
-// Reversed depth (the SDK default since #93) fixes the flashes without a bias: 3 one-frame flashes in
+// Reversed depth (the SDK default) fixes the flashes without a bias: 3 one-frame flashes in
 // 9537 frames and no grey seam. The bias stays the default only with XBE_VK_REVERSED_Z=0.
 static bool NormalDepth() { const char* v = std::getenv("XBE_VK_REVERSED_Z"); return v && *v == '0'; }
 [[maybe_unused]] static const int kBaseBiasDefault = NormalDepth() ? SetDefault("XBE_VK_ZBIAS_INDEXED", "3526:200,190:100") : 0;

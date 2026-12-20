@@ -17,7 +17,7 @@ names them but does not repeat them.
   running clock, penalties, scoring and quarter breaks. The left stick steers the ball carrier and the
   kick-off aim. Whole games play to the Post-Game screen.
 - **Graphics.** D3D8 on Vulkan (Linux and Windows). On Windows, `renderer = "d3d12"` in the
-  settings picks Direct3D 12 instead. It runs, but lacks several Vulkan fixes (#139).
+  settings picks Direct3D 12 instead. It runs, but lacks several Vulkan fixes (#6).
   Its runs write the same pacing lines and periodic captures, so `tools/run_check.py` checks them too.
 - **Audio.** DirectSound through SDL3. Level, balance and spectrum match the reference above about
   60 Hz in menus and gameplay, and voices don't leak over long sessions. In gameplay the reference has
@@ -55,11 +55,11 @@ sound output. Those runs were headless.
 
 ## Open
 
-- Commentary can go silent for minutes in long sessions (#116). Scripted games haven't reproduced it.
-- Occasional short hitches during play, at the snap: the game's own CPU work (#108). Pregame scene-cut
+- Commentary can go silent for minutes in long sessions (#4). Scripted games haven't reproduced it.
+- Occasional short hitches during play, at the snap: the game's own CPU work (#3). Pregame scene-cut
   hitches are fixed.
-- The ball can flicker and grow at the catch in instant replays (#122).
-- Distant yard lines shimmer as the camera pans, on both renderers: aliasing of lines thinner than a pixel (#145). The opt-in `msaa` setting (off by default) fixes it on both renderers.
+- The ball can flicker and grow at the catch in instant replays (#5).
+- Distant yard lines shimmer as the camera pans, on both renderers: aliasing of lines thinner than a pixel. The opt-in `msaa` setting (off by default) fixes it on both renderers.
 - Not exercised: memory units, stick clicks, and comparison with real hardware.
 
 Technical notes behind these results are in [findings.md](findings.md).

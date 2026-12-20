@@ -89,7 +89,7 @@ the rest are in this repo (`src/game/hooks.cpp`, `src/common/game_info.cpp`).
   The hook gives the re-initialised record to the requested material and restores the other.
 - **Point-size and layouts (SDK).** Vertex shaders write `PointSize`, and images move out of
   `UNDEFINED` before first use. Validation runs are clean.
-- **Distant yard-line shimmer (#145).**
+- **Distant yard-line shimmer.**
   - The yard lines, sidelines, goal lines and hashes are blended strip meshes at z = 0, all on one
     128x64 texture with a single mip level, which the title samples with 4x anisotropy.
   - Near the far end a strip is under a pixel tall. Where it covers no pixel centre it isn't drawn
@@ -140,7 +140,7 @@ the rest are in this repo (`src/game/hooks.cpp`, `src/common/game_info.cpp`).
   buffer is now one row short of such a window, so the compositor keeps drawing it. There were no
   stalls in 60 starts after the change, and the taskbar stays hidden. The cost is that full-screen
   Direct3D 12 can no longer tear with V-sync off or use variable refresh. A wait on a frame-latency
-  waitable object was tried first: it hung for good about 11 s in (SDK #104, #105).
+  waitable object was tried first: it hung for good about 11 s in.
 - **GPU load.** `XBE_VK_TRACE_GPU_TIME` measures 4–10 ms of GPU time per present on the field, well
   inside a 60 Hz frame. The remaining hitches during play are the game's own CPU work at the snap
   (26–52 ms of title-thread CPU, more on slower CPUs).

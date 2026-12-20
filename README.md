@@ -141,10 +141,10 @@ copy C:\path\to\your\NCAA-Football-2004.iso assets\
 It builds two renderers: Vulkan, the default, and Direct3D 12. To use Direct3D 12, put
 `renderer = "d3d12"` in `settings.toml` beside the exe; the change applies on the next launch. If the
 chosen renderer can't start, the game uses the other and logs why. HDR output (`hdr = "auto"` or
-`"on"`) works only with Direct3D 12 (#139).
+`"on"`) works only with Direct3D 12 (#6).
 
 `msaa = 4` in `settings.toml` (or 2 or 8) multisamples the frame on both renderers: distant yard
-lines stop breaking up as the camera pans (#145). It is off by default, which keeps the console's
+lines stop breaking up as the camera pans. It is off by default, which keeps the console's
 look. At 4x on a 960x720 render, Vulkan's GPU time went from about 5 to 11 ms a frame; both renderers
 held 60 frames a second.
 
