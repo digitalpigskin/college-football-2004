@@ -88,9 +88,9 @@ Job MakeTemplate(std::string game, std::string out) {
     if (!roster::WriteTemplate(disc, f, error)) return {false, "Could not make the template", {error}};
     f.close();
     j.ok = true;
-    j.headline = "Template saved";
+    j.headline = "Names sheet saved";
     j.lines = {app::Utf8(app::PathFromUtf8(out).filename()),
-               "Fill in first_name and last_name, save it as CSV, then choose Import Roster."};
+               "Fill in the first and last names, save it as CSV, then choose Load a filled sheet."};
     LOGR("launcher: roster template written to %s", out.c_str());
     return j;
 }
@@ -151,7 +151,7 @@ void DrawBackdrop() {
 
 // the title lockup on Home: the name in two lines and the year beside it, underlined; returns its bottom edge
 float DrawLockup(float x, float y, const char* eyebrow) {
-    Eyebrow(x, y, eyebrow);
+    if (eyebrow && *eyebrow) Eyebrow(x, y, eyebrow);
     const float px = 58;
     Text(g_heavy, px, x, y + 20, kInk, "COLLEGE");
     Text(g_heavy, px, x, y + 20 + px * 0.9f, kInk, "FOOTBALL");
@@ -203,10 +203,10 @@ std::string TemplateIn(const std::string& folder) {
 const BrowseMode& TemplateMode() {
     static const BrowseMode m = [] {
         BrowseMode b;
-        b.title = "Save Template";
-        b.crumb = "Home · Rosters";
-        b.choose_label = "Save the Template Here";
-        b.help = "Open the folder to save in, then choose Save the Template Here. It is named roster-template.csv.";
+        b.title = "Save the names sheet";
+        b.choose_label = "Save it here";
+        b.choose_hint = "roster-template.csv";
+        b.help = "Open the folder to save in, then choose Save it here.";
         b.history = "roster";  // the template and the import start in the same folder
         b.dialog_name = "CSV spreadsheet";
         b.dialog_filters = "csv";
@@ -227,10 +227,10 @@ const BrowseMode& TemplateMode() {
 const BrowseMode& ImportMode() {
     static const BrowseMode m = [] {
         BrowseMode b;
-        b.title = "Import Roster";
-        b.crumb = "Home · Rosters";
+        b.title = "Load a filled sheet";
         b.extensions = {".CSV"};
-        b.help = "Shown: folders and CSV files. Choose your filled-in template.";
+        b.kinds = {{".CSV", "Spreadsheet"}};
+        b.help = "Pick the names sheet you filled in (.csv).";
         b.history = "roster";
         b.dialog_name = "CSV spreadsheet";
         b.dialog_filters = "csv";
@@ -245,10 +245,11 @@ const BrowseMode& ImportMode() {
 }
 
 void RostersScreen(app::Launcher&, bool input) {
-    DrawTitle("Rosters");
-    std::vector<Item> items = {{"Make Template..."},
-                               {"Import Roster..."},
-                               {g_confirm_remove ? "Select Again to Confirm" : "Use Default Roster", g_roster_installed}};
+    DrawTitle("Player names");
+    std::vector<Item> items = {{"Save a blank names sheet..."},
+                               {"Load a filled sheet..."},
+                               {g_confirm_remove ? "Select again to confirm" : "Reset to default names", g_roster_installed,
+                                g_roster_installed ? "" : "None loaded"}};
     const int focus_before = g_focus_rosters;
     const int chosen = Menu(g_focus_rosters, items, input);
     if (g_focus_rosters != focus_before) g_confirm_remove = false;
@@ -261,27 +262,25 @@ void RostersScreen(app::Launcher&, bool input) {
     } else {
         switch (g_focus_rosters) {
         case 0:
-            lines = {{"Save a spreadsheet (CSV) of every player in the game, listed by school, number and position, "
-                      "with their names blank."},
-                     {""},
-                     {"Fill in first_name and last_name. First names up to 10 letters, last names up to 12."}};
+            lines = {{"1. Save the sheet: a spreadsheet (CSV) of every player, by school, number and position."},
+                     {"2. Fill in first and last names: up to 10 and 12 letters."},
+                     {"3. Load it. The game uses the names from its next start."}};
             break;
         case 1:
-            lines = {{"Read a filled-in template and save it as the game's roster. The game loads it when it starts."},
+            lines = {{"Load the sheet you filled in. Rows left blank keep the game's names."},
                      {""},
-                     {"Rows left blank keep the game's default. The current roster is backed up first."}};
+                     {"Names you loaded before are backed up first."}};
             break;
         case 2:
-            lines = {{"Remove the custom roster, so the game starts with its default one again."},
-                     {""},
-                     {"It is copied to the roster-backups folder first."}};
+            lines = {{"Go back to the game's own names. Your loaded names are backed up first, to the "
+                      "roster-backups folder."}};
             break;
         default: break;
         }
     }
     lines.push_back({""});
-    lines.push_back({"Your roster and names stay on this computer."});
-    Panel("Rosters", lines);
+    lines.push_back({"Your names stay on this computer."});
+    Panel("Player names", lines);
     DrawBar({{'A', "Enter", "Select"}, {'B', "Esc", "Back"}});
     switch (chosen) {
     case 0: Browse(TemplateMode(), kRostersScreen); break;
@@ -321,15 +320,15 @@ const menu::Game& Description() {
         m.other_release = "This build was made from the USA release, and another will most likely crash.";
         m.play_extra = [] {
             std::vector<Line> l;
-            if (g_roster_installed) l.push_back({"Custom roster installed."});
+            if (g_roster_installed) l.push_back({"Your player names are loaded."});
             return l;
         };
-        m.items = {{"Rosters", menu::GameFound, "Rosters",
+        m.items = {{"Player names", menu::GameFound, "Player names",
                     [] {
-                        std::vector<Line> lines = {{g_roster_installed ? "Custom roster installed." : "Default roster (no names).", kInk, true},
+                        std::vector<Line> lines = {{g_roster_installed ? "Your names are loaded" : "The game's own names (blank)", kInk, true},
                                                    {""},
                                                    {"Give the players names from a spreadsheet you fill in."}};
-                        if (!menu::GameFound()) lines.push_back({"Choose the game first: the roster comes from it.", kBad});
+                        if (!menu::GameFound()) lines.push_back({"Choose the game disc first: the players come from it.", kBad});
                         return lines;
                     },
                     [] {
