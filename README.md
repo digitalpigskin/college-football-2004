@@ -14,6 +14,15 @@ no original Xbox hardware, BIOS or Wine.
 > [!WARNING]
 > **Work in progress.** Whole games play, but there are open issues. See [Status](#status).
 
+## Download
+
+[Releases](https://github.com/digitalpigskin/college-football-2004/releases) have a Linux (x86-64) archive and a
+Windows (x86-64) zip. They contain none of the game's code: unpack one anywhere you can write to, start
+`NCAA2004` and choose your disc image in the launcher, or put it in `assets/`. On first start the game is built
+from your disc ([Distributable build](#distributable-build)), which takes from about half a minute to a few
+minutes; later starts go straight to the game. Linux needs glibc 2.38 and libstdc++ from GCC 13 or newer
+(Ubuntu 24.04 or later, for example) and a Vulkan driver; Windows needs Windows 10 or 11.
+
 ## Status
 
 | Area | State |
@@ -164,9 +173,10 @@ Later starts load the cached module. The build uses the compiler named in
 `toolchain/`. Building the module takes about a minute on 12 threads. Compile jobs are limited to
 one per 768 MB of free memory.
 
-`.github/workflows/release.yml` packages the Linux build with LLVM's clang and a static lld
-(`sdk/tools/release/package_split.py`). Run it by hand for a test archive; a `v*` tag attaches the
-archive to that release.
+`.github/workflows/release.yml` packages both: the Linux build with LLVM's clang and a static lld, and the
+Windows build with LLVM's clang and lld-link, the Visual C++ runtime DLLs and DXC
+(`sdk/tools/release/package_split.py`). Run it by hand for test archives; a `v*` tag attaches them to that
+release.
 
 ## Repository layout
 
