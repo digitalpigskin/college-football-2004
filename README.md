@@ -148,6 +148,26 @@ lines stop breaking up as the camera pans. It is off by default, which keeps the
 look. At 4x on a 960x720 render, Vulkan's GPU time went from about 5 to 11 ms a frame; both renderers
 held 60 frames a second.
 
+## Distributable build
+
+The `linux-dist` and `dist` presets build an executable that contains none of the game's code and
+needs neither the disc nor `generated/` to build:
+
+```sh
+cmake --preset linux-dist && cmake --build --preset linux-dist
+```
+
+On first start it reads `default.xbe` from the player's disc and recompiles it into a game module.
+It shows a progress window and caches the module in `module/` beside the executable, then loads it.
+Later starts load the cached module. The build uses the compiler named in
+`module-kit/toolchain.txt`: the one this build used, or, in a release, the clang and lld under
+`toolchain/`. Building the module takes about a minute on 12 threads. Compile jobs are limited to
+one per 768 MB of free memory.
+
+`.github/workflows/release.yml` packages the Linux build with LLVM's clang and a static lld
+(`sdk/tools/release/package_split.py`). Run it by hand for a test archive; a `v*` tag attaches the
+archive to that release.
+
 ## Repository layout
 
 | Path | What it is |

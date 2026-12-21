@@ -363,5 +363,6 @@ bool Wanted() {
 
 void Frame(app::Launcher& l) { menu::Frame(l, Description()); }
 const menu::Game& Look() { return Description(); }
+void Prepare(app::Prepare& p) { menu::PrepareFrame(p, Description()); }
 
 }  // namespace launcher
