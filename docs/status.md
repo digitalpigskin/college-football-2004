@@ -55,8 +55,9 @@ sound output. Those runs were headless.
 
 ## Open
 
-- One dropped frame at each cut between plays, from the game's own CPU work there (#3): 34–39 ms frames on a
-  Ryzen 5 5600X, 39–43 ms on a Ryzen 3 2200G. Pregame scene-cut hitches are fixed.
+- One or two dropped frames at each cut between plays, from the game's own CPU work there (#3): 34–39 ms
+  frames on a Ryzen 5 5600X, 39–43 ms on a Ryzen 3 2200G. Pregame scene-cut hitches are mostly fixed; the tunnel
+  cut still takes about 50–70 ms on the 2200G, mostly first-time shader and pipeline builds.
 - Distant yard lines shimmer as the camera pans, on both renderers: aliasing of lines thinner than a pixel. The opt-in `msaa` setting (off by default) fixes it on both renderers.
 - Not exercised: memory units, stick clicks, and comparison with real hardware.
 
