@@ -35,6 +35,18 @@ to move the pause menu's cursor two items. `--mode4-hold 0.15` steps one item. W
 `--mode4-script START,DOWN,A,A` opens the pause menu, picks Instant Replay, starts the replay and
 pauses it.
 
+`--team-script` picks the teams on Team Select (the default matchup is Ohio State vs Michigan). Its tokens are
+short presses; `BUTTON>SIDE:TEAM` repeats the press until Team Select shows that team, with `XBE_TRACE_TEAMSEL`
+set. Side 1 is the away team (the top row, selected first), side 0 the home team (DOWN selects it); team ids
+are those in the `TEAMSEL` log lines. For example, Maine at Jackson State:
+
+```sh
+XBE_TRACE_TEAMSEL=1 scripts/regress.sh 25 --team-script "LEFT@0.6>1:180,DOWN@1.2,LEFT@0.6>0:131,NONE@2"
+```
+
+A full game ends on the post-game screen, which the route doesn't leave, so the run's gap checks fail from
+there on.
+
 ## Headless and captures
 
 - `NCAA_HEADLESS=1` (with `SDL_VIDEODRIVER=dummy`) runs without a window; `scripts/run-headless.sh`

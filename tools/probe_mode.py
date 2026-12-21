@@ -236,7 +236,8 @@ def main():
     ap.add_argument("--menu-down", type=int, default=0,
                     help="DOWN presses on the main menu before the A pulses")
     ap.add_argument("--team-script",
-                    help="tokens sent on Team Select before the advance pulses (e.g. X or X,A)")
+                    help="tokens sent on Team Select before the advance pulses (e.g. X or X,A); with --start1, "
+                         "BUTTON@GAP>SIDE:TEAM repeats a short press until Team Select shows TEAM (docs/testing.md)")
     ap.add_argument("--menu-pulses", type=int, default=6,
                     help="maximum A pulses to try on Team Select (1-40)")
     ap.add_argument("--menu-start-pulses", type=int, default=3,
@@ -392,6 +393,10 @@ def main():
                             result["practice_setup"] = True
                         if "UIEVENT event=8000001C screen=1 " in line:
                             result["practice_entry"] = True
+                        if "TEAMSEL step" in line:
+                            match = re.search(r"\bteams=(\d+)/(\d+)", line)
+                            if match:
+                                result["teamsel_teams"] = [int(match.group(1)), int(match.group(2))]
                         if "ENGINE 38560 ENTER" in line:
                             result["engine_entry"] = True
                         if "ENGINE 38560 LEAVE" in line:
@@ -570,10 +575,33 @@ def main():
                         set_pad("NONE")
                         running = running and wait(0.25)
                 if args.start1 and running:
+                    team_sent = False
                     for _ in range(4):
                         if not running: break
                         set_pad("A"); running = wait(0.5)
                         set_pad("NONE"); running = running and wait(2.0)
+                        # the cadence walks through Team Select: send --team-script there
+                        if running and args.team_script and result["team_select"] and not team_sent:
+                            team_sent = True
+                            for _tok in args.team_script.replace(" ", "").split(","):
+                                if not running or not _tok:
+                                    break
+                                # BUTTON>SIDE:TEAM presses until Team Select shows that team on that side
+                                # (0 = the first team of its log line, 1 = the second; needs XBE_TRACE_TEAMSEL)
+                                _target = None
+                                if ">" in _tok:
+                                    _tok, _t = _tok.split(">", 1)
+                                    _side, _team = _t.split(":")
+                                    _target = (int(_side), int(_team))
+                                _name, _, _gap = _tok.partition("@")
+                                for _press in range(400 if _target else 1):
+                                    if _target and (result.get("teamsel_teams") or [0, 0])[_target[0]] == _target[1]:
+                                        break
+                                    # a short press: held longer, Team Select's lists repeat
+                                    set_pad(_name); running = wait(0.15)
+                                    set_pad("NONE"); running = running and wait(max(0.1, float(_gap or 0.8) - 0.15))
+                                    if not running:
+                                        break
                     if running:
                         running = wait(4.2)
                         set_pad(args.start1_button); running = wait(0.5)
