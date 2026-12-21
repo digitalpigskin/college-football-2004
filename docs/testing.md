@@ -52,6 +52,11 @@ there on.
 - `NCAA_HEADLESS=1` (with `SDL_VIDEODRIVER=dummy`) runs without a window; `scripts/run-headless.sh`
   sets this up.
 - `XBE_CAPTURE_DIR`, `XBE_VK_CAPTURE_EVERY` and `XBE_VK_CAPTURE_FROM` save frames.
+- With a window, the play route's faster game clock (`XBE_TIME_SCALE_STAGE2`, 2 by default) stops the
+  window updating: from the switch at the first engine entry (around the pregame loading screen) it keeps
+  its last picture. Vulkan presents nothing while the game clock runs above real time, so that vsync can't
+  hold the game to the display's rate. The frames still render, and captures show them. To watch a
+  scripted run, set `XBE_TIME_SCALE_STAGE2=1`.
 - `XBE_VK_TRACE_PACING=1` logs frame timing; add `XBE_VK_TRACE_GPU_TIME=1` for GPU time per present.
   When measuring pacing:
   - the present right after a periodic capture is stalled by the capture's readback
