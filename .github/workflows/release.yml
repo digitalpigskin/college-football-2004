@@ -20,26 +20,18 @@ env:
   LLVM_VERSION: 22.1.8
 
 jobs:
-  linux:
-    name: package (Linux)
+  # the player's compiler: LLVM's own clang; lld built here without libxml2 and with libstdc++ linked in, since
+  # LLVM's lld needs a libxml2 that not every distribution has. A job of its own, so that its cache is saved even
+  # when packaging fails.
+  toolchain-linux:
+    name: toolchain (Linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v7
-      - name: Check out the SDK submodule
-        run: git submodule update --init --depth 1
-      - name: Install build tools and SDL's build dependencies
+      - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld cmake ninja-build python3 libvulkan-dev zlib1g-dev \
-            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libxtst-dev \
-            libwayland-dev libxkbcommon-dev wayland-protocols libdecor-0-dev libegl-dev \
-            libpulse-dev libpipewire-0.3-dev libasound2-dev libudev-dev libdbus-1-dev
-      - name: Vulkan headers
-        run: scripts/dev-setup.sh
-
-      # the player's compiler: LLVM's own clang; lld built here without libxml2 and with libstdc++ linked in,
-      # since LLVM's lld needs a libxml2 that not every distribution has
+          sudo apt-get install -y clang lld cmake ninja-build
       - name: Cache the toolchain
         id: toolchain
         uses: actions/cache@v4
@@ -69,8 +61,34 @@ jobs:
           strip toolchain-linux/ld.lld
           rm -rf llvm.tar.xz src.tar.xz LLVM-$LLVM_VERSION-Linux-X64 llvm-project-$LLVM_VERSION.src lld-build
 
+  linux:
+    name: package (Linux)
+    needs: [toolchain-linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check out the SDK submodule
+        run: git submodule update --init --depth 1
+      - name: Install build tools and SDL's build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld cmake ninja-build python3 libvulkan-dev zlib1g-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libxtst-dev \
+            libwayland-dev libxkbcommon-dev wayland-protocols libdecor-0-dev libegl-dev \
+            libpulse-dev libpipewire-0.3-dev libasound2-dev libudev-dev libdbus-1-dev
+      - name: Vulkan headers (the version scripts/dev-setup.sh fetches)
+        run: |
+          tag=$(sed -n 's/^VULKAN_TAG="\(.*\)"/\1/p' scripts/dev-setup.sh)
+          git clone -q --branch "$tag" --depth 1 https://github.com/KhronosGroup/Vulkan-Headers.git vulkan-headers
+      - name: Restore the toolchain
+        uses: actions/cache/restore@v4
+        with:
+          path: toolchain-linux
+          key: toolchain-linux-${{ env.LLVM_VERSION }}-ubuntu-24.04
+          fail-on-cache-miss: true
       - name: Configure
-        run: cmake --preset linux-dist -DVulkan_INCLUDE_DIR=$PWD/vendor/vulkan-headers/include
+        run: cmake --preset linux-dist -DVulkan_INCLUDE_DIR=$PWD/vulkan-headers/include
       - name: Build
         run: cmake --build --preset linux-dist
       - name: Package
