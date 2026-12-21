@@ -26,7 +26,12 @@ top of a drive), then the files that fit, then the folders, then the entry that 
 (**Use this folder**, **Save it here**) where the mode has one. Each file says what it is at its right ("Disc
 image", "Extracted game", "Spreadsheet"). The focus starts on the file most likely wanted: the game in use if
 it's in the folder, otherwise the first disc image (before a `default.xbe` beside it). With a mouse, click a row,
-a folder in the trail, or any button in the hint band (it does what that button does).
+a folder in the trail, or any button in the hint band (it does what that button does). On a touch screen, drag
+the list to scroll it and tap a row to open it (it opens when the finger lifts, not after a drag).
+
+The hint band shows the buttons of whatever was used last: the pad's (A, B, LB RB) after a pad press, the
+keyboard's (Enter, Esc, PgUp PgDn) after a key press, a click or a mouse move. Before any input it shows the
+pad's on the TV and Handheld interfaces and the keyboard's on Desktop. A touch doesn't change it.
 
 | Button | Does |
 |---|---|

@@ -49,15 +49,15 @@ code is the reference.
 | `XBE_FONT_ZALWAYS` | setting | `sdk/runtime/gpu/vulkan.cpp:2870` |  |
 | `XBE_FULL_WIDTH` | setting | `sdk/runtime/gpu/d3d12.cpp:1456` (+1 files) | ---- targets ---- Hor+ ultrawide widening: at app::HostAspect() (wider than 16:9, ultrawide on) the frame target is built wider than the guest's buffer by th... |
 | `XBE_HEADLESS` | setting | `sdk/runtime/app/game_module.cpp:369` (+2 files) | a window of the game's look while the build runs; false when it cannot open one (the build goes on without it) |
-| `XBE_LAUNCHER_KEYS` | setting | `sdk/runtime/app/launcher_sdl.cpp:52` | e.g. down,a,pad_b |
-| `XBE_LAUNCHER_PICK` | setting | `sdk/runtime/app/launcher_sdl.cpp:127` | e.g. /games/disc.iso\|/tmp/roster.csv |
-| `XBE_LAUNCHER_SHOT` | capture | `sdk/runtime/app/launcher_sdl.cpp:212` | a folder for the BMPs |
+| `XBE_LAUNCHER_KEYS` | setting | `sdk/runtime/app/launcher_sdl.cpp:53` | e.g. down,a,pad_b |
+| `XBE_LAUNCHER_PICK` | setting | `sdk/runtime/app/launcher_sdl.cpp:146` | e.g. /games/disc.iso\|/tmp/roster.csv |
+| `XBE_LAUNCHER_SHOT` | capture | `sdk/runtime/app/launcher_sdl.cpp:231` | a folder for the BMPs |
 | `XBE_MSAA_AB` | setting | `sdk/runtime/gpu/d3d12.cpp:1679` (+1 files) | A/B (diagnostic): single-sampled on even blocks of n presents; a block's first frames may show the other mode's leftovers where the title draws over last fra... |
 | `XBE_MUTE` | setting | `sdk/runtime/audio/sdl_audio.cpp:207` |  |
 | `XBE_NO_CALLBACK_ABI` | disable | `sdk/runtime/cpu/dispatch.cpp:96` |  |
 | `XBE_NO_CS_SPIN` | disable | `sdk/runtime/kernel/xboxkrnl.cpp:163` |  |
 | `XBE_NO_DEPTH_3D` | disable | `sdk/runtime/xdk/d3d8.cpp:1706` |  |
-| `XBE_NO_LAUNCHER` | disable | `sdk/runtime/app/launcher_sdl.cpp:151` | XBE_NO_LAUNCHER=1: straight into the game, as with --game |
+| `XBE_NO_LAUNCHER` | disable | `sdk/runtime/app/launcher_sdl.cpp:170` | XBE_NO_LAUNCHER=1: straight into the game, as with --game |
 | `XBE_NO_QUAD` | disable | `sdk/runtime/gpu/vulkan.cpp:2428` |  |
 | `XBE_NO_STATE_DIRTY` | disable | `sdk/runtime/gpu/render_thread.cpp:551` |  |
 | `XBE_NO_SURFACE_CACHE` | disable | `sdk/runtime/gpu/vulkan.cpp:2030` |  |
