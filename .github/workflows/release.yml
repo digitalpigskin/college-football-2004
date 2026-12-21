@@ -102,10 +102,104 @@ jobs:
           path: dist/NCAA2004-linux-x64.tar.gz
           compression-level: 0
 
+  windows:
+    name: package (Windows)
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      VULKAN_SDK_VERSION: 1.4.363.0
+      # the DirectXShaderCompiler commit that SDK's dxcompiler.dll was built from (for its license text)
+      DXC_COMMIT: 01b62ad47db7dee3dd33f90e7339cf9e860b3f93
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check out the SDK submodule
+        run: git submodule update --init --depth 1
+      - name: MSVC environment (clang links against the MSVC runtime and Windows SDK)
+        uses: ilammy/msvc-dev-cmd@v1
+
+      # Vulkan: the loader's import library, and DXC (its headers, and dxcompiler.dll, which ships beside the exe)
+      - name: Cache the Vulkan SDK
+        id: vulkan
+        uses: actions/cache@v4
+        with:
+          path: C:\VulkanSDK
+          key: vulkan-sdk-${{ env.VULKAN_SDK_VERSION }}-windows
+      - name: Install the Vulkan SDK
+        if: steps.vulkan.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          curl -sSfL -o vulkansdk.exe \
+            https://sdk.lunarg.com/sdk/download/$VULKAN_SDK_VERSION/windows/vulkansdk-windows-X64-$VULKAN_SDK_VERSION.exe
+          ./vulkansdk.exe --root "C:\\VulkanSDK\\$VULKAN_SDK_VERSION" --accept-licenses --default-answer \
+            --confirm-command install
+          rm vulkansdk.exe
+      - name: Point VULKAN_SDK at it
+        run: echo "VULKAN_SDK=C:\\VulkanSDK\\$VULKAN_SDK_VERSION" >> "$GITHUB_ENV"
+
+      # the player's compiler: LLVM's own clang.exe and lld-link.exe, which need only Windows' own DLLs
+      - name: Cache the toolchain
+        id: toolchain
+        uses: actions/cache@v4
+        with:
+          path: toolchain-windows
+          key: toolchain-windows-${{ env.LLVM_VERSION }}
+      - name: Fetch the toolchain
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          base=https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM_VERSION
+          dir=clang+llvm-$LLVM_VERSION-x86_64-pc-windows-msvc
+          curl -sSfL -o llvm.tar.xz $base/$dir.tar.xz
+          tar -xJf llvm.tar.xz $dir/bin/clang.exe $dir/bin/lld-link.exe
+          curl -sSfL -o src.tar.xz $base/llvm-project-$LLVM_VERSION.src.tar.xz
+          tar -xJf src.tar.xz llvm-project-$LLVM_VERSION.src/llvm/LICENSE.TXT
+          mkdir -p toolchain-windows
+          cp $dir/bin/clang.exe $dir/bin/lld-link.exe toolchain-windows/
+          cp llvm-project-$LLVM_VERSION.src/llvm/LICENSE.TXT toolchain-windows/
+          rm -rf llvm.tar.xz src.tar.xz $dir llvm-project-$LLVM_VERSION.src
+
+      - name: Configure
+        run: cmake --preset dist
+      - name: Build
+        run: cmake --build --preset dist
+      # the C++ runtime the exe (and the game module) link against, beside the exe, so a PC without the
+      # Visual C++ Redistributable can run it; package_split.py ships every .dll beside the exe
+      - name: C++ runtime
+        run: |
+          set -euo pipefail
+          crt=$(ls -d "$(cygpath -u "$VCToolsRedistDir")"/x64/Microsoft.VC14*.CRT | head -1)
+          cp "$crt"/msvcp140.dll "$crt"/vcruntime140.dll "$crt"/vcruntime140_1.dll out/build/dist/
+          ls out/build/dist/*.dll
+      # dxcompiler.dll ships beside the exe; the Vulkan SDK carries no license text for it, so take DXC's own
+      # from the commit this SDK's dxcompiler.dll was built from (its version resource: 1.9.0.5512, 01b62ad47)
+      - name: DXC license
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/microsoft/DirectXShaderCompiler/$DXC_COMMIT
+          mkdir -p notices
+          curl -sSfL -o notices/LICENSE-dxc.txt $base/LICENSE.TXT
+          curl -sSfL -o notices/ThirdPartyNotices-dxc.txt $base/ThirdPartyNotices.txt
+          ls out/build/dist/*.dll
+      - name: Package
+        run: |
+          python sdk/tools/release/package_split.py --build out/build/dist --exe NCAA2004 \
+            --clang toolchain-windows/clang.exe --lld toolchain-windows/lld-link.exe \
+            --llvm-license toolchain-windows/LICENSE.TXT \
+            --add README.md LICENSE sdk/THIRD_PARTY.txt notices/LICENSE-dxc.txt notices/ThirdPartyNotices-dxc.txt \
+            --out dist/NCAA2004-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NCAA2004-windows-x64
+          path: dist/NCAA2004-windows-x64.zip
+          compression-level: 0
+
   publish:
     name: attach to the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux]
+    needs: [linux, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
