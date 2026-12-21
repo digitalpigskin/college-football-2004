@@ -56,7 +56,7 @@ has a `device:` line with the signals used.
 | Steam Deck, Desktop Mode | the same, outside gamescope | a window | as Gaming Mode | yes |
 | Handheld (PC) | the firmware's product name (ROG Ally, Legion Go, Claw, AYANEO, OneXPlayer): on Windows always, on Linux under gamescope or Big Picture | full screen | removable drives, home, Downloads | no |
 
-Not yet confirmed on a real Deck, handheld or Big Picture.
+Confirmed on a Steam Deck in Gaming Mode (`v0.2.0`): the detected profile, full screen, the pad hints, the microSD place and touch. Not yet confirmed on a PC handheld or in Big Picture.
 
 Only folders and the files that fit are listed: disc images and xbe files for the game, CSV files for the names.
 Hidden entries are left out: names starting with `.` or `$`, and on Windows anything with the hidden or system

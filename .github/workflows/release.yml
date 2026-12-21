@@ -34,7 +34,7 @@ jobs:
           sudo apt-get install -y clang lld cmake ninja-build
       - name: Cache the toolchain
         id: toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: toolchain-linux
           key: toolchain-linux-${{ env.LLVM_VERSION }}-ubuntu-24.04
@@ -82,7 +82,7 @@ jobs:
           tag=$(sed -n 's/^VULKAN_TAG="\(.*\)"/\1/p' scripts/dev-setup.sh)
           git clone -q --branch "$tag" --depth 1 https://github.com/KhronosGroup/Vulkan-Headers.git vulkan-headers
       - name: Restore the toolchain
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: toolchain-linux
           key: toolchain-linux-${{ env.LLVM_VERSION }}-ubuntu-24.04
@@ -96,7 +96,7 @@ jobs:
           python3 sdk/tools/release/package_split.py --build out/build/linux-dist --exe NCAA2004 \
             --clang toolchain-linux/clang --lld toolchain-linux/ld.lld --llvm-license toolchain-linux/LICENSE.TXT \
             --add README.md LICENSE sdk/THIRD_PARTY.txt --out dist/NCAA2004-linux-x64.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: NCAA2004-linux-x64
           path: dist/NCAA2004-linux-x64.tar.gz
@@ -123,7 +123,7 @@ jobs:
       # Vulkan: the loader's import library, and DXC (its headers, and dxcompiler.dll, which ships beside the exe)
       - name: Cache the Vulkan SDK
         id: vulkan
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: C:\VulkanSDK
           key: vulkan-sdk-${{ env.VULKAN_SDK_VERSION }}-windows
@@ -142,7 +142,7 @@ jobs:
       # the player's compiler: LLVM's own clang.exe and lld-link.exe, which need only Windows' own DLLs
       - name: Cache the toolchain
         id: toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: toolchain-windows
           key: toolchain-windows-${{ env.LLVM_VERSION }}
@@ -190,7 +190,7 @@ jobs:
             --llvm-license toolchain-windows/LICENSE.TXT \
             --add README.md LICENSE sdk/THIRD_PARTY.txt notices/LICENSE-dxc.txt notices/ThirdPartyNotices-dxc.txt \
             --out dist/NCAA2004-windows-x64.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: NCAA2004-windows-x64
           path: dist/NCAA2004-windows-x64.zip
@@ -204,7 +204,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: dist
           merge-multiple: true
