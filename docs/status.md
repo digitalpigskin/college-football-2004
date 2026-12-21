@@ -55,7 +55,6 @@ sound output. Those runs were headless.
 
 ## Open
 
-- Commentary can go silent for minutes in long sessions (#4). Scripted games haven't reproduced it.
 - Occasional short hitches during play, at the snap: the game's own CPU work (#3). Pregame scene-cut
   hitches are fixed.
 - The ball can flicker and grow at the catch in instant replays (#5).
