@@ -57,7 +57,6 @@ sound output. Those runs were headless.
 
 - Occasional short hitches during play, at the snap: the game's own CPU work (#3). Pregame scene-cut
   hitches are fixed.
-- The ball can flicker and grow at the catch in instant replays (#5).
 - Distant yard lines shimmer as the camera pans, on both renderers: aliasing of lines thinner than a pixel. The opt-in `msaa` setting (off by default) fixes it on both renderers.
 - Not exercised: memory units, stick clicks, and comparison with real hardware.
 
