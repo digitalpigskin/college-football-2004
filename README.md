@@ -67,7 +67,8 @@ On offense, pick a play on the play-call screen with the button shown beside it.
 The recomp opens to a launcher in the style of the game's menus. It's where you choose your disc image or
 game folder, set up custom rosters, change settings and start the game. `--game <path>` skips it. Render scale
 is a percentage of the display's height, and Graphics shows the size it draws at (for example 150% on a 1440p
-display draws 3840 × 2160 at 16:9). See
+display draws 3840 × 2160 at 16:9). The picture is 16:9 at most: on an ultrawide display (21:9, 32:9)
+it stays 16:9 with black bars at the sides, and wider-than-16:9 widening isn't supported. See
 [docs/launcher.md](docs/launcher.md).
 
 ## Custom rosters
