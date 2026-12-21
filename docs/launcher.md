@@ -11,7 +11,7 @@ does not need focus for that.
 | Home | **Play** boots the game. **Game disc** chooses it. **Player names** sets up names for the players. **Settings**, **Graphics**, **Exit** |
 | Game disc | The disc in use, and **Choose another...**, which opens the file browser for a disc image (.iso / .xiso) or the folder it was extracted to. A file or folder dropped on the window works too |
 | Player names | **Save a blank names sheet...** (choose a folder, saved as `roster-template.csv`), **Load a filled sheet...** (choose the CSV), **Reset to default names** (select twice), as in [rosters.md](rosters.md) |
-| Settings | Frame rate (60, or 30 if the game stutters), the frame rate counter, texture packs; on Windows also the renderer |
+| Settings | Frame rate (60, or 30 if the game stutters), the frame rate counter, texture packs, the interface (below); on Windows also the renderer |
 | Graphics | Display mode, aspect ratio, render scale, anti-aliasing, texture filtering, v-sync, and **Recommended settings**, which checks this PC again |
 
 Settings are saved as soon as they change ("Saved automatically" in the hint band). On the first start, once the game
@@ -34,8 +34,24 @@ a folder in the trail, or any button in the hint band (it does what that button 
 | LB / RB (or D-pad left, right; PgUp / PgDn) | a page up or down |
 | A | open a folder, or choose the file or the folder entry |
 | B | up a folder; from the top of a drive to the places; from the places back out |
-| X / F2 | the places: last folder used, where your game is, home and its Desktop, Documents, Downloads and Games, this program's folder, and each drive (Windows: the drive letters from the system's list, read without touching the media, so an empty card reader or a disconnected network drive can't stall it; Linux: removable drives and `/`) |
-| Y / F3 | the system's own file picker instead, for a mouse |
+| X / F2 | the places: last folder used, where your game is, home and its Desktop, Documents, Downloads and Games, this program's folder, and each drive (Windows: the drive letters from the system's list, read without touching the media, so an empty card reader or a disconnected network drive can't stall it; Linux: removable drives and `/`). The order follows the interface (below) |
+| Y / F3 | the system's own file picker instead, for a mouse; not offered on the Handheld interface, nor on TV while full screen |
+
+### Interface
+
+The menu detects the device it runs on and fits itself to it. Settings → **Interface** (Auto, Desktop, TV,
+Handheld; `interface` in `settings.toml`) overrides the guess, and its panel shows what was detected. The log
+has a `device:` line with the signals used.
+
+| Interface | Detected from | Window | Places first | System file picker |
+|---|---|---|---|---|
+| Desktop | anything else | a window | as above | yes |
+| TV | Steam Big Picture (`SteamGamepadUI=1`, `SteamTenfoot=1`), or a gamescope session on a machine that is not a handheld | full screen | removable drives | only while windowed |
+| Handheld (Steam Deck, Gaming Mode) | `SteamDeck=1` or the firmware's Valve Jupiter / Galileo, under gamescope | full screen | microSD cards, Internal Storage, Downloads, `Emulation/roms/xbox` on a card or in home | no |
+| Steam Deck, Desktop Mode | the same, outside gamescope | a window | as Gaming Mode | yes |
+| Handheld (PC) | the firmware's product name (ROG Ally, Legion Go, Claw, AYANEO, OneXPlayer): on Windows always, on Linux under gamescope or Big Picture | full screen | removable drives, home, Downloads | no |
+
+Not yet confirmed on a real Deck, handheld or Big Picture.
 
 Only folders and the files that fit are listed: disc images and xbe files for the game, CSV files for the names.
 Hidden entries are left out: names starting with `.` or `$`, and on Windows anything with the hidden or system
