@@ -93,6 +93,8 @@ jobs:
         shell: bash
     env:
       VULKAN_SDK_VERSION: 1.4.363.0
+      # the DirectXShaderCompiler commit that SDK's dxcompiler.dll was built from (for its license text)
+      DXC_COMMIT: 01b62ad47db7dee3dd33f90e7339cf9e860b3f93
     steps:
       - uses: actions/checkout@v7
       - name: Check out the SDK submodule
@@ -153,12 +155,23 @@ jobs:
           crt=$(ls -d "$(cygpath -u "$VCToolsRedistDir")"/x64/Microsoft.VC14*.CRT | head -1)
           cp "$crt"/msvcp140.dll "$crt"/vcruntime140.dll "$crt"/vcruntime140_1.dll out/build/dist/
           ls out/build/dist/*.dll
+      # dxcompiler.dll ships beside the exe; the Vulkan SDK carries no license text for it, so take DXC's own
+      # from the commit this SDK's dxcompiler.dll was built from (its version resource: 1.9.0.5512, 01b62ad47)
+      - name: DXC license
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/microsoft/DirectXShaderCompiler/$DXC_COMMIT
+          mkdir -p notices
+          curl -sSfL -o notices/LICENSE-dxc.txt $base/LICENSE.TXT
+          curl -sSfL -o notices/ThirdPartyNotices-dxc.txt $base/ThirdPartyNotices.txt
+          ls out/build/dist/*.dll
       - name: Package
         run: |
           python sdk/tools/release/package_split.py --build out/build/dist --exe NCAA2004 \
             --clang toolchain-windows/clang.exe --lld toolchain-windows/lld-link.exe \
             --llvm-license toolchain-windows/LICENSE.TXT \
-            --add README.md LICENSE sdk/THIRD_PARTY.txt --out dist/NCAA2004-windows-x64.zip
+            --add README.md LICENSE sdk/THIRD_PARTY.txt notices/LICENSE-dxc.txt notices/ThirdPartyNotices-dxc.txt \
+            --out dist/NCAA2004-windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: NCAA2004-windows-x64
