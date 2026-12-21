@@ -55,8 +55,8 @@ sound output. Those runs were headless.
 
 ## Open
 
-- Occasional short hitches during play, at the snap: the game's own CPU work (#3). Pregame scene-cut
-  hitches are fixed.
+- One dropped frame at each cut between plays, from the game's own CPU work there (#3): 34–39 ms frames on a
+  Ryzen 5 5600X, 39–43 ms on a Ryzen 3 2200G. Pregame scene-cut hitches are fixed.
 - Distant yard lines shimmer as the camera pans, on both renderers: aliasing of lines thinner than a pixel. The opt-in `msaa` setting (off by default) fixes it on both renderers.
 - Not exercised: memory units, stick clicks, and comparison with real hardware.
 
