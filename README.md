@@ -39,7 +39,7 @@ Details, how they were checked and what is open: [docs/status.md](docs/status.md
 
 ## Controls
 
-A gamepad works as the original Xbox controller. Player 1 is the first pad plugged in, and pads can be plugged in or removed while the game runs.
+A gamepad works as the original Xbox controller: Xbox, PlayStation, Switch Pro and most other pads SDL knows, up to four players. Pads can be plugged in or removed while the game runs. Each pad takes the lowest free port (player 1 to 4) and keeps it. A pad that disconnects, such as a wireless pad going to sleep, gets the same port back when it returns, and a newly connected pad doesn't take that port while a free one remains.
 
 | Xbox controller | Xbox-style pad | Keyboard and mouse (player 1) |
 | --- | --- | --- |
@@ -53,6 +53,10 @@ A gamepad works as the original Xbox controller. Player 1 is the first pad plugg
 | Left / right stick click | left / right stick click | Shift / Ctrl, or the middle mouse button |
 
 The keyboard and a pad on player 1 can be used together. Keys only count while the game window has focus. The game's own on-screen prompts name the Xbox buttons; this table translates them.
+
+**Steam.** Started from Steam with Steam Input on, pads come through Steam Input, and the log's `input: controller N plugged in` line ends with `Steam Input` for them. With Steam Input off, or started outside Steam, the pads are read directly. Steam Input is not yet checked on real hardware (#12).
+
+**A pad that isn't recognised** is named in the log (`has no controller mapping`) with its GUID. Add a line for it, in SDL's `gamecontrollerdb.txt` format, to a `gamecontrollerdb.txt` file beside `settings.toml`, or map it in Steam Input.
 
 To quit from a controller, hold L + R + Back + Start on the main menu for half a second; the menu's button bar shows it as EXIT. The combo closes the program. It works only on the main menu, so it can't end a game in progress: to leave one, pause with Start, choose Quit Game to return to the main menu, then hold the combo. Closing the window also quits.
 
