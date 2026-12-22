@@ -6,7 +6,7 @@ check it. Every switch is off when unset unless the last section says otherwise.
 Descriptions are the code comment that names the switch, where there is one; the
 code is the reference.
 
-186 switches.
+187 switches.
 
 | Switch | Kind | First read | Description |
 | --- | --- | --- | --- |
@@ -53,6 +53,7 @@ code is the reference.
 | `XBE_LAUNCHER_PICK` | setting | `sdk/runtime/app/launcher_sdl.cpp:153` | e.g. /games/disc.iso\|/tmp/roster.csv |
 | `XBE_LAUNCHER_SHOT` | capture | `sdk/runtime/app/launcher_sdl.cpp:238` | a folder for the BMPs |
 | `XBE_MSAA_AB` | setting | `sdk/runtime/gpu/d3d12.cpp:1681` (+1 files) | A/B (diagnostic): single-sampled on even blocks of n presents; a block's first frames may show the other mode's leftovers where the title draws over last fra... |
+| `XBE_MSAA_FORCE_DEPTH` | force | `sdk/runtime/gpu/d3d12.cpp:4561` | XBE_MSAA_FORCE_DEPTH=1 (diagnostic): resolve every multisampled depth buffer at each present, for titles that |
 | `XBE_MUTE` | setting | `sdk/runtime/audio/sdl_audio.cpp:207` |  |
 | `XBE_NO_CALLBACK_ABI` | disable | `sdk/runtime/cpu/dispatch.cpp:96` |  |
 | `XBE_NO_CS_SPIN` | disable | `sdk/runtime/kernel/xboxkrnl.cpp:163` |  |
@@ -164,8 +165,8 @@ code is the reference.
 | `XBE_VIS_ASYNC` | setting | `sdk/runtime/gpu/d3d12.cpp:1231` (+1 files) | XBE_VIS_ASYNC=0: visibility reports wait for the GPU, as before college-football-2004#8 |
 | `XBE_VIS_DROP` | setting | `sdk/runtime/xdk/d3d8.cpp:1864` | XBE_VIS_DROP=1 (diagnostic) drops the visibility methods entirely, |
 | `XBE_VIS_LEGACY` | setting | `sdk/runtime/gpu/vulkan.cpp:1076` | XBE_VIS_LEGACY=1 (diagnostic) leaves every report pending, the pre-fix |
-| `XBE_VK_CAPTURE_EVERY` | capture | `sdk/runtime/gpu/d3d12.cpp:4978` (+1 files) |  |
-| `XBE_VK_CAPTURE_FROM` | capture | `sdk/runtime/gpu/d3d12.cpp:4979` (+1 files) | XBE_VK_CAPTURE_FROM also gates XBE_VK_DEBUG_DRAW, so a late scene can be logged at full speed until then. |
+| `XBE_VK_CAPTURE_EVERY` | capture | `sdk/runtime/gpu/d3d12.cpp:4984` (+1 files) |  |
+| `XBE_VK_CAPTURE_FROM` | capture | `sdk/runtime/gpu/d3d12.cpp:4985` (+1 files) | XBE_VK_CAPTURE_FROM also gates XBE_VK_DEBUG_DRAW, so a late scene can be logged at full speed until then. |
 | `XBE_VK_DEBUG` | debug | `sdk/runtime/gpu/vulkan.cpp:90` | ---- XBE_VK_DEBUG: validation layer + debug-utils messenger (mirrors XBE_D3D12_DEBUG) ---- |
 | `XBE_VK_DEBUG_DRAW` | debug | `sdk/runtime/gpu/vulkan.cpp:3347` |  |
 | `XBE_VK_DEBUG_MOTION` | debug | `sdk/runtime/gpu/d3d12.cpp:514` (+1 files) |  |
