@@ -996,9 +996,9 @@ bool BuildFromConsole(const DiscData& disc, const std::vector<uint8_t>& file, Sa
 
 namespace {
 
-// A created school: the team, its playbook, players, depth chart, stadium and uniforms. The save's own database is
+// A created school: the team, its color palette, players, depth chart, stadium and uniforms. The save's own database is
 // kept whole. The disc has no empty one to compare with, so its tables are known by their size and the checksum of
-// their field definitions, the same on the Xbox and the PS2.
+// their field definitions, the same on all three consoles.
 bool SchoolSave(const AnyDb& from, SaveFile& save, ConsoleReport& report, std::string& error) {
     struct Known {
         const char* name;
@@ -1016,6 +1016,15 @@ bool SchoolSave(const AnyDb& from, SaveFile& save, ConsoleReport& report, std::s
     if (!same) {
         error = "this created school is laid out differently: it is from another game or another year";
         return false;
+    }
+    // the palette (CTPL's 64 colors) is the one thing the GameCube version keeps in another byte order than its numbers
+    if (from.big) {
+        uint8_t* r = db.Record(db.Tables()[1], 0);
+        for (const Field& f : db.Tables()[1].fields)
+            if (f.bits == 32) {
+                const uint32_t v = GetInt(r, f);
+                SetInt(r, f, v >> 24 | (v >> 8 & 0xFF00) | (v << 8 & 0xFF0000) | v << 24);
+            }
     }
     // the same trust as with a roster: what the game is given has to hold together
     const Table &team = db.Tables()[0], &players = db.Tables()[2], &depth = db.Tables()[3];

@@ -45,7 +45,8 @@ The file is a roster saved by NCAA Football 2004 (USA), as it was copied off the
 - A names sheet starts from the game's default roster, so loading one after a console roster replaces it.
 
 **Checked with** an Xbox save, a PS2 `.psv`, a PS2 `.max` and a GameCube `.gcs`: every field of the imported roster
-equals the source, and the game shows the names. Whole memory cards are checked with made-up ones only.
+equals the source, and the game shows the names. Whole PS2 memory cards are checked with made-up ones only; a GameCube
+card image was checked with a created school (below).
 
 ## Created schools
 
@@ -59,7 +60,9 @@ chart. From the game's next start it's among the teams in Play Now, and under Fe
 - An Xbox save is the file `CrSchl-` and the school's abbreviation, such as `CrSchl-TIB`.
 
 **Checked with** a PS2 school (`.psv`): loaded, opened in Create-A-School and played with. A school the game saved here
-comes back as the same file, byte for byte. Schools from a real Xbox or a GameCube haven't been tried.
+comes back as the same file, byte for byte, and so does one the original Xbox game saved in an emulator. One the GameCube
+game saved in an emulator, read from a whole memory card, has every field and color right. `v0.3.0` gets a GameCube
+school's colors wrong: load it again with a later version.
 
 ## Dynasties
 
@@ -72,7 +75,10 @@ A Dynasty loads the same way too. It comes over whole, at the point of the seaso
 
 **Checked with** Dynasties saved here, before a season and at the end of one, in the form each console keeps them: the
 Xbox and PS2 forms come back byte for byte, and the GameCube form with every field equal. One of them was loaded in the game and
-its season simulated and saved. **A Dynasty from a real console hasn't been tried yet**, so keep the original file.
+its season simulated and saved. Also with Dynasties the original games saved in emulators: an Xbox one (the same file, byte for
+byte) and two GameCube ones, before the season and at the end of the regular one (every field equal). The later one was loaded in the game, and
+the championship week simulated. **One the PS2 game saved, one from a console itself and one several seasons long haven't
+been tried yet**, so keep the original file.
 
 ## 1. Make the template
 

@@ -100,9 +100,10 @@ the three signatures, padded to a multiple of 16 KiB.
 **The save's folder** is its name taken as one number, one 16-bit character per digit, modulo 0xFFFFFFFFFFC5, written as 12 hexadecimal
 digits. `Rost-Rost1` gives `F02F301C3DB7`.
 
-**Created schools** hold one database of 0x2708 bytes with six tables: `CTTB` the team, `CTPL` its playbook, `CTPT` up to 55 players
+**Created schools** hold one database of 0x2708 bytes with six tables: `CTTB` the team, `CTPL` its color palette, `CTPT` up to 55 players
 (as `PLAY`, one field fewer), `CTDC` the depth chart, `CTST` the stadium and `CTUN` four uniforms. The save is named after
-the school's abbreviation (`TSNA`). The tables and fields are the same on the Xbox and the PS2. The icon is entry 0 of `ICONS.DAT`;
+the school's abbreviation (`TSNA`). The tables and fields are the same on all three consoles, except that the GameCube keeps
+the 64 palette colors in `CTPL` with their four bytes reversed (`0xDAB48D00` for the Xbox's `0x008DB4DA`). The icon is entry 0 of `ICONS.DAT`;
 a roster's is 3.
 
 **Dynasty saves** hold one database of 85 tables, whose empty form is in `Data/TEMPLATE.DAT`. All 126 databases in that
