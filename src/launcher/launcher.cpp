@@ -137,7 +137,7 @@ Job Import(std::string game, std::string csv_path) {
     return j;
 }
 
-// a roster or created school saved by this game on a console, in any of the files such saves are passed around in
+// a roster, created school or Dynasty saved by this game on a console, in any of the files such saves are passed around in
 Job ImportConsole(std::string game, std::string path) {
     roster::DiscData disc;
     std::string error;
@@ -157,17 +157,24 @@ Job ImportConsole(std::string game, std::string path) {
         return {false, "Nothing loaded", {error + ".", "Nothing was changed."}};
     }
     LOGR("launcher: roster save %s: %s, \"%s\", %s, %d players, %d with first names, %d cleaned, %d save(s) in the file", path.c_str(),
-         rep.console.c_str(), rep.name.c_str(), rep.school.empty() ? "roster" : rep.school.c_str(), rep.players, rep.named, rep.cleaned,
+         rep.console.c_str(), rep.name.c_str(), rep.dynasty ? "Dynasty" : rep.school.empty() ? "roster" : rep.school.c_str(), rep.players, rep.named, rep.cleaned,
          rep.saves);
+    if (rep.dynasty) roster::Rename(save, roster::FreeName(save, "Dyn", TitleDir()));  // never over another Dynasty
     fs::path backed_up;
+    const char* const kind = rep.dynasty ? "Dynasty" : rep.school.empty() ? "roster" : "school";
     if (!roster::InstallSave(disc, save, TitleDir(), BackupDir(), backed_up, error))
-        return {false, rep.school.empty() ? "Could not save the roster" : "Could not save the school", {error}};
-    Job j{true, rep.console + (rep.school.empty() ? " roster loaded" : " school added"), {}};
+        return {false, std::string("Could not save the ") + kind, {error}};
+    Job j{true, rep.console + " " + kind + (rep.dynasty || !rep.school.empty() ? " added" : " loaded"), {}};
+    if (rep.dynasty) {
+        j.lines.push_back("It's saved as " + save.name + ", beside any others.");
+        j.lines.push_back("In the game: Game Modes, Dynasty Mode, Load.");
+        return j;
+    }
     if (!rep.school.empty()) {
         j.lines.push_back(rep.school + ", " + std::to_string(rep.players) + " players.");
         j.lines.push_back("From the next start it's among the teams in the game.");
     } else j.lines.push_back(std::to_string(rep.players) + " players, " + std::to_string(rep.named) + " with full names. The game uses it from its next start.");
-    if (rep.saves > 1) j.lines.push_back("The file holds " + std::to_string(rep.saves) + " rosters and schools. This is the first.");
+    if (rep.saves > 1) j.lines.push_back("The file holds " + std::to_string(rep.saves) + " saves. This is the first.");
     if (!backed_up.empty()) j.lines.push_back("The one it replaced was copied to roster-backups.");
     return j;
 }
@@ -303,7 +310,7 @@ const BrowseMode& ConsoleMode() {
                    {".GCS", "GameCube save"},  {".SAV", "GameCube save"}, {".RAW", "GameCube memory card"}, {".GCP", "GameCube memory card"},
                    {".ZIP", "Zip file"},       {"", "File"}};
         for (const auto& [ext, words] : b.kinds) b.extensions.push_back(ext);
-        b.help = "Pick a roster or a created school saved by this game on an Xbox, a PS2 or a GameCube. It can be inside a .zip.";
+        b.help = "Pick a roster, a created school or a Dynasty saved by this game on an Xbox, a PS2 or a GameCube. It can be inside a .zip.";
         b.history = "console-roster";
         b.dialog_name = "Console save";
         b.dialog_filters = "*";
@@ -336,8 +343,8 @@ void RostersScreen(app::Launcher&, bool input) {
     } else {
         switch (g_focus_rosters) {
         case 0:
-            lines = {{"Load a roster (names, ratings and depth charts) or a Create-A-School school saved by this game on an "
-                      "Xbox, a PS2 or a GameCube."},
+            lines = {{"Load a roster, a Create-A-School school or a Dynasty saved by this game on an Xbox, a PS2 or a "
+                      "GameCube."},
                      {""},
                      {"Files from the console or a save site work as they are, zipped or not. Anything replaced is backed "
                       "up first."}};
@@ -409,7 +416,8 @@ const menu::Game& Description() {
                     [] {
                         std::vector<Line> lines = {{g_roster_installed ? "Your roster is loaded" : "The game's own roster (no names)", kInk, true},
                                                    {""},
-                                                   {"Load a roster or a created school from an Xbox, PS2 or GameCube save, or name the players from a spreadsheet."}};
+                                                   {"Load a roster, a created school or a Dynasty from an Xbox, PS2 or GameCube save, or name the players from a "
+                                                    "spreadsheet."}};
                         if (!menu::GameFound()) lines.push_back({"Choose the game disc first: the players come from it.", kBad});
                         return lines;
                     },

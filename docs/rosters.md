@@ -11,7 +11,8 @@ two ways to change that:
 The recomp ships no names or rosters.
 
 The launcher's **Rosters** screen ([launcher.md](launcher.md)) does all of this with a controller alone.
-**Load a console save...** takes the save file, of a roster or a [created school](#created-schools). **Save a blank names sheet...** saves the template into a
+**Load a console save...** takes the save file, of a roster, a [created school](#created-schools) or a
+[Dynasty](#dynasties). **Save a blank names sheet...** saves the template into a
 folder you choose, and **Load a filled sheet...** reads it back. **Reset to the game's roster** removes a
 custom roster again, after backing it up. The same steps also run from the command line with `ncaa_roster`,
 which is built with the game (`out/build/linux-release/ncaa_roster` on Linux, `ncaa_roster.exe`
@@ -35,12 +36,12 @@ The file is a roster saved by NCAA Football 2004 (USA), as it was copied off the
 
 - **What comes over:** every player with name, number, position, class, size, looks and ratings, and every
   team's depth chart. It replaces the roster you had, after the same backup as a sheet import.
-- **What doesn't load yet:** Dynasty and settings saves, draft classes (which the game makes for Madden NFL 2004),
+- **What doesn't load:** settings saves, draft classes (which the game makes for Madden NFL 2004),
   other games and other years. The import says which it is and changes nothing. `.cbs` files aren't read; convert
   them to `.psu` or `.max` first.
 - A damaged file, or a roster that doesn't hold together (a player on no team, a depth chart naming someone who
   isn't there), is refused.
-- If a file holds several rosters or schools, such as a memory card, the first is loaded.
+- If a file holds several saves, such as a memory card, the first is loaded.
 - A names sheet starts from the game's default roster, so loading one after a console roster replaces it.
 
 **Checked with** an Xbox save, a PS2 `.psv`, a PS2 `.max` and a GameCube `.gcs`: every field of the imported roster
@@ -59,6 +60,19 @@ chart. From the game's next start it's among the teams in Play Now, and under Fe
 
 **Checked with** a PS2 school (`.psv`): loaded, opened in Create-A-School and played with. A school the game saved here
 comes back as the same file, byte for byte. Schools from a real Xbox or a GameCube haven't been tried.
+
+## Dynasties
+
+A Dynasty loads the same way too. It comes over whole, at the point of the season it was saved.
+
+- It's saved beside your own Dynasties, never over one. If its name is taken it gets the next free one (`Dyn2`), and
+  the import says which.
+- In the game: Game Modes → Dynasty Mode → Load.
+- An Xbox save is the file `Dyn-` and its name, such as `Dyn-Dyn1`.
+
+**Checked with** Dynasties saved here, before a season and at the end of one, in the form each console keeps them: the
+Xbox and PS2 forms come back byte for byte, and the GameCube form with every field equal. One of them was loaded in the game and
+its season simulated and saved. **A Dynasty from a real console hasn't been tried yet**, so keep the original file.
 
 ## 1. Make the template
 

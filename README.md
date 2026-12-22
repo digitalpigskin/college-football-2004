@@ -73,8 +73,8 @@ it stays 16:9 with black bars at the sides, and wider-than-16:9 widening isn't s
 
 ## Custom rosters
 
-The game's players are unnamed ("QB #16"). The launcher's Rosters screen, or `ncaa_roster`, loads a roster
-or a Create-A-School school saved by this game on an Xbox, a PlayStation 2 or a GameCube. It also makes a template of every player from your
+The game's players are unnamed ("QB #16"). The launcher's Rosters screen, or `ncaa_roster`, loads a roster,
+a Create-A-School school or a Dynasty saved by this game on an Xbox, a PlayStation 2 or a GameCube. It also makes a template of every player from your
 own copy of the game, and imports the names you fill in. No names ship with the project. See [docs/rosters.md](docs/rosters.md).
 
 ## Supported game version
