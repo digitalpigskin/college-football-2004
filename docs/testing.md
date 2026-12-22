@@ -69,6 +69,7 @@ there on.
 - `XBE_RNG_SEED=<hex>` pins the game's random seeds, which otherwise come from the clock. Weather, time
   of day and the crowd then match from run to run and between renderers, so comparing captures across
   runs compares like with like.
+- `XBE_WEATHER=clear|rain|snow` fixes the weather of a Play Now game in an open stadium. Snow is rare otherwise.
 
 Every switch is listed in [switches.md](switches.md), and all of them are off when unset.
 
