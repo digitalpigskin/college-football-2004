@@ -71,8 +71,11 @@ the rest are in this repo (`src/game/hooks.cpp`, `src/common/game_info.cpp`).
     overlapping triangles darkened twice and shadows on grass turned near-navy.
   - With reversed depth off, passing ties (`XBE_VK_ZLESS_AS_LEQUAL`) and a per-mesh bias
     (`XBE_VK_ZBIAS_INDEXED`) stand in.
-  - Open: with LESS, players cast no shadows on snow on either renderer; the reference emulator shows
-    them, but its depth ties aren't reliable (#6).
+  - Open: on Direct3D 12, overlapping shadows of different players still darken twice (#6).
+- **Fog a vertex program doesn't write (SDK).** The player shadow program never writes `oFog`. The
+  runtime started it at 0, full fog, so shadows on snow blended to the fog colour and all but
+  disappeared. It now starts at 1, no fog. The console carries over the fog of earlier vertices, with no
+  stable pattern for vertices fetched from memory.
 - **Immediate mode keeps attributes (SDK).** The light-flare routine (`0x202190`, called for each flare
   object from `0x1230F0`) sets the flare's fade colour before `Begin`. The runtime had kept only
   attributes written between `Begin` and `End`, so hidden flares (fade 0) drew full white, through
