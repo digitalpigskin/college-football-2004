@@ -45,8 +45,8 @@ The file is a roster saved by NCAA Football 2004 (USA), as it was copied off the
 - A names sheet starts from the game's default roster, so loading one after a console roster replaces it.
 
 **Checked with** an Xbox save, a PS2 `.psv`, a PS2 `.max` and a GameCube `.gcs`: every field of the imported roster
-equals the source, and the game shows the names. Whole PS2 memory cards are checked with made-up ones only; a GameCube
-card image was checked with a created school (below).
+equals the source, and the game shows the names. Whole memory cards were
+checked with a PS2 Dynasty and a GameCube created school (below).
 
 ## Created schools
 
@@ -76,9 +76,13 @@ A Dynasty loads the same way too. It comes over whole, at the point of the seaso
 **Checked with** Dynasties saved here, before a season and at the end of one, in the form each console keeps them: the
 Xbox and PS2 forms come back byte for byte, and the GameCube form with every field equal. One of them was loaded in the game and
 its season simulated and saved. Also with Dynasties the original games saved in emulators: an Xbox one (the same file, byte for
-byte) and two GameCube ones, before the season and at the end of the regular one (every field equal). The later one was loaded in the game, and
-the championship week simulated. **One the PS2 game saved, one from a console itself and one several seasons long haven't
-been tried yet**, so keep the original file.
+byte), two GameCube ones, before the season and at the end of the regular one (every field equal), and two PS2 ones on a whole
+memory card, before the season and during recruiting after the second one (the same databases, byte for byte). The later GameCube
+one and the later PS2 one were loaded in the game and played on from there. **One from a console itself hasn't been tried yet**,
+so keep the original file.
+
+`v0.3.0` leaves out the recruiting: a Dynasty saved during the off-season's recruiting weeks imports, but the game then says it is
+"unable to load" it. Import it again with a later version.
 
 ## 1. Make the template
 

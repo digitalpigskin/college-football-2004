@@ -106,13 +106,18 @@ the school's abbreviation (`TSNA`). The tables and fields are the same on all th
 the 64 palette colors in `CTPL` with their four bytes reversed (`0xDAB48D00` for the Xbox's `0x008DB4DA`). The icon is entry 0 of `ICONS.DAT`;
 a roster's is 3.
 
-**Dynasty saves** hold one database of 85 tables, whose empty form is in `Data/TEMPLATE.DAT`. All 126 databases in that
-file have the same tables and fields on the Xbox and GameCube discs. The file is always 0x278000 bytes, and its icon is entry 1. Its tables use
-three things a roster's don't:
+**Dynasty saves** hold one database of 85 tables (0x155CA8 bytes). One saved during the off-season's recruiting holds a second
+one after it, of 22 tables (0xA468C bytes): on the PS2 at once, on the Xbox after the first one's signature and followed by its own. Without it
+the game answers "Unable to load Dynasty". The GameCube version can't save during recruiting. The empty form of both is in
+`Data/TEMPLATE.DAT`. All 126 databases in that file have the same tables and fields on the Xbox and GameCube discs. The file is
+always 0x278000 bytes, and its icon is entry 1. Its tables use four things a roster's don't:
 - **Indexes.** Header byte +29 counts the index definitions after the last record slot, 16 bytes each: a name, two flag
   bytes (1, 1), two zero bytes, the number of the first field, and the number of fields. The table's CRC covers them and
   comes after them.
-- **Tables without records.** With bit 3 of the u32 at +4 set, the record slots aren't in the file, whatever the capacity says.
+- **Tables without records.** With bit 4 (0x10) of the u32 at +4 set, the record slots aren't in the file, whatever the capacity says.
+  Bit 3 is set in those too, but also in recruiting tables whose slots are in the file.
+- **Text after the records.** With bit 6 (0x40) set (`RCFN`, `RCLN`: the recruits' names), more data follows the slots, up
+  to the table's CRC right before the next table. The CRC covers it.
 - **Field type 1**, bytes in the record (`JJNM` in `TEAM`), placed like a string.
 
 ## The default roster on the disc

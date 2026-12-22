@@ -37,7 +37,8 @@ struct TableSpec {
     std::vector<std::vector<uint8_t>> records;
     uint32_t indexes = 0;  // index definitions after the slots
     bool stored = true;    // false: the slots are not in the file
-    size_t Size() const { return 40 + 16 * fields.size() + (stored ? size_t(capacity) * record_bytes : 0) + 16 * indexes; }
+    uint32_t extra = 0;    // bytes of text after everything else
+    size_t Size() const { return 40 + 16 * fields.size() + (stored ? size_t(capacity) * record_bytes : 0) + 16 * indexes + extra; }
 };
 
 // a DB block in the game's layout (docs/roster-format.md), CRCs filled in
@@ -58,7 +59,7 @@ std::vector<uint8_t> MakeDb(const std::vector<TableSpec>& tables) {
         Put32(b, 24 + 8 * i + 4, uint32_t(pos[i] - index_end));
         const auto& t = tables[i];
         const size_t p = pos[i];
-        Put32(b, p + 4, t.stored ? 2 : 0x1A);
+        Put32(b, p + 4, t.extra ? 0x46 : !t.stored ? 0x1A : t.name == "RCPT" ? 0xE : 2);
         b[p + 29] = uint8_t(t.indexes);
         Put32(b, p + 8, t.record_bytes);
         Put32(b, p + 12, t.record_bytes * 8 - 1);
@@ -74,7 +75,8 @@ std::vector<uint8_t> MakeDb(const std::vector<TableSpec>& tables) {
         }
         const size_t data = p + 40 + 16 * t.fields.size();
         for (size_t r = 0; r < t.records.size(); r++) std::memcpy(b.data() + data + r * t.record_bytes, t.records[r].data(), t.record_bytes);
-        for (size_t k = 0, x = p + t.Size() - 16 * t.indexes; k < t.indexes; k++, x += 16)
+        for (size_t k = 0; k < t.extra; k++) b[p + t.Size() - t.extra + k] = uint8_t(k + 1);
+        for (size_t k = 0, x = p + t.Size() - t.extra - 16 * t.indexes; k < t.indexes; k++, x += 16)
             std::memcpy(b.data() + x, "TEST\1\1", 6), Put32(b, x + 8, uint32_t(k)), Put32(b, x + 12, 1);
     }
     roster::Db db;
@@ -602,6 +604,27 @@ void TestDynasty() {
     Bytes bad = db;
     bad[bad.size() - 100] ^= 4;
     CHECK(!roster::BuildFromConsole(disc, bad, b, rep, error) && error.find("damaged") != std::string::npos);
+
+    // in the off-season a second database follows: at once on the PS2, after the first one's signature on the Xbox
+    const std::vector<TableSpec> prospects = {{"RCPT", 4, 3, kTrmp, {Team(1, 2)}}, {"RCFN", 4, 2, kTrmp, {}, 0, true, 9},
+                                              {"RCST", 4, 2, kTrmp, {}, 1}, {"RCLN", 4, 2, kTrmp, {}, 0, true, 5}};
+    std::vector<TableSpec> no_prospects = prospects;
+    no_prospects[0].records.clear(), no_prospects[0].stored = false;  // the empty one leaves the slots out
+    const Bytes second = MakeDb(prospects);
+    Bytes both = db;
+    Append(both, second);
+    CHECK(!roster::BuildFromConsole(disc, both, b, rep, error) && error.find("laid out differently") != std::string::npos);
+    Append(disc.template_dat, MakeDb(no_prospects));
+    CHECK(roster::BuildFromConsole(disc, both, b, rep, error) && rep.dynasty && rep.saves == 1 && b.bytes.size() == 0x278000);
+    const auto at = b.bytes.begin() + 0x25 + ptrdiff_t(db.size());
+    CHECK(std::equal(a.bytes.begin(), a.bytes.begin() + 0x25 + ptrdiff_t(db.size()) + 20, b.bytes.begin()));
+    CHECK(std::equal(second.begin(), second.end(), at + 20));
+    roster::SaveFile again;
+    CHECK(roster::BuildFromConsole(disc, b.bytes, again, rep, error) && rep.console == "Xbox" && again.bytes == b.bytes);
+    bad = both;
+    bad[bad.size() - 7] ^= 4;  // in the text of the last table
+    CHECK(!roster::BuildFromConsole(disc, bad, b, rep, error) && error.find("damaged") != std::string::npos);
+    CHECK(!roster::BuildFromConsole(disc, Bytes(both.begin(), both.end() - 30), b, rep, error) && error.find("damaged") != std::string::npos);
 
     // a second Dynasty gets a name of its own; the same one again keeps its name; nothing is replaced
     const fs::path dir = fs::temp_directory_path() / "ncaa_dynasty_test";
