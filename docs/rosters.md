@@ -43,10 +43,8 @@ The file is a roster saved by NCAA Football 2004 (USA), as it was copied off the
 - If a file holds several rosters, such as a memory card, the first is loaded.
 - A names sheet starts from the game's default roster, so loading one after a console roster replaces it.
 
-**Checked with** an Xbox save, a PS2 `.psv` and a PS2 `.max`: every field of the imported roster equals the
-source, and the game shows the names. For the GameCube, the format was checked against the rosters on that
-version's disc and with a converted full roster; a save made on a GameCube hasn't been tried yet. Whole memory
-cards are checked with made-up ones only.
+**Checked with** an Xbox save, a PS2 `.psv`, a PS2 `.max` and a GameCube `.gcs`: every field of the imported roster
+equals the source, and the game shows the names. Whole memory cards are checked with made-up ones only.
 
 ## 1. Make the template
 
