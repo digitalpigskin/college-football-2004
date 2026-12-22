@@ -41,7 +41,8 @@ constexpr size_t kDbHeader = 24;
 constexpr size_t kTableHeader = 40;
 constexpr size_t kFieldDef = 16;
 constexpr size_t kIndexDef = 16;
-constexpr uint32_t kNoRecords = 8;  // table flag: its record slots are not in the file
+constexpr uint32_t kNoRecords = 0x10;  // table flag: its record slots are not in the file
+constexpr uint32_t kMoreData = 0x40;   // table flag: text follows the record slots, up to the next table
 
 // Rost-Rost1 (docs/roster-format.md)
 constexpr size_t kSaveSigAt = 0x11;
@@ -205,15 +206,20 @@ struct EmptyRoster {
 
 using Records = std::vector<std::vector<uint8_t>>;
 
-// the save file around a database: the save's name and its signature, the database and its signature, zeros up to a
+// the save file around its databases: the save's name and its signature, each database and its signature, zeros up to a
 // multiple of 16 KiB and at least `least` bytes, and theirs
-std::vector<uint8_t> WrapSave(std::string_view name, const std::vector<uint8_t>& db, size_t least = 0) {
-    std::vector<uint8_t> save(std::max(least, (kSaveDbAt + db.size() + 40 + 0x3FFF) & ~size_t(0x3FFF)), 0);
+std::vector<uint8_t> WrapSave(std::string_view name, const std::vector<std::vector<uint8_t>>& dbs, size_t least = 0) {
+    size_t pad = kSaveDbAt;
+    for (const auto& db : dbs) pad += db.size() + 20;
+    std::vector<uint8_t> save(std::max(least, (pad + 20 + 0x3FFF) & ~size_t(0x3FFF)), 0);
     std::memcpy(save.data(), name.data(), std::min(name.size(), kSaveSigAt - 1));
     Sign(reinterpret_cast<const uint8_t*>(name.data()), name.size(), save.data() + kSaveSigAt);
-    std::memcpy(save.data() + kSaveDbAt, db.data(), db.size());
-    const size_t pad = kSaveDbAt + db.size() + 20;
-    Sign(db.data(), db.size(), save.data() + kSaveDbAt + db.size());
+    size_t at = kSaveDbAt;
+    for (const auto& db : dbs) {
+        std::memcpy(save.data() + at, db.data(), db.size());
+        Sign(db.data(), db.size(), save.data() + at + db.size());
+        at += db.size() + 20;
+    }
     Sign(save.data() + pad, save.size() - 20 - pad, save.data() + save.size() - 20);
     return save;
 }
@@ -233,7 +239,7 @@ bool MakeSave(EmptyRoster& r, const std::vector<uint32_t>& team_ids, const Recor
     r.db.SetCount(*r.dcht, uint32_t(depth.size()));
     r.db.SetCount(*r.play, uint32_t(players.size()));
     r.db.RefreshCrcs();
-    save = WrapSave(kSaveName, r.db.Bytes());
+    save = WrapSave(kSaveName, {r.db.Bytes()});
     return true;
 }
 
@@ -328,6 +334,11 @@ bool Db::Parse(const uint8_t* bytes, size_t size, std::string& error) {
         t.data = t.pos + kTableHeader + size_t(nfields) * kFieldDef;
         if (U32(h + 4) & kNoRecords) t.capacity = 0;
         t.tail = size_t(h[29]) * kIndexDef;
+        if (U32(h + 4) & kMoreData) {
+            const size_t next = i + 1 < index_count_ ? first - 4 + U32(bytes + index + 8 * (i + 1) + 4) : size - 4, slots = t.data + size_t(t.capacity) * t.record_bytes;
+            if (next < slots + t.tail) t.usable = false;
+            else t.tail = next - slots;
+        }
         // tables this code cannot place (other kinds of table exist in the game's data) are kept but unusable
         if (t.count > t.capacity || t.End() + 4 > size) t.usable = false;
         for (uint32_t k = 0; t.usable && k < nfields; k++) {
@@ -733,8 +744,10 @@ struct AnyDb {
         std::string name;
         size_t pos = 0, data = 0, end = 0;  // end: the checksum after the records and index definitions
         uint32_t record_bytes = 0, capacity = 0, count = 0;
+        bool stored = true, more = false;  // its record slots are in the file; text follows them
         std::vector<Field> fields;
         bool usable = true;  // false for the kinds of table a roster doesn't have, whose records are elsewhere
+        size_t Slots() const { return stored ? capacity : 0; }
     };
     const uint8_t* b = nullptr;
     size_t size = 0;
@@ -766,9 +779,10 @@ struct AnyDb {
             t.record_bytes = N32(t.pos + 8), t.capacity = N16(t.pos + 20), t.count = N16(t.pos + 22);
             const uint32_t fields = b[t.pos + 28];
             t.data = t.pos + kTableHeader + size_t(fields) * kFieldDef;
-            if (N32(t.pos + 4) & kNoRecords) t.capacity = 0;
-            const size_t end = t.end = t.data + size_t(t.capacity) * t.record_bytes + size_t(b[t.pos + 29]) * kIndexDef;
-            t.usable = t.count <= t.capacity && t.record_bytes <= size && end + 4 <= size;
+            t.stored = !(N32(t.pos + 4) & kNoRecords), t.more = (N32(t.pos + 4) & kMoreData) != 0;
+            const size_t least = t.data + t.Slots() * t.record_bytes + size_t(b[t.pos + 29]) * kIndexDef;
+            const size_t end = t.end = !t.more ? least : i + 1 < count ? index_end + N32(kDbHeader + 8 * (i + 1) + 4) : size - 4;
+            t.usable = t.count <= t.Slots() && t.record_bytes <= size && least <= end && end + 4 <= size;
             if (!t.usable) {
                 tables.push_back(std::move(t));
                 continue;
@@ -831,13 +845,13 @@ struct AnyDb {
             for (size_t i = 0; i < tables.size(); i++) {
                 const T& t = tables[i];
                 put32(kDbHeader + 8 * i), put32(kDbHeader + 8 * i + 4);
-                if (!t.usable) return false;
+                if (!t.usable || t.more) return false;
                 for (size_t at = t.pos + 4; at < t.pos + 20; at += 4) put32(at);
                 Put16(o.data() + t.pos + 20, uint16_t(N16(t.pos + 20))), Put16(o.data() + t.pos + 22, uint16_t(t.count));
                 o[t.pos + 28] = b[t.pos + 28], o[t.pos + 29] = b[t.pos + 29];
                 Put16(o.data() + t.pos + 24, uint16_t(N16(t.pos + 24))), Put16(o.data() + t.pos + 26, uint16_t(N16(t.pos + 26)));
                 // an index: its name, two flags (1, 1 in every save seen), its first field and how many
-                for (size_t at = t.data + size_t(t.capacity) * t.record_bytes; at < t.end; at += kIndexDef) {
+                for (size_t at = t.data + t.Slots() * t.record_bytes; at < t.end; at += kIndexDef) {
                     put32(at), put32(at + 8), put32(at + 12);
                     o[at + 4] = o[at + 5] = 1, o[at + 6] = o[at + 7] = 0;
                 }
@@ -1066,37 +1080,57 @@ bool SchoolSave(const AnyDb& from, SaveFile& save, ConsoleReport& report, std::s
         return false;
     }
     db.RefreshCrcs();
-    save.bytes = WrapSave(save.name, db.Bytes());
+    save.bytes = WrapSave(save.name, {db.Bytes()});
     return true;
 }
 
-// a Dynasty: one database with everything in it, compared with the empty one on the disc. What its tables say isn't
-// checked: a Dynasty is saved at any point of its year, when players without a team and the like are normal.
-constexpr size_t kDynastySize = 0x278000;  // every Dynasty's file, whatever the size of its database
-bool DynastySave(const DiscData& disc, const AnyDb& from, const SaveBlob& blob, SaveFile& save, ConsoleReport& report, std::string& error) {
-    AnyDb empty;
-    bool found = false;
-    for (size_t i = 0; !found && i + kDbHeader <= disc.template_dat.size(); i++)
-        found = std::memcmp(disc.template_dat.data() + i, kDbMagic, 4) == 0 && empty.Open(disc.template_dat, i) && IsDynasty(empty);
-    if (!found) {
-        error = "no empty Dynasty in Data/TEMPLATE.DAT";
-        return false;
-    }
-    bool same = from.tables.size() == empty.tables.size();
-    for (size_t i = 0; same && i < from.tables.size(); i++) {
-        const AnyDb::T &a = from.tables[i], &b = empty.tables[i];
+// whether two databases have the same tables with the same fields
+bool SameLayout(const AnyDb& x, const AnyDb& y) {
+    bool same = x.tables.size() == y.tables.size();
+    for (size_t i = 0; same && i < x.tables.size(); i++) {
+        const AnyDb::T &a = x.tables[i], &b = y.tables[i];
         same = a.usable && a.name == b.name && a.record_bytes == b.record_bytes && a.capacity == b.capacity && a.fields.size() == b.fields.size();
         for (size_t k = 0; same && k < a.fields.size(); k++)
             same = a.fields[k].name == b.fields[k].name && a.fields[k].type == b.fields[k].type && a.fields[k].bit == b.fields[k].bit &&
                    a.fields[k].bits == b.fields[k].bits;
     }
-    Db db;
-    std::vector<uint8_t> bytes(from.b, from.b + from.size);
-    if (same && from.big) {
-        same = from.Whole(db, error);
-        if (same) bytes = db.Bytes();
+    return same;
+}
+
+// a Dynasty: one database with everything in it, and during the off-season a second one with the recruiting. Both are
+// compared with the empty ones on the disc. What their tables say isn't checked: a Dynasty is saved at any point of its
+// year, when players without a team and the like are normal.
+constexpr size_t kDynastySize = 0x278000;  // every Dynasty's file, whatever the size of its databases
+bool DynastySave(const DiscData& disc, const AnyDb& from, const SaveBlob& blob, SaveFile& save, ConsoleReport& report, std::string& error) {
+    // the second follows the first, on the Xbox after its signature
+    AnyDb recruiting;
+    const size_t end = size_t(from.b - blob.bytes.data()) + from.size, next = report.console == "Xbox" ? end + 20 : end;
+    const bool two = next + kDbHeader <= blob.bytes.size() && std::memcmp(blob.bytes.data() + next, kDbMagic, 4) == 0;
+    if (two && (!recruiting.Open(blob.bytes, next) || !recruiting.sums_ok)) {
+        error = "the save in this file is damaged (its recruiting data is incomplete)";
+        return false;
     }
-    if (!same || kSaveDbAt + bytes.size() + 40 > kDynastySize) {
+    bool found = false, same = false, same_recruiting = !two;
+    for (size_t i = 0; i + kDbHeader <= disc.template_dat.size(); i++) {
+        AnyDb empty;
+        if (std::memcmp(disc.template_dat.data() + i, kDbMagic, 4) != 0 || !empty.Open(disc.template_dat, i)) continue;
+        if (!found && IsDynasty(empty)) found = true, same = SameLayout(from, empty);
+        same_recruiting = same_recruiting || SameLayout(recruiting, empty);
+    }
+    if (!found) {
+        error = "no empty Dynasty in Data/TEMPLATE.DAT";
+        return false;
+    }
+    std::vector<std::vector<uint8_t>> dbs;
+    size_t size = kSaveDbAt + 20;
+    for (const AnyDb* d : {&from, static_cast<const AnyDb*>(&recruiting)}) {
+        if (!same || !same_recruiting || !d->b) continue;
+        Db db;
+        if (d->big && !d->Whole(db, error)) same = false;
+        dbs.push_back(d->big ? db.Bytes() : std::vector<uint8_t>(d->b, d->b + d->size));
+        size += dbs.back().size() + 20;
+    }
+    if (!same || !same_recruiting || size > kDynastySize) {
         error = "this Dynasty is laid out differently: it is from another game or another year";
         return false;
     }
@@ -1108,7 +1142,7 @@ bool DynastySave(const DiscData& disc, const AnyDb& from, const SaveBlob& blob, 
         const std::string name(p, strnlen(p, kSaveSigAt - 1));
         if (!name.empty() && std::all_of(name.begin(), name.end(), [](char c) { return std::isalnum(uint8_t(c)); })) save.name = name;
     }
-    save.bytes = WrapSave(save.name, bytes, kDynastySize);
+    save.bytes = WrapSave(save.name, dbs, kDynastySize);
     return true;
 }
 
