@@ -17,7 +17,8 @@ names them but does not repeat them.
   running clock, penalties, scoring and quarter breaks. The left stick steers the ball carrier and the
   kick-off aim. Whole games play to the Post-Game screen.
 - **Graphics.** D3D8 on Vulkan (Linux and Windows). On Windows, `renderer = "d3d12"` in the
-  settings picks Direct3D 12 instead. It runs, but lacks several Vulkan fixes (#6).
+  settings picks Direct3D 12 instead. It matches Vulkan in every scene compared so far; snow is not yet
+  compared (#6).
   Its runs write the same pacing lines and periodic captures, so `tools/run_check.py` checks them too.
 - **Audio.** DirectSound through SDL3. Level, balance and spectrum match the reference above about
   60 Hz in menus and gameplay, and voices don't leak over long sessions. In gameplay the reference has
