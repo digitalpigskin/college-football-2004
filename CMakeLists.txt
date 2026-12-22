@@ -19,7 +19,7 @@ else()
 endif()
 # custom rosters (docs/rosters.md): the ncaa_roster tool and its tests. Host tools with no game data, so they
 # build in the host-tools configuration too; the game itself compiles src/roster through XBE_HOST_SOURCES.
-add_library(ncaa_roster_core STATIC src/roster/roster.cpp ${SDK}/runtime/kernel/disc.cpp ${SDK}/runtime/kernel/crypto.cpp)
+add_library(ncaa_roster_core STATIC src/roster/roster.cpp src/roster/unpack.cpp ${SDK}/runtime/kernel/disc.cpp ${SDK}/runtime/kernel/crypto.cpp)
 target_include_directories(ncaa_roster_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${SDK}/runtime)
 target_compile_definitions(ncaa_roster_core PUBLIC _CRT_SECURE_NO_WARNINGS)
 add_executable(ncaa_roster tools/ncaa_roster.cpp)

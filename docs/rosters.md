@@ -1,14 +1,52 @@
 # Custom rosters
 
-The game's players have no names: the rosters list them by position and number ("QB #16"). You can
-give them names by filling in a roster template and importing it. The recomp ships no names; the
-template is made from your own copy of the game, and you supply the names.
+The game's players have no names: the rosters list them by position and number ("QB #16"). There are
+two ways to change that:
 
-The launcher's **Player names** screen ([launcher.md](launcher.md)) does all of this. With a controller
-alone, **Save a blank names sheet...** saves the template into a folder you choose, and **Load a filled
-sheet...** reads it back. **Reset to default names** removes a custom roster again, after backing it up. The same steps also run from the command line with `ncaa_roster`,
+- **Load a roster saved by this game on a console**: an Xbox, a PlayStation 2 or a GameCube
+  ([below](#console-rosters)). It brings names, ratings and depth charts.
+- **Name the players yourself**, by filling in a roster template and importing it. The template is made
+  from your own copy of the game.
+
+The recomp ships no names or rosters.
+
+The launcher's **Rosters** screen ([launcher.md](launcher.md)) does all of this with a controller alone.
+**Load a console roster...** takes the save file. **Save a blank names sheet...** saves the template into a
+folder you choose, and **Load a filled sheet...** reads it back. **Reset to the game's roster** removes a
+custom roster again, after backing it up. The same steps also run from the command line with `ncaa_roster`,
 which is built with the game (`out/build/linux-release/ncaa_roster` on Linux, `ncaa_roster.exe`
 beside `NCAA2004.exe` on Windows). The commands follow.
+
+## Console rosters
+
+```sh
+ncaa_roster check  assets my-save.zip      # what is in the file; changes nothing
+ncaa_roster import assets my-save.zip      # writes the roster save
+```
+
+The file is a roster saved by NCAA Football 2004 (USA), as it was copied off the console or downloaded:
+
+| Console | Files |
+|---|---|
+| Xbox | `Rost-Rost1`, from the save folder `UDATA/45410035/F02F301C3DB7` (its other files aren't needed) |
+| PlayStation 2 | `.psv`, `.max`, `.psu`, `.xps`, `.sps`, or a whole memory card (`.ps2`, as emulators keep them) |
+| GameCube | `.gci`, `.gcs`, `.sav`, or a whole memory card (`.raw`, `.gcp`) |
+| any of them | the same files inside a `.zip` |
+
+- **What comes over:** every player with name, number, position, class, size, looks and ratings, and every
+  team's depth chart. It replaces the roster you had, after the same backup as a sheet import.
+- **What doesn't load:** Dynasty and settings saves, draft classes (which the game makes for Madden NFL 2004),
+  other games and other years. The import says which it is and changes nothing. `.cbs` files aren't read; convert
+  them to `.psu` or `.max` first.
+- A damaged file, or a roster that doesn't hold together (a player on no team, a depth chart naming someone who
+  isn't there), is refused.
+- If a file holds several rosters, such as a memory card, the first is loaded.
+- A names sheet starts from the game's default roster, so loading one after a console roster replaces it.
+
+**Checked with** an Xbox save, a PS2 `.psv` and a PS2 `.max`: every field of the imported roster equals the
+source, and the game shows the names. For the GameCube, the format was checked against the rosters on that
+version's disc and with a converted full roster; a save made on a GameCube hasn't been tried yet. Whole memory
+cards are checked with made-up ones only.
 
 ## 1. Make the template
 
@@ -32,11 +70,12 @@ ncaa_roster template assets my-roster.csv
 ## 2. Fill in names
 
 Open the file in a spreadsheet program or a text editor and type names into `first_name` and
-`last_name`. Leave a row blank to keep the game's default for that player. Save it as CSV.
+`last_name`. Leave a row blank to keep the game's default for that player. Save it as CSV. Commas,
+semicolons or tabs between the columns are all fine, and so is Excel's "Unicode Text".
 
 - First names: up to 10 letters. Last names: up to 12. The game shows "C.Lastname" in lists.
 - Letters A-Z, digits, spaces, periods, apostrophes and hyphens only; the game's font has nothing
-  else. Write accented letters without the accent.
+  else. Accented letters lose the accent ("José" becomes "Jose").
 - A player is found by `team_id`, `jersey` and `position` together, because teams have more than
   one player wearing the same number. Don't change those three columns.
 - If two rows have the same team, number and position (the game has a few such pairs), they are
@@ -62,6 +101,6 @@ editor before an import are replaced. Import first, then edit.
 
 ## Notes
 
-- The saves are the recomp's own. They are signed with a key that differs from a real Xbox's, so
-  a roster save from a console does not load here, and one made here does not load on a console.
+- The saves are signed with a key that differs from a real Xbox's. The import signs a console's roster again
+  for the recomp, so use it rather than copying the save folder. A roster made here does not load on a console.
 - How the files are laid out: [roster-format.md](roster-format.md).

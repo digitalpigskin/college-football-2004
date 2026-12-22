@@ -1,7 +1,8 @@
 // ncaa_roster: custom roster template and import (docs/rosters.md)
 //   ncaa_roster template <game> <out.csv>          one row per default player, names blank
-//   ncaa_roster check    <game> <in.csv>           report what an import would do, change nothing
-//   ncaa_roster import   <game> <in.csv> [--hdd <dir>] [--no-backup]
+//   ncaa_roster check    <game> <file>             report what an import would do, change nothing
+//   ncaa_roster import   <game> <file> [--hdd <dir>] [--no-backup]
+// <file> is a filled-in template (.csv, .txt or .tsv) or a roster saved on an Xbox, a PS2 or a GameCube.
 // <game> is the disc image (.iso), the extracted game folder, or default.xbe. The import writes the
 // roster save into <hdd>/E/UDATA/45410035 (default: the hdd folder beside this program, where NCAA2004
 // keeps its saves) and backs up the roster save it replaces into <hdd>/../roster-backups/.
@@ -10,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -23,8 +25,9 @@ int Usage() {
     std::fprintf(stderr,
                  "usage:\n"
                  "  ncaa_roster template <game> <out.csv>\n"
-                 "  ncaa_roster check    <game> <in.csv>\n"
-                 "  ncaa_roster import   <game> <in.csv> [--hdd <dir>] [--no-backup]\n"
+                 "  ncaa_roster check    <game> <file>\n"
+                 "  ncaa_roster import   <game> <file> [--hdd <dir>] [--no-backup]\n"
+                 "<file>: a filled-in template (.csv), or a roster saved on an Xbox, a PS2 or a GameCube\n"
                  "<game>: the disc image (.iso), the extracted game folder, or default.xbe\n");
     return 2;
 }
@@ -86,14 +89,23 @@ int main(int argc, char** argv) {
     }
     std::vector<uint8_t> save;
     roster::ImportReport report;
+    roster::ConsoleReport console;
     std::string error;
-    if (!roster::BuildRosterSave(disc, in, save, report, error)) {
+    const bool sheet = roster::IsSheet(file);
+    if (sheet ? !roster::BuildRosterSave(disc, in, save, report, error)
+              : !roster::BuildFromConsole(disc, {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()}, save, console, error)) {
         std::fprintf(stderr, "error: %s\n", error.c_str());
         return 1;
     }
-    Report(report);
+    if (sheet) Report(report);
+    else {
+        std::printf("%s roster%s%s: %d players, %d with first names\n", console.console.c_str(), console.name.empty() ? "" : " ",
+                    console.name.c_str(), console.players, console.named);
+        if (console.cleaned) std::printf("  %d name(s) had characters the game can't show; those were left out\n", console.cleaned);
+        if (console.rosters > 1) std::printf("  the file holds %d rosters; this is the first\n", console.rosters);
+    }
     if (cmd == "check") return 0;
-    if (report.applied == 0) {
+    if (sheet && report.applied == 0) {
         std::fprintf(stderr, "error: no names to import; nothing written\n");
         return 1;
     }
