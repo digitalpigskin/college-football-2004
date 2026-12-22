@@ -29,11 +29,11 @@ minutes; later starts go straight to the game. Linux needs glibc 2.38 and libstd
 | --- | --- |
 | Build | clang, CMake and Ninja on Linux and on Windows (clang against the MSVC runtime). |
 | Game | Boot, every front-end menu, all game modes, whole games to the Post-Game screen, and saving and loading. |
-| Graphics | D3D8 on Vulkan. |
+| Graphics | D3D8 on Vulkan; on Windows, Direct3D 12 can be chosen instead. |
 | Audio | DirectSound through SDL3. |
 | Input | Gamepads through SDL3, with analog pressure; the keyboard and mouse as player 1's pad. |
 | Performance | 60 fps in menus and on the field. |
-| Tested on | Radeon RX 6800 and Radeon Vega 8 (Linux, Windows); GeForce RTX 3060 and Steam Deck (Linux, headless). See [tested hardware](docs/status.md#tested-hardware). |
+| Tested on | Radeon RX 6800 and Radeon Vega 8 (Linux, Windows); Steam Deck (Linux, Gaming Mode); GeForce RTX 3060 (Linux, headless). See [tested hardware](docs/status.md#tested-hardware). |
 
 Details, how they were checked and what is open: [docs/status.md](docs/status.md).
 
@@ -152,14 +152,15 @@ copy C:\path\to\your\NCAA-Football-2004.iso assets\
 ```
 
 `build.ps1` loads the MSVC developer environment itself. Windows uses the same SDL3 host as Linux.
-It builds two renderers: Vulkan, the default, and Direct3D 12. To use Direct3D 12, put
-`renderer = "d3d12"` in `settings.toml` beside the exe; the change applies on the next launch. If the
+It builds two renderers: Vulkan, the default, and Direct3D 12. To use Direct3D 12, pick
+it under Settings in the launcher, or put `renderer = "d3d12"` in `settings.toml` beside the exe; the change
+applies on the next launch. If the
 chosen renderer can't start, the game uses the other and logs why. HDR output (`hdr = "auto"` or
 `"on"`) works only with Direct3D 12 (#6).
 
 `msaa = 4` in `settings.toml` (or 2 or 8) multisamples the frame on both renderers: distant yard
-lines stop breaking up as the camera pans. It is off by default, which keeps the console's
-look. At 4x on a 960x720 render, Vulkan's GPU time went from about 5 to 11 ms a frame; both renderers
+lines stop breaking up as the camera pans. Without the setting it is off, which
+keeps the console's look; the launcher's recommended settings turn it on. At 4x on a 960x720 render, Vulkan's GPU time went from about 5 to 11 ms a frame; both renderers
 held 60 frames a second.
 
 ## Distributable build

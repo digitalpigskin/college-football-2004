@@ -178,10 +178,13 @@ Rules MakeRules() {
     Rules r;
     r.rows = {Row(M::SteamDeck, 0, 0, app::DisplayMode::Fullscreen, 2, 4,
                   "A starting guess for the Steam Deck: not yet measured there."),
+              // 11 GiB, not 12: a 12 GB card can report slightly less. Memory stands in for speed here.
+              Row(M::Discrete, 11 * 1024, 0, kBorderless, 8, 16,
+                  "Tested on a similar card at up to 4K: a steady 60 with these."),
               Row(M::Discrete, 6 * 1024, 1440, kBorderless, 8, 16,
                   "Tested on a similar card at up to 1440p: a steady 60 with these."),
               Row(M::Discrete, 6 * 1024, 0, kBorderless, 4, 16,
-                  "Tested on a similar card: 8x isn't tested yet above 1440p, so 4x."),
+                  "Above 1440p, 8x is only tested on a faster card, so 4x."),
               Row(M::Discrete, 0, 0, kBorderless, 4, 8, "Tested on a similar card: well within 60 at these."),
               Row(M::Integrated, 0, 0, kBorderless, 2, 4, "Tested on similar graphics at 1080p: a steady 60 with these.")};
     r.no_match = "The graphics card couldn't be read, so the game's own look.";
