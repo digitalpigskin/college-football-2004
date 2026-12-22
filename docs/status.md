@@ -51,15 +51,30 @@ scripted 12-minute game, headless.
 | Desktop | Core i7-6700K | GeForce RTX 3060 | 16 GB | Linux | Build and the regression run | Passes: no faults, 42 play calls, no sound or commentary gaps |
 | Steam Deck (LCD) | Steam Deck APU | Steam Deck APU (integrated) | 16 GB | Linux | The Linux build copied over as-is, and the regression run | Passes: no faults, 43 play calls, no sound or commentary gaps |
 
-Not yet checked on the GeForce and the Steam Deck: the game on a screen (window, v-sync), controllers and
-sound output. Those runs were headless.
+The regression runs are headless. On the Steam Deck the game was also checked by hand in Gaming Mode
+(`v0.2.0`): the picture, the launcher, and two controllers at once. Its frame times on the field are not yet
+measured (#11). On the GeForce, the game on a screen, controllers and sound output are not yet checked.
+
+## 4K
+
+3840×2160 rendering on a Ryzen 5 5600X / Radeon RX 6800 (Vulkan, Linux): a scripted game at normal speed, headless,
+`XBE_RNG_SEED=5eed1234`, about 205 s on the field each. The cost of showing the picture on a 4K display isn't included.
+
+| MSAA | Seconds below 57 fps | GPU ms a frame, median / 95th percentile | Presents/s, median / lowest |
+| --- | --- | --- | --- |
+| off | 0 | 2.1 / 2.4 | 61 / 60 |
+| 4x | 0 | 2.8 / 3.1 | 61 / 60 |
+| 8x | 0 | 5.3 / 6.1 | 61 / 60 |
+
+On a Radeon Vega 8, 2160 lines without MSAA take about 24 ms a frame, so 4K at 60 needs a dedicated card (#8).
 
 ## Open
 
 - One or two dropped frames at each cut between plays, from the game's own CPU work there (#3): 34–39 ms
   frames on a Ryzen 5 5600X, 39–43 ms on a Ryzen 3 2200G. Pregame scene-cut hitches are mostly fixed; the tunnel
-  cut still takes about 50–70 ms on the 2200G, mostly first-time shader and pipeline builds.
-- Distant yard lines shimmer as the camera pans, on both renderers: aliasing of lines thinner than a pixel. The opt-in `msaa` setting (off by default) fixes it on both renderers.
+  cut takes 24 ms on the 5600X and 39 ms on the 2200G once shaders are cached, mostly texture uploads. A shader's
+  first build costs more, once.
+- Distant yard lines shimmer as the camera pans, on both renderers: aliasing of lines thinner than a pixel. The `msaa` setting fixes it on both renderers; the launcher's recommended settings turn it on.
 - Not exercised: memory units, stick clicks, and comparison with real hardware.
 
 Technical notes behind these results are in [findings.md](findings.md).
