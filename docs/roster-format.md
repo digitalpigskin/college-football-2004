@@ -69,13 +69,13 @@ copied from one do not verify here, and recomp-written saves would not verify on
 ## Console saves
 
 The Xbox, PS2 and GameCube versions keep the same three tables with the same fields, positions and capacities, and
-the same checksums (checked with saves from the Xbox and PS2, and with the GameCube disc's rosters).
+the same checksums (checked with saves from all three, and with the GameCube disc's rosters).
 
 | | Database | Around it |
 |---|---|---|
 | Xbox | little-endian | the save file above, signed with the console's key |
 | PS2 | little-endian | the file is the database, then zeros to 430,080 bytes. Folder `BASLUS-20719`, a letter for the kind of save (`R` roster, `L` draft class), and its name |
-| GameCube | big-endian | game code `GNXE69` |
+| GameCube | big-endian | a 64-byte directory entry (game code `GNXE69`, name `GNXE-69`, the kind `Rost`, the save's name), then the save's comment, banner and icon, then the database. `.gcs` puts 0x110 bytes (`GCSAVE`) before that |
 
 **Big-endian databases.** Byte 4 of the header is 1 (0 when little-endian). Every number in the headers, the index and
 the field definitions is big-endian, and so are the table and field names, read as numbers: `PLAY` is stored `YALP`.
