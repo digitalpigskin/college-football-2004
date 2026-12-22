@@ -8,9 +8,9 @@ does not need focus for that.
 
 | Screen | Entries |
 |---|---|
-| Home | **Play** boots the game. **Game disc** chooses it. **Rosters** loads a console's roster or names the players. **Settings**, **Graphics**, **Exit** |
+| Home | **Play** boots the game. **Game disc** chooses it. **Rosters** loads a console's roster or created school, or names the players. **Settings**, **Graphics**, **Exit** |
 | Game disc | The disc in use, and **Choose another...**, which opens the file browser for a disc image (.iso / .xiso) or the folder it was extracted to. A file or folder dropped on the window works too |
-| Rosters | **Load a console roster...** (a save from an Xbox, PS2 or GameCube), **Save a blank names sheet...** (choose a folder, saved as `roster-template.csv`), **Load a filled sheet...** (choose the CSV), **Reset to the game's roster** (select twice), as in [rosters.md](rosters.md) |
+| Rosters | **Load a console save...** (a roster or a created school from an Xbox, PS2 or GameCube), **Save a blank names sheet...** (choose a folder, saved as `roster-template.csv`), **Load a filled sheet...** (choose the CSV), **Reset to the game's roster** (select twice), as in [rosters.md](rosters.md) |
 | Settings | Frame rate (60, or 30 if the game stutters), the frame rate counter, texture packs, the interface (below); on Windows also the renderer |
 | Graphics | Display mode, aspect ratio, render scale, anti-aliasing, texture filtering, v-sync, and **Recommended settings**, which checks this PC again |
 
@@ -79,7 +79,7 @@ has a `device:` line with the signals used.
 Confirmed on a Steam Deck in Gaming Mode (`v0.2.0`): the detected profile, full screen, the pad hints, the microSD place and touch. Not yet confirmed on a PC handheld or in Big Picture.
 
 Only folders and the files that fit are listed: disc images and xbe files for the game, CSV files for the names, and
-for a console roster the save files it reads and files without an ending, as Xbox saves are.
+for a console save the save files it reads and files without an ending, as Xbox saves are.
 Hidden entries are left out: names starting with `.` or `$`, and on Windows anything with the hidden or system
 attribute. Names in Latin script show with their accents; other scripts (CJK, Cyrillic and so on) show as `?`,
 because the typeface has no such letters. The files still open.
@@ -120,7 +120,7 @@ chosen, the launcher uses the `assets` folder beside the executable, as the reco
   - **Browse modes** (`menu::BrowseMode`, opened with `menu::Browse(mode, back)`): the files shown (extensions), an
     optional entry that chooses the folder itself, the panel's help line, a history key (modes with the same key
     start in the same folder), the system dialog's filters and whether it saves, and a callback for the chosen path.
-    The disc image is the SDK's own mode; Rosters adds Load a console roster, Save the names sheet and Load a filled sheet. A mode can
+    The disc image is the SDK's own mode; Rosters adds Load a console save, Save the names sheet and Load a filled sheet. A mode can
     also name each file's kind by its extension (`kinds`) and put a word beside the folder entry (`choose_hint`).
   - **Helpers for a game's screens:** `DrawTitle`, `Menu`, `Panel`, `DrawBar`, `DrawNote`, `SaveNow`, `Key`, `KeyOnce`, `Back`,
     `menu::GameFound()` and `menu::GamePath()`.

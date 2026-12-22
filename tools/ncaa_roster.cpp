@@ -2,7 +2,8 @@
 //   ncaa_roster template <game> <out.csv>          one row per default player, names blank
 //   ncaa_roster check    <game> <file>             report what an import would do, change nothing
 //   ncaa_roster import   <game> <file> [--hdd <dir>] [--no-backup]
-// <file> is a filled-in template (.csv, .txt or .tsv) or a roster saved on an Xbox, a PS2 or a GameCube.
+// <file> is a filled-in template (.csv, .txt or .tsv), or a roster or created school saved on an Xbox, a PS2 or a
+// GameCube.
 // <game> is the disc image (.iso), the extracted game folder, or default.xbe. The import writes the
 // roster save into <hdd>/E/UDATA/45410035 (default: the hdd folder beside this program, where NCAA2004
 // keeps its saves) and backs up the roster save it replaces into <hdd>/../roster-backups/.
@@ -27,7 +28,8 @@ int Usage() {
                  "  ncaa_roster template <game> <out.csv>\n"
                  "  ncaa_roster check    <game> <file>\n"
                  "  ncaa_roster import   <game> <file> [--hdd <dir>] [--no-backup]\n"
-                 "<file>: a filled-in template (.csv), or a roster saved on an Xbox, a PS2 or a GameCube\n"
+                 "<file>: a filled-in template (.csv), or a roster or created school saved on an Xbox, a PS2 or a\n"
+                 "        GameCube\n"
                  "<game>: the disc image (.iso), the extracted game folder, or default.xbe\n");
     return 2;
 }
@@ -87,22 +89,23 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "error: cannot read %s\n", file.string().c_str());
         return 1;
     }
-    std::vector<uint8_t> save;
+    roster::SaveFile save;
     roster::ImportReport report;
     roster::ConsoleReport console;
     std::string error;
     const bool sheet = roster::IsSheet(file);
-    if (sheet ? !roster::BuildRosterSave(disc, in, save, report, error)
+    if (sheet ? !roster::BuildRosterSave(disc, in, save.bytes, report, error)
               : !roster::BuildFromConsole(disc, {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()}, save, console, error)) {
         std::fprintf(stderr, "error: %s\n", error.c_str());
         return 1;
     }
     if (sheet) Report(report);
     else {
-        std::printf("%s roster%s%s: %d players, %d with first names\n", console.console.c_str(), console.name.empty() ? "" : " ",
+        std::printf("%s %s%s%s: %d players, %d with first names\n", console.console.c_str(),
+                    console.school.empty() ? "roster" : ("created school " + console.school).c_str(), console.name.empty() ? "" : ", from ",
                     console.name.c_str(), console.players, console.named);
         if (console.cleaned) std::printf("  %d name(s) had characters the game can't show; those were left out\n", console.cleaned);
-        if (console.rosters > 1) std::printf("  the file holds %d rosters; this is the first\n", console.rosters);
+        if (console.saves > 1) std::printf("  the file holds %d rosters and schools; this is the first\n", console.saves);
     }
     if (cmd == "check") return 0;
     if (sheet && report.applied == 0) {
@@ -111,12 +114,14 @@ int main(int argc, char** argv) {
     }
     const fs::path title = hdd / "E" / "UDATA" / "45410035";
     fs::path backed_up;
-    if (!roster::InstallRosterSave(disc, save, title, backup ? hdd.parent_path() / "roster-backups" : fs::path(), backed_up,
+    if (!roster::InstallSave(disc, save, title, backup ? hdd.parent_path() / "roster-backups" : fs::path(), backed_up,
                                    error)) {
         std::fprintf(stderr, "error: %s\n", error.c_str());
         return 1;
     }
-    if (!backed_up.empty()) std::printf("the previous roster save is in %s\n", backed_up.string().c_str());
-    std::printf("roster saved to %s; the game loads it at its next start\n", (title / "F02F301C3DB7").string().c_str());
+    if (!backed_up.empty()) std::printf("the save it replaced is in %s\n", backed_up.string().c_str());
+    const std::string folder = roster::SaveFolder(save.kind + "-" + save.name);
+    std::printf("saved to %s; %s\n", (title / folder).string().c_str(),
+                console.school.empty() ? "the game loads it at its next start" : "it is among the teams from the game's next start");
     return 0;
 }

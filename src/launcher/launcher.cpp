@@ -137,7 +137,7 @@ Job Import(std::string game, std::string csv_path) {
     return j;
 }
 
-// a roster saved by this game on a console, in any of the files such saves are passed around in
+// a roster or created school saved by this game on a console, in any of the files such saves are passed around in
 Job ImportConsole(std::string game, std::string path) {
     roster::DiscData disc;
     std::string error;
@@ -147,24 +147,28 @@ Job ImportConsole(std::string game, std::string path) {
     const uintmax_t size = fs::file_size(p, ec);
     std::ifstream f(p, std::ios::binary);
     if (ec || !f) return {false, "Could not read the file", {path}};
-    if (size > 256u << 20) return {false, "Not a roster save", {"This file is far larger than any save or memory card."}};
+    if (size > 256u << 20) return {false, "Not a save", {"This file is far larger than any save or memory card."}};
     const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()};
-    std::vector<uint8_t> save;
+    roster::SaveFile save;
     roster::ConsoleReport rep;
     if (!roster::BuildFromConsole(disc, bytes, save, rep, error)) {
         LOGR("launcher: roster save %s: %s", path.c_str(), error.c_str());
         error[0] = char(std::toupper(uint8_t(error[0])));
-        return {false, "No roster loaded", {error + ".", "Nothing was changed."}};
+        return {false, "Nothing loaded", {error + ".", "Nothing was changed."}};
     }
-    LOGR("launcher: roster save %s: %s, \"%s\", %d players, %d with first names, %d cleaned, %d roster(s) in the file", path.c_str(),
-         rep.console.c_str(), rep.name.c_str(), rep.players, rep.named, rep.cleaned, rep.rosters);
+    LOGR("launcher: roster save %s: %s, \"%s\", %s, %d players, %d with first names, %d cleaned, %d save(s) in the file", path.c_str(),
+         rep.console.c_str(), rep.name.c_str(), rep.school.empty() ? "roster" : rep.school.c_str(), rep.players, rep.named, rep.cleaned,
+         rep.saves);
     fs::path backed_up;
-    if (!roster::InstallRosterSave(disc, save, TitleDir(), BackupDir(), backed_up, error))
-        return {false, "Could not save the roster", {error}};
-    Job j{true, rep.console + " roster loaded", {}};
-    j.lines.push_back(std::to_string(rep.players) + " players, " + std::to_string(rep.named) + " with full names. The game uses it from its next start.");
-    if (rep.rosters > 1) j.lines.push_back("The file holds " + std::to_string(rep.rosters) + " rosters. This is the first.");
-    if (!backed_up.empty()) j.lines.push_back("The previous roster was copied to roster-backups.");
+    if (!roster::InstallSave(disc, save, TitleDir(), BackupDir(), backed_up, error))
+        return {false, rep.school.empty() ? "Could not save the roster" : "Could not save the school", {error}};
+    Job j{true, rep.console + (rep.school.empty() ? " roster loaded" : " school added"), {}};
+    if (!rep.school.empty()) {
+        j.lines.push_back(rep.school + ", " + std::to_string(rep.players) + " players.");
+        j.lines.push_back("From the next start it's among the teams in the game.");
+    } else j.lines.push_back(std::to_string(rep.players) + " players, " + std::to_string(rep.named) + " with full names. The game uses it from its next start.");
+    if (rep.saves > 1) j.lines.push_back("The file holds " + std::to_string(rep.saves) + " rosters and schools. This is the first.");
+    if (!backed_up.empty()) j.lines.push_back("The one it replaced was copied to roster-backups.");
     return j;
 }
 
@@ -293,19 +297,19 @@ const BrowseMode& ImportMode() {
 const BrowseMode& ConsoleMode() {
     static const BrowseMode m = [] {
         BrowseMode b;
-        b.title = "Load a console roster";
+        b.title = "Load a console save";
         b.kinds = {{".PSV", "PS2 save"},      {".MAX", "PS2 save"},      {".PSU", "PS2 save"},
                    {".XPS", "PS2 save"},      {".SPS", "PS2 save"},      {".PS2", "PS2 memory card"}, {".GCI", "GameCube save"},
                    {".GCS", "GameCube save"},  {".SAV", "GameCube save"}, {".RAW", "GameCube memory card"}, {".GCP", "GameCube memory card"},
                    {".ZIP", "Zip file"},       {"", "File"}};
         for (const auto& [ext, words] : b.kinds) b.extensions.push_back(ext);
-        b.help = "Pick a roster saved by this game on an Xbox, a PS2 or a GameCube. It can be inside a .zip.";
+        b.help = "Pick a roster or a created school saved by this game on an Xbox, a PS2 or a GameCube. It can be inside a .zip.";
         b.history = "console-roster";
         b.dialog_name = "Console save";
         b.dialog_filters = "*";
         b.chosen = [](const std::string& path, bool) {
             g_has_last = false;
-            Start("Loading the roster...", [game = menu::GamePath(), path] { return ImportConsole(game, path); });
+            Start("Loading the save...", [game = menu::GamePath(), path] { return ImportConsole(game, path); });
             menu::screen = kRostersScreen;
         };
         return b;
@@ -315,7 +319,7 @@ const BrowseMode& ConsoleMode() {
 
 void RostersScreen(app::Launcher&, bool input) {
     DrawTitle("Rosters");
-    std::vector<Item> items = {{"Load a console roster..."},
+    std::vector<Item> items = {{"Load a console save..."},
                                {"Save a blank names sheet..."},
                                {"Load a filled sheet..."},
                                {g_confirm_remove ? "Select again to confirm" : "Reset to the game's roster", g_roster_installed,
@@ -332,10 +336,11 @@ void RostersScreen(app::Launcher&, bool input) {
     } else {
         switch (g_focus_rosters) {
         case 0:
-            lines = {{"Load a roster saved by this game on an Xbox, a PS2 or a GameCube: names, ratings and depth charts."},
+            lines = {{"Load a roster (names, ratings and depth charts) or a Create-A-School school saved by this game on an "
+                      "Xbox, a PS2 or a GameCube."},
                      {""},
-                     {"Files from the console or a save site work as they are, zipped or not. A roster you loaded before is "
-                      "backed up first."}};
+                     {"Files from the console or a save site work as they are, zipped or not. Anything replaced is backed "
+                      "up first."}};
             break;
         case 1:
             lines = {{"1. Save the sheet: a spreadsheet (CSV) of every player, by school, number and position."},
@@ -404,7 +409,7 @@ const menu::Game& Description() {
                     [] {
                         std::vector<Line> lines = {{g_roster_installed ? "Your roster is loaded" : "The game's own roster (no names)", kInk, true},
                                                    {""},
-                                                   {"Load a roster from an Xbox, PS2 or GameCube save, or name the players from a spreadsheet."}};
+                                                   {"Load a roster or a created school from an Xbox, PS2 or GameCube save, or name the players from a spreadsheet."}};
                         if (!menu::GameFound()) lines.push_back({"Choose the game disc first: the players come from it.", kBad});
                         return lines;
                     },
