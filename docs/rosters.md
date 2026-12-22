@@ -15,8 +15,8 @@ The launcher's **Rosters** screen ([launcher.md](launcher.md)) does all of this 
 [Dynasty](#dynasties). **Save a blank names sheet...** saves the template into a
 folder you choose, and **Load a filled sheet...** reads it back. **Reset to the game's roster** removes a
 custom roster again, after backing it up. The same steps also run from the command line with `ncaa_roster`,
-which is built with the game (`out/build/linux-release/ncaa_roster` on Linux, `ncaa_roster.exe`
-beside `NCAA2004.exe` on Windows). The commands follow.
+which sits beside the game (`ncaa_roster.exe` on Windows; `v0.3.0` and earlier downloads don't have it). In a build
+from source it's in the build folder, such as `out/build/linux-release/`. The commands follow.
 
 ## Console rosters
 

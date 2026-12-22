@@ -95,7 +95,8 @@ jobs:
         run: |
           python3 sdk/tools/release/package_split.py --build out/build/linux-dist --exe NCAA2004 \
             --clang toolchain-linux/clang --lld toolchain-linux/ld.lld --llvm-license toolchain-linux/LICENSE.TXT \
-            --add README.md LICENSE sdk/THIRD_PARTY.txt --out dist/NCAA2004-linux-x64.tar.gz
+            --add out/build/linux-dist/ncaa_roster README.md LICENSE sdk/THIRD_PARTY.txt \
+            --out dist/NCAA2004-linux-x64.tar.gz
       - uses: actions/upload-artifact@v6
         with:
           name: NCAA2004-linux-x64
@@ -188,7 +189,8 @@ jobs:
           python sdk/tools/release/package_split.py --build out/build/dist --exe NCAA2004 \
             --clang toolchain-windows/clang.exe --lld toolchain-windows/lld-link.exe \
             --llvm-license toolchain-windows/LICENSE.TXT \
-            --add README.md LICENSE sdk/THIRD_PARTY.txt notices/LICENSE-dxc.txt notices/ThirdPartyNotices-dxc.txt \
+            --add out/build/dist/ncaa_roster.exe README.md LICENSE sdk/THIRD_PARTY.txt \
+              notices/LICENSE-dxc.txt notices/ThirdPartyNotices-dxc.txt \
             --out dist/NCAA2004-windows-x64.zip
       - uses: actions/upload-artifact@v6
         with:
