@@ -114,19 +114,30 @@ bool BuildRosterSave(const DiscData& disc, std::istream& csv, std::vector<uint8_
 // a filled-in template, by its name's ending (.csv, .txt, .tsv); anything else is taken as a console's save
 bool IsSheet(const std::filesystem::path& file);
 
+// a save file of the game's, ready to install
+struct SaveFile {
+    std::string kind = "Rost";   // the game's word for the kind of save
+    std::string name = "Rost1";  // the save's name; the file is <kind>-<name>
+    uint32_t icon = 3;           // ICONS.DAT entry shown for it
+    std::vector<uint8_t> bytes;
+};
+// the folder the Xbox library keeps a save in: its name (<kind>-<name>) as one number modulo a prime, in hexadecimal
+std::string SaveFolder(std::string_view file);
+
 struct ConsoleReport {
+    std::string school;   // a created school's name and nickname ("Testville Testers"); empty for a roster
     std::string console;  // "Xbox", "PlayStation 2" or "GameCube"
     std::string name;     // the save's name in the file, if it has one
-    int rosters = 0;      // in the file; the first is taken
+    int saves = 0;        // rosters and created schools in the file; the first is taken
     int players = 0;
     int named = 0;    // players with a first name; the game's own have none
     int cleaned = 0;  // players whose name had bytes the game can't show, dropped
 };
 
-// a complete Rost-Rost1 file with the players, ratings and depth charts of a roster saved by this game on an Xbox, a
-// PS2 or a GameCube. file: the save as it was copied off the console, or packed (unpack.h says how). Fails, saying
-// why, for anything else: other saves, other games, a damaged file, a roster the game could not use.
-bool BuildFromConsole(const DiscData& disc, const std::vector<uint8_t>& file, std::vector<uint8_t>& save, ConsoleReport& report,
+// a roster (players, ratings and depth charts) or a Create-A-School school saved by this game on an Xbox, a PS2 or a
+// GameCube, as a save file of the recomp's. file: the save as it was copied off the console, or packed (unpack.h says
+// how). Fails, saying why, for anything else: other saves, other games, a damaged file, one the game could not use.
+bool BuildFromConsole(const DiscData& disc, const std::vector<uint8_t>& file, SaveFile& save, ConsoleReport& report,
                       std::string& error);
 
 // writes the save into <title_dir>/F02F301C3DB7 (title_dir is .../UDATA/45410035), with SaveMeta.xbx and the
@@ -134,6 +145,9 @@ bool BuildFromConsole(const DiscData& disc, const std::vector<uint8_t>& file, st
 // not empty; backed_up says where.
 bool InstallRosterSave(const DiscData& disc, const std::vector<uint8_t>& save, const std::filesystem::path& title_dir,
                        const std::filesystem::path& backup_dir, std::filesystem::path& backed_up, std::string& error);
+// the same for any save file: its own folder, and only a save of the same kind and name is replaced
+bool InstallSave(const DiscData& disc, const SaveFile& save, const std::filesystem::path& title_dir,
+                 const std::filesystem::path& backup_dir, std::filesystem::path& backed_up, std::string& error);
 // a roster save is installed in <title_dir>/F02F301C3DB7
 bool HasRosterSave(const std::filesystem::path& title_dir);
 // deletes it, after the same backup as InstallRosterSave; the game then starts with its default roster

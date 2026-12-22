@@ -147,6 +147,11 @@ bool Max(const Bytes& f, std::vector<SaveBlob>& out, std::string& error) {
     const std::string folder = Name(f.data() + 0x10, 32);
     const size_t files = Le32(f.data() + 0x54), size = Le32(f.data() + 0x58);
     Bytes all;
+    // the packed size counts from its own place; a file that ends early is a download that stopped
+    if (Le32(f.data() + 0x50) > f.size() - 0x58) {
+        error = "the .max file is cut short; download or copy it again";
+        return false;
+    }
     if (size > kMaxFile || !Lzari(f.data() + kMaxHeader, f.size() - kMaxHeader, size, all)) {
         error = "the .max file is damaged";
         return false;

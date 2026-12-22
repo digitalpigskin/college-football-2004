@@ -11,7 +11,7 @@ two ways to change that:
 The recomp ships no names or rosters.
 
 The launcher's **Rosters** screen ([launcher.md](launcher.md)) does all of this with a controller alone.
-**Load a console roster...** takes the save file. **Save a blank names sheet...** saves the template into a
+**Load a console save...** takes the save file, of a roster or a [created school](#created-schools). **Save a blank names sheet...** saves the template into a
 folder you choose, and **Load a filled sheet...** reads it back. **Reset to the game's roster** removes a
 custom roster again, after backing it up. The same steps also run from the command line with `ncaa_roster`,
 which is built with the game (`out/build/linux-release/ncaa_roster` on Linux, `ncaa_roster.exe`
@@ -35,16 +35,30 @@ The file is a roster saved by NCAA Football 2004 (USA), as it was copied off the
 
 - **What comes over:** every player with name, number, position, class, size, looks and ratings, and every
   team's depth chart. It replaces the roster you had, after the same backup as a sheet import.
-- **What doesn't load:** Dynasty and settings saves, draft classes (which the game makes for Madden NFL 2004),
+- **What doesn't load yet:** Dynasty and settings saves, draft classes (which the game makes for Madden NFL 2004),
   other games and other years. The import says which it is and changes nothing. `.cbs` files aren't read; convert
   them to `.psu` or `.max` first.
 - A damaged file, or a roster that doesn't hold together (a player on no team, a depth chart naming someone who
   isn't there), is refused.
-- If a file holds several rosters, such as a memory card, the first is loaded.
+- If a file holds several rosters or schools, such as a memory card, the first is loaded.
 - A names sheet starts from the game's default roster, so loading one after a console roster replaces it.
 
 **Checked with** an Xbox save, a PS2 `.psv`, a PS2 `.max` and a GameCube `.gcs`: every field of the imported roster
 equals the source, and the game shows the names. Whole memory cards are checked with made-up ones only.
+
+## Created schools
+
+A school made in Create-A-School loads the same way, from the same kinds of file: **Load a console save...**, or
+`ncaa_roster import`. It brings the school's names, logo, colors, playbook, stadium, uniforms, players and depth
+chart. From the game's next start it's among the teams in Play Now, and under Features → Create-A-School for editing.
+
+- It's added beside the roster and any other schools. Only a school with the same abbreviation is replaced, after a
+  backup.
+- To remove one, use the game's own My NCAA → Load/Save → Load, the CrSchl page, Delete File.
+- An Xbox save is the file `CrSchl-` and the school's abbreviation, such as `CrSchl-TIB`.
+
+**Checked with** a PS2 school (`.psv`): loaded, opened in Create-A-School and played with. A school the game saved here
+comes back as the same file, byte for byte. Schools from a real Xbox or a GameCube haven't been tried.
 
 ## 1. Make the template
 

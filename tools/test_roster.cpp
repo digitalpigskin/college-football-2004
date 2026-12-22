@@ -229,7 +229,7 @@ void TestImport() {
     roster::ImportReport rep;
     CHECK(roster::BuildRosterSave(disc, csv, save, rep, error));
     CHECK(rep.rows == 9 && rep.named == 8 && rep.applied == 5 && rep.problems.size() == 3);
-    CHECK(save.size() == 0x6C000 && std::memcmp(save.data(), "Rost1", 5) == 0);
+    CHECK(save.size() == 0x4000 && std::memcmp(save.data(), "Rost1", 5) == 0);
 
     // the save's DB: names applied, repeated keys in order, teams listed with their real ids, CRCs and digests valid
     roster::Db db;
@@ -267,7 +267,7 @@ void TestImport() {
     fs::path backed;
     CHECK(roster::InstallRosterSave(disc, save, dir / "title", dir / "backups", backed, error) && backed.empty());
     const fs::path folder = dir / "title" / "F02F301C3DB7";
-    CHECK(fs::file_size(folder / "Rost-Rost1", ec) == 0x6C000 && fs::file_size(folder / "SaveMeta.xbx", ec) == 36);
+    CHECK(fs::file_size(folder / "Rost-Rost1", ec) == 0x4000 && fs::file_size(folder / "SaveMeta.xbx", ec) == 36);
     {
         std::ifstream icon(folder / "saveimage.xbx", std::ios::binary);  // closed before the next install: Windows
         std::string ic((std::istreambuf_iterator<char>(icon)), std::istreambuf_iterator<char>());  // won't replace an open file
@@ -447,21 +447,21 @@ void TestConsole() {
     const Bytes db = MakeDb(ConsoleTables()), big = BigEndian(ConsoleTables());
     std::string error;
     roster::ConsoleReport rep;
-    Bytes save, want;
+    roster::SaveFile save, want;
 
     // a file with the database somewhere inside: .psv, .psu, .gci. Every byte of the database comes through.
     Bytes psv(0x154, 0);
     Append(psv, db), psv.resize(psv.size() + 50, 0);
     CHECK(roster::BuildFromConsole(disc, psv, want, rep, error) && rep.console == "PlayStation 2" && rep.players == 3 && rep.named == 3 && rep.cleaned == 0);
-    CHECK(want.size() == 0x6C000 && std::equal(db.begin(), db.end(), want.begin() + 0x25));
+    CHECK(want.bytes.size() == 0x4000 && std::equal(db.begin(), db.end(), want.bytes.begin() + 0x25));
     // the game's own save, read back, gives itself
-    CHECK(roster::BuildFromConsole(disc, want, save, rep, error) && rep.console == "Xbox" && save == want);
+    CHECK(roster::BuildFromConsole(disc, want.bytes, save, rep, error) && rep.console == "Xbox" && save.bytes == want.bytes);
 
     auto same = [&](const Bytes& file, const char* console) {
-        save.clear(), error.clear();
+        error.clear();
         const bool ok = roster::BuildFromConsole(disc, file, save, rep, error);
         if (!ok) std::fprintf(stderr, "%s: %s\n", console, error.c_str());
-        return ok && save == want && rep.console == console;
+        return ok && save.bytes == want.bytes && save.kind == "Rost" && save.name == "Rost1" && rep.console == console;
     };
     Bytes gci(0x40, 0);
     Append(gci, Text("GNXE69")), Append(gci, big);
@@ -503,7 +503,7 @@ void TestConsole() {
     CHECK(refused(with([](auto& t) { t[1].records[0] = Depth(10, 143, 0); }), "depth charts"));
     CHECK(refused(with([](auto& t) { t[2].records.pop_back(), t[1].records.erase(t[1].records.begin() + 1); }), "without players"));
     CHECK(roster::BuildFromConsole(disc, with([](auto& t) { t[2].records[0] = Named(10, 1, 16, 0, "Al\x1C" "ex", "Quarterback"); }), save, rep, error) &&
-          rep.cleaned == 1 && save == want);
+          rep.cleaned == 1 && save.bytes == want.bytes);
     Bytes cut = zip;
     cut.resize(cut.size() - 30);
     CHECK(refused(cut, ".zip"));
@@ -515,11 +515,11 @@ void TestConsole() {
     // damaged files: anything may be refused, nothing may crash or hang (CI's sanitizer build watches the memory)
     std::mt19937 rng(2004);
     Bytes max = Text("Ps2PowerSave");
-    max.resize(0x5C, 0), Put32(max, 0x54, 1), Put32(max, 0x58, 5000);
+    max.resize(0x5C, 0), Put32(max, 0x50, 3004), Put32(max, 0x54, 1), Put32(max, 0x58, 5000);
     for (int i = 0; i < 3000; i++) max.push_back(uint8_t(rng()));
     Bytes deflated(4000, 0);
     for (uint8_t& c : deflated) c = uint8_t(rng());
-    const std::vector<Bytes> seeds = {psv, gci, want, zip, max, MakeZip({{"x", deflated, 8, 9000}})};
+    const std::vector<Bytes> seeds = {psv, gci, want.bytes, zip, max, MakeZip({{"x", deflated, 8, 9000}})};
     for (const Bytes& seed : seeds)
         for (int i = 0; i < 400; i++) {
             Bytes f = seed;
@@ -533,6 +533,33 @@ void TestConsole() {
             for (int k = 0; k < 40; k++) f[rng() % 0xC000] = uint8_t(rng());
             roster::BuildFromConsole(disc, f, save, rep, error);
         }
+}
+
+void TestSchool() {
+    // the folders the game itself made for these names
+    CHECK(roster::SaveFolder("Rost-Rost1") == "F02F301C3DB7" && roster::SaveFolder("Sett-Sett1") == "68363DF35DAC");
+    CHECK(roster::SaveFolder("Dyn-Dyn1") == "19D6A7777D2E" && roster::SaveFolder("CrSchl-TIB") == "2672829F45B7");
+    // a school whose tables aren't the game's is refused; a real one can't be made here without the game's layout
+    const roster::DiscData disc = ConsoleDisc();
+    roster::SaveFile save;
+    roster::ConsoleReport rep;
+    std::string error;
+    for (const Bytes& b : {MakeDb({{"CTTB", 4, 1, kTrmp, {}}}), BigEndian({{"CTTB", 4, 1, kTrmp, {}}, {"CTPL", 4, 1, kTrmp, {}}})})
+        CHECK(!roster::BuildFromConsole(disc, b, save, rep, error) && error.find("laid out differently") != std::string::npos);
+    // a .max whose header promises more than the file has
+    Bytes max = Text("Ps2PowerSave");
+    max.resize(3000, 0), Put32(max, 0x50, 9000), Put32(max, 0x54, 1), Put32(max, 0x58, 5000);
+    CHECK(!roster::BuildFromConsole(disc, max, save, rep, error) && error.find("cut short") != std::string::npos);
+    // another kind of save goes to its own folder with its own icon, beside the roster
+    const fs::path dir = fs::temp_directory_path() / "ncaa_school_test";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    save.kind = "CrSchl", save.name = "TIB", save.icon = 1, save.bytes = Bytes(0x4000, 7);
+    fs::path backed;
+    CHECK(roster::InstallSave(disc, save, dir / "title", dir / "backups", backed, error) && backed.empty());
+    CHECK(fs::file_size(dir / "title" / "2672829F45B7" / "CrSchl-TIB", ec) == 0x4000 && !roster::HasRosterSave(dir / "title"));
+    CHECK(roster::InstallSave(disc, save, dir / "title", dir / "backups", backed, error) && fs::exists(backed / "CrSchl-TIB", ec));
+    fs::remove_all(dir, ec);
 }
 
 void TestInflate() {
@@ -600,6 +627,7 @@ int main() {
     TestSheets();
     TestInflate();
     TestConsole();
+    TestSchool();
     if (g_failed) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failed);
         return 1;

@@ -74,7 +74,7 @@ the same checksums (checked with saves from all three, and with the GameCube dis
 | | Database | Around it |
 |---|---|---|
 | Xbox | little-endian | the save file above, signed with the console's key |
-| PS2 | little-endian | the file is the database, then zeros to 430,080 bytes. Folder `BASLUS-20719`, a letter for the kind of save (`R` roster, `L` draft class), and its name |
+| PS2 | little-endian | the file is the database, then zeros (a roster's file is 430,080 bytes). Folder `BASLUS-20719`, a letter for the kind of save (`R` roster, `C` created school, `L` draft class), and its name |
 | GameCube | big-endian | a 64-byte directory entry (game code `GNXE69`, name `GNXE-69`, the kind `Rost`, the save's name), then the save's comment, banner and icon, then the database. `.gcs` puts 0x110 bytes (`GCSAVE`) before that |
 
 **Big-endian databases.** Byte 4 of the header is 1 (0 when little-endian). Every number in the headers, the index and
@@ -92,6 +92,18 @@ way equal the Xbox disc's. The CRCs are over the bytes as stored.
   the first data cluster (0x34), the root folder (0x3C) and the clusters listing the allocation table (0x50).
 - A GameCube memory card: 8 KiB blocks. Two copies each of the directory (blocks 1, 2) and the block map (3, 4); the
   one with the higher counter is current.
+
+**Kinds of save.** The game names a save `<kind>-<name>`: `Dyn`, `DrftCl` (draft class), `Rost`, `Sett`, `CrSchl`
+(created school) or `Prof`. Each file is laid out like a roster's: the name without its kind, the database at 0x25, and
+the three signatures, padded to a multiple of 16 KiB.
+
+**The save's folder** is its name taken as one number, one 16-bit character per digit, modulo 0xFFFFFFFFFFC5, written as 12 hexadecimal
+digits. `Rost-Rost1` gives `F02F301C3DB7`.
+
+**Created schools** hold one database of 0x2708 bytes with six tables: `CTTB` the team, `CTPL` its playbook, `CTPT` up to 55 players
+(as `PLAY`, one field fewer), `CTDC` the depth chart, `CTST` the stadium and `CTUN` four uniforms. The save is named after
+the school's abbreviation (`TSNA`). The tables and fields are the same on the Xbox and the PS2. The icon is entry 0 of `ICONS.DAT`;
+a roster's is 3.
 
 **Dynasty saves** hold one database of 85 tables, whose empty form is in `Data/TEMPLATE.DAT`. All 126 databases in that
 file have the same tables and fields on the Xbox and GameCube discs. They are not imported yet.
