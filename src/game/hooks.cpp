@@ -2014,6 +2014,36 @@ static std::optional<uint32_t> PinnedRngSeed(uint32_t n) {
 }
 static uint32_t g_rng_made = 0;
 
+// XBE_WEATHER=clear|rain|snow (diagnostic): the weather of a Play Now game in an open stadium, which the title
+// otherwise draws at random. sub_000773B0 is the draw: into the new game's weather (edi) it puts the precipitation
+// (+0x24, 0 to 1), how it comes and goes (+0x30, 0 steady) and the temperature (+0x45, F). The draw still runs, so
+// the random numbers after it are the same; then these three are replaced, with the values the title gives a stadium
+// of fixed weather: 0 at 78 F, 0.75 at 78 F, 0.75 at 10 F (it snows at 32 F or less). Off by default.
+X86_FUNC(__imp__sub_000773B0);
+X86_FUNC(sub_000773B0) {
+    struct Weather {
+        float precipitation;
+        uint8_t temperature;
+    };
+    static const std::optional<Weather> weather = []() -> std::optional<Weather> {
+        const char* v = std::getenv("XBE_WEATHER");  // XBE_WEATHER=clear|rain|snow: the weather of a Play Now game in an open stadium
+        const std::string_view w = v ? v : "";
+        if (w == "clear") return Weather{0.0f, 78};
+        if (w == "rain") return Weather{0.75f, 78};
+        if (w == "snow") return Weather{0.75f, 10};
+        if (!w.empty()) LOGW("XBE_WEATHER=%s: not clear, rain or snow; ignored", v);
+        return std::nullopt;
+    }();
+    const uint32_t record = ctx.edi;
+    __imp__sub_000773B0(ctx, base);
+    if (!weather) return;
+    LOGI("XBE_WEATHER: precipitation %.2f -> %.2f, temperature %u F -> %u F", X86_MEMF32(record + 0x24u),
+         weather->precipitation, X86_MEM8(record + 0x45u), weather->temperature);
+    X86_MEMF32(record + 0x24u) = weather->precipitation;
+    X86_MEM32(record + 0x30u) = 0u;
+    X86_MEM8(record + 0x45u) = weather->temperature;
+}
+
 X86_FUNC(__imp__sub_00242410);
 X86_FUNC(sub_00242410) {
     const uint32_t caller = X86_MEM32(ctx.esp);
