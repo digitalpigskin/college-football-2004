@@ -106,7 +106,13 @@ the school's abbreviation (`TSNA`). The tables and fields are the same on the Xb
 a roster's is 3.
 
 **Dynasty saves** hold one database of 85 tables, whose empty form is in `Data/TEMPLATE.DAT`. All 126 databases in that
-file have the same tables and fields on the Xbox and GameCube discs. They are not imported yet.
+file have the same tables and fields on the Xbox and GameCube discs. The file is always 0x278000 bytes, and its icon is entry 1. Its tables use
+three things a roster's don't:
+- **Indexes.** Header byte +29 counts the index definitions after the last record slot, 16 bytes each: a name, two flag
+  bytes (1, 1), two zero bytes, the number of the first field, and the number of fields. The table's CRC covers them and
+  comes after them.
+- **Tables without records.** With bit 3 of the u32 at +4 set, the record slots aren't in the file, whatever the capacity says.
+- **Field type 1**, bytes in the record (`JJNM` in `TEAM`), placed like a string.
 
 ## The default roster on the disc
 

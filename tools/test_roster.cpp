@@ -35,6 +35,9 @@ struct TableSpec {
     uint32_t record_bytes, capacity;
     std::vector<Field> fields;
     std::vector<std::vector<uint8_t>> records;
+    uint32_t indexes = 0;  // index definitions after the slots
+    bool stored = true;    // false: the slots are not in the file
+    size_t Size() const { return 40 + 16 * fields.size() + (stored ? size_t(capacity) * record_bytes : 0) + 16 * indexes; }
 };
 
 // a DB block in the game's layout (docs/roster-format.md), CRCs filled in
@@ -44,7 +47,7 @@ std::vector<uint8_t> MakeDb(const std::vector<TableSpec>& tables) {
     size_t at = index_end;
     for (const auto& t : tables) {
         pos.push_back(at);
-        at += 40 + 16 * t.fields.size() + size_t(t.capacity) * t.record_bytes;
+        at += t.Size();
     }
     std::vector<uint8_t> b(at + 4, 0);
     std::memcpy(b.data(), "DB\0\x08", 4);
@@ -55,6 +58,8 @@ std::vector<uint8_t> MakeDb(const std::vector<TableSpec>& tables) {
         Put32(b, 24 + 8 * i + 4, uint32_t(pos[i] - index_end));
         const auto& t = tables[i];
         const size_t p = pos[i];
+        Put32(b, p + 4, t.stored ? 2 : 0x1A);
+        b[p + 29] = uint8_t(t.indexes);
         Put32(b, p + 8, t.record_bytes);
         Put32(b, p + 12, t.record_bytes * 8 - 1);
         b[p + 20] = uint8_t(t.capacity), b[p + 21] = uint8_t(t.capacity >> 8);
@@ -69,6 +74,8 @@ std::vector<uint8_t> MakeDb(const std::vector<TableSpec>& tables) {
         }
         const size_t data = p + 40 + 16 * t.fields.size();
         for (size_t r = 0; r < t.records.size(); r++) std::memcpy(b.data() + data + r * t.record_bytes, t.records[r].data(), t.record_bytes);
+        for (size_t k = 0, x = p + t.Size() - 16 * t.indexes; k < t.indexes; k++, x += 16)
+            std::memcpy(b.data() + x, "TEST\1\1", 6), Put32(b, x + 8, uint32_t(k)), Put32(b, x + 12, 1);
     }
     roster::Db db;
     std::string error;
@@ -348,14 +355,14 @@ Bytes BigEndian(const std::vector<TableSpec>& tables) {
         swap32(24 + 8 * i), swap32(28 + 8 * i);
         for (size_t at = p + 4; at < p + 20; at += 4) swap32(at);
         PutBe16(b, p + 20, t.capacity), PutBe16(b, p + 22, uint32_t(t.records.size()));
-        b[p + 28] = le[p + 28];
+        b[p + 28] = le[p + 28], b[p + 29] = le[p + 29];
         PutBe32(b, p + 36, roster::Crc32Mpeg(b.data() + p + 4, 32));
-        const size_t data = p + 40 + 16 * t.fields.size(), end = data + size_t(t.capacity) * t.record_bytes;
+        const size_t data = p + 40 + 16 * t.fields.size(), end = p + t.Size();
         for (size_t at = p + 40; at < data; at += 4) swap32(at);
         for (size_t r = 0; r < t.records.size(); r++)
             for (const Field& f : t.fields) {
                 uint8_t* out = b.data() + data + r * t.record_bytes;
-                if (f.type == 0) {
+                if (f.type < 2) {
                     std::memcpy(out + f.bit / 8, t.records[r].data() + f.bit / 8, f.bits / 8);
                     continue;
                 }
@@ -363,6 +370,7 @@ Bytes BigEndian(const std::vector<TableSpec>& tables) {
                 for (uint32_t k = 0; k < f.bits; k++)
                     if (v >> (f.bits - 1 - k) & 1) out[(f.bit + k) >> 3] |= uint8_t(0x80 >> ((f.bit + k) & 7));
             }
+        for (size_t at = end - 16 * t.indexes; at < end; at += 4) swap32(at);
         PutBe32(b, end, roster::Crc32Mpeg(b.data() + p + 40, end - p - 40));
         p = end;
     }
@@ -482,7 +490,6 @@ void TestConsole() {
     CHECK(refused({}, "no NCAA Football 2004 roster") && refused(Text("some text"), "no NCAA Football 2004 roster"));
     CHECK(refused(Text("xx BASLUS-20719LClass03"), "draft class") && refused(Text("BASLUS-99999Rost"), "another PS2 game"));
     CHECK(refused(MakeDb({{"GOPT", 4, 1, kTrmp, {}}, {"SOPT", 4, 1, kTrmp, {}}}), "settings save"));
-    CHECK(refused(BigEndian({{"COCH", 4, 1, kTrmp, {}}, {"DCHT", 4, 1, kTrmp, {}}}), "Dynasty save"));
     for (const Bytes* d : {&db, &big}) {
         Bytes bad = *d;
         bad[bad.size() - 200] ^= 1;
@@ -562,6 +569,54 @@ void TestSchool() {
     fs::remove_all(dir, ec);
 }
 
+void TestDynasty() {
+    // one table of each kind: plain, indexed, and one that keeps no records; a field of bytes among the others
+    const std::vector<Field> team = {{"TGID", 3, 3, 9}, {"JJNM", 1, 16, 24}, {"TDNA", 0, 40, 24}};
+    auto tables = [&](uint32_t n) {
+        std::vector<TableSpec> t = {{"COCH", 4, 3, kTrmp, {}}, {"DCHT", 4, 6, kDcht, {}}, {"PLAY", 60, 4, kPlayId, {}, 2},
+                                    {"TEAM", 8, 3, team, {}, 1}, {"SCHD", 4, 2, kTrmp, {}},  {"SCHT", 4, 9, kTrmp, {}, 0, false}};
+        for (uint32_t i = 0; i < n; i++) {
+            std::vector<uint8_t> r(8, 0);
+            roster::SetInt(r.data(), team[0], 100 + i);
+            r[2] = 0xFE, r[3] = 7, r[4] = uint8_t(i);
+            roster::SetString(r.data(), team[2], "abc");
+            t[3].records.push_back(r);
+            t[2].records.push_back(Named(i, 511, i, 3, "Any", "Body"));  // on no team, as after a season
+            t[0].records.push_back(Team(i, 3 - i));
+        }
+        return t;
+    };
+    roster::DiscData disc = ConsoleDisc();
+    const Bytes empty = MakeDb(tables(0)), db = MakeDb(tables(2)), big = BigEndian(tables(2));
+    Append(disc.template_dat, empty);
+    roster::SaveFile a, b;
+    roster::ConsoleReport rep;
+    std::string error;
+    CHECK(roster::BuildFromConsole(disc, db, a, rep, error) && rep.dynasty && rep.players == 2 && a.kind == "Dyn" && a.name == "Dyn1");
+    CHECK(a.bytes.size() == 0x278000 && std::equal(db.begin(), db.end(), a.bytes.begin() + 0x25));
+    CHECK(roster::BuildFromConsole(disc, big, b, rep, error) && rep.dynasty && rep.console == "GameCube" && a.bytes == b.bytes);
+    CHECK(roster::BuildFromConsole(disc, a.bytes, b, rep, error) && rep.console == "Xbox" && a.bytes == b.bytes);
+    std::vector<TableSpec> other = tables(2);
+    other[4].capacity = 3;
+    CHECK(!roster::BuildFromConsole(disc, MakeDb(other), b, rep, error) && error.find("laid out differently") != std::string::npos);
+    Bytes bad = db;
+    bad[bad.size() - 100] ^= 4;
+    CHECK(!roster::BuildFromConsole(disc, bad, b, rep, error) && error.find("damaged") != std::string::npos);
+
+    // a second Dynasty gets a name of its own; the same one again keeps its name; nothing is replaced
+    const fs::path dir = fs::temp_directory_path() / "ncaa_dynasty_test";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::path backed;
+    CHECK(roster::FreeName(a, "Dyn", dir) == "Dyn1" && roster::InstallSave(disc, a, dir, {}, backed, error));
+    CHECK(roster::FreeName(a, "Dyn", dir) == "Dyn1");
+    CHECK(roster::BuildFromConsole(disc, MakeDb(tables(1)), b, rep, error) && roster::FreeName(b, "Dyn", dir) == "Dyn2");
+    roster::Rename(b, "Dyn2");
+    CHECK(roster::InstallSave(disc, b, dir, {}, backed, error) && fs::exists(dir / roster::SaveFolder("Dyn-Dyn2") / "Dyn-Dyn2", ec));
+    CHECK(roster::BuildFromConsole(disc, b.bytes, a, rep, error) && a.name == "Dyn2" && a.bytes == b.bytes);  // named inside too
+    fs::remove_all(dir, ec);
+}
+
 void TestInflate() {
     // forty numbered lines  by zlib: once with its own codes, once with the fixed ones, once stored
     const Bytes dynamic = {69, 208, 187, 17, 195, 48, 12, 131, 225, 222, 83, 120, 4, 2, 212, 115, 160, 212, 185, 147,
@@ -628,6 +683,7 @@ int main() {
     TestInflate();
     TestConsole();
     TestSchool();
+    TestDynasty();
     if (g_failed) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failed);
         return 1;

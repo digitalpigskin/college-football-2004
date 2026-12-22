@@ -8,9 +8,9 @@ does not need focus for that.
 
 | Screen | Entries |
 |---|---|
-| Home | **Play** boots the game. **Game disc** chooses it. **Rosters** loads a console's roster or created school, or names the players. **Settings**, **Graphics**, **Exit** |
+| Home | **Play** boots the game. **Game disc** chooses it. **Rosters** loads a console's roster, created school or Dynasty, or names the players. **Settings**, **Graphics**, **Exit** |
 | Game disc | The disc in use, and **Choose another...**, which opens the file browser for a disc image (.iso / .xiso) or the folder it was extracted to. A file or folder dropped on the window works too |
-| Rosters | **Load a console save...** (a roster or a created school from an Xbox, PS2 or GameCube), **Save a blank names sheet...** (choose a folder, saved as `roster-template.csv`), **Load a filled sheet...** (choose the CSV), **Reset to the game's roster** (select twice), as in [rosters.md](rosters.md) |
+| Rosters | **Load a console save...** (a roster, a created school or a Dynasty from an Xbox, PS2 or GameCube), **Save a blank names sheet...** (choose a folder, saved as `roster-template.csv`), **Load a filled sheet...** (choose the CSV), **Reset to the game's roster** (select twice), as in [rosters.md](rosters.md) |
 | Settings | Frame rate (60, or 30 if the game stutters), the frame rate counter, texture packs, the interface (below); on Windows also the renderer |
 | Graphics | Display mode, aspect ratio, render scale, anti-aliasing, texture filtering, v-sync, and **Recommended settings**, which checks this PC again |
 

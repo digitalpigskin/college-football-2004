@@ -26,12 +26,13 @@ struct Table {
     size_t pos = 0;   // table header, from the start of the DB block
     size_t data = 0;  // first record slot
     uint32_t record_bytes = 0;
-    uint32_t capacity = 0;
+    uint32_t capacity = 0;  // record slots, 0 for a table that keeps none in the file
     uint32_t count = 0;
+    size_t tail = 0;  // index definitions after the last slot
     std::vector<Field> fields;
     bool usable = true;  // false when its records or fields do not fit the layout this code knows; Db::Find skips it
     const Field* Find(std::string_view field) const;
-    size_t End() const { return data + size_t(capacity) * record_bytes; }  // where the table's CRC sits
+    size_t End() const { return data + size_t(capacity) * record_bytes + tail; }  // where the table's CRC sits
 };
 
 // CRC-32/MPEG-2: polynomial 0x04C11DB7, most significant bit first, initial value 0xFFFFFFFF, no final XOR
@@ -125,16 +126,17 @@ struct SaveFile {
 std::string SaveFolder(std::string_view file);
 
 struct ConsoleReport {
-    std::string school;   // a created school's name and nickname ("Testville Testers"); empty for a roster
+    std::string school;   // a created school's name and nickname ("Testville Testers"); empty for the other kinds
+    bool dynasty = false;
     std::string console;  // "Xbox", "PlayStation 2" or "GameCube"
     std::string name;     // the save's name in the file, if it has one
-    int saves = 0;        // rosters and created schools in the file; the first is taken
+    int saves = 0;        // rosters, created schools and Dynasties in the file; the first is taken
     int players = 0;
     int named = 0;    // players with a first name; the game's own have none
     int cleaned = 0;  // players whose name had bytes the game can't show, dropped
 };
 
-// a roster (players, ratings and depth charts) or a Create-A-School school saved by this game on an Xbox, a PS2 or a
+// a roster (players, ratings and depth charts), a Create-A-School school or a Dynasty saved by this game on an Xbox, a PS2 or a
 // GameCube, as a save file of the recomp's. file: the save as it was copied off the console, or packed (unpack.h says
 // how). Fails, saying why, for anything else: other saves, other games, a damaged file, one the game could not use.
 bool BuildFromConsole(const DiscData& disc, const std::vector<uint8_t>& file, SaveFile& save, ConsoleReport& report,
@@ -145,9 +147,14 @@ bool BuildFromConsole(const DiscData& disc, const std::vector<uint8_t>& file, Sa
 // not empty; backed_up says where.
 bool InstallRosterSave(const DiscData& disc, const std::vector<uint8_t>& save, const std::filesystem::path& title_dir,
                        const std::filesystem::path& backup_dir, std::filesystem::path& backed_up, std::string& error);
+// gives a save another name, in the file too
+void Rename(SaveFile& save, const std::string& name);
 // the same for any save file: its own folder, and only a save of the same kind and name is replaced
 bool InstallSave(const DiscData& disc, const SaveFile& save, const std::filesystem::path& title_dir,
                  const std::filesystem::path& backup_dir, std::filesystem::path& backed_up, std::string& error);
+// a name the title folder has no save of this kind under yet, for a save that must not replace another (a Dynasty): the
+// save's own, or the first free <base>1, <base>2, ...; also its own when that very save is there already
+std::string FreeName(const SaveFile& save, const std::string& base, const std::filesystem::path& title_dir);
 // a roster save is installed in <title_dir>/F02F301C3DB7
 bool HasRosterSave(const std::filesystem::path& title_dir);
 // deletes it, after the same backup as InstallRosterSave; the game then starts with its default roster
