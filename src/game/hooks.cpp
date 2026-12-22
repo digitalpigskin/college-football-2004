@@ -1735,8 +1735,17 @@ X86_FUNC(sub_0007BA00) {
     __imp__sub_0007BA00(ctx, base);
     LogMode(base, "7BA00 leave", caller, arg, requested);
 }
+// The mode manager's update, once a frame while a game runs. The mode is kept for InPlay(), with the time, so a
+// game that has ended (no more updates) stops counting.
+static std::atomic<int64_t> g_in_play_ms{-1000000};
+bool InPlay() { return NowMs() - g_in_play_ms.load(std::memory_order_relaxed) < 500; }
+static void NoteInPlay(uint8_t* base) {
+    const uint32_t mgr = X86_MEM32(0x480860u), mode = ModeReadable(mgr, 4u) ? ModeRead32(base, mgr) : 0;
+    if (mode >= 2u && mode <= 5u) g_in_play_ms.store(NowMs(), std::memory_order_relaxed);
+}
 X86_FUNC(__imp__sub_0007B990);
 X86_FUNC(sub_0007B990) {
+    NoteInPlay(base);
     if (Phase1Trace()) Phase1LogTuple(base, "7B990-enter");
     if (!ModeTrace()) {
         __imp__sub_0007B990(ctx, base);
