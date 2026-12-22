@@ -1,15 +1,17 @@
-// Tests for src/roster on synthetic databases (no game data): CRCs, bit fields, CSV, the template, the import and
-// the installed save. Built and run by CI's host-tools jobs.
+// Tests for src/roster on synthetic databases (no game data): CRCs, bit fields, CSV, the template, the import, rosters
+// from console saves in their containers, damaged files, and the installed save. Built and run by CI's host-tools jobs.
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <sstream>
 #include <string>
 #include <vector>
 
 #include "kernel/crypto.h"
 #include "roster/roster.h"
+#include "roster/unpack.h"
 
 namespace fs = std::filesystem;
 using roster::Field;
@@ -275,10 +277,316 @@ void TestImport() {
     if (!again) std::fprintf(stderr, "second install: %s\n", error.c_str());
     CHECK(again && !backed.empty() && fs::exists(backed / "Rost-Rost1", ec));
     CHECK(roster::HasRosterSave(dir / "title"));
+    const fs::path first_backup = backed;
+    CHECK(roster::InstallRosterSave(disc, save, dir / "title", dir / "backups", backed, error) && backed != first_backup);
     fs::path removed;
     CHECK(roster::RemoveRosterSave(dir / "title", dir / "backups", removed, error) && !roster::HasRosterSave(dir / "title"));
     CHECK(!fs::exists(folder, ec));
     fs::remove_all(dir, ec);
+}
+
+// ---- console saves ----
+
+using Bytes = std::vector<uint8_t>;
+
+void Put16(Bytes& b, size_t at, uint32_t v) { b[at] = uint8_t(v), b[at + 1] = uint8_t(v >> 8); }
+void PutBe16(Bytes& b, size_t at, uint32_t v) { b[at] = uint8_t(v >> 8), b[at + 1] = uint8_t(v); }
+void PutBe32(Bytes& b, size_t at, uint32_t v) { PutBe16(b, at, v >> 16), PutBe16(b, at + 2, v & 0xFFFF); }
+void Append(Bytes& to, const Bytes& b) { to.insert(to.end(), b.begin(), b.end()); }
+Bytes Text(const char* s) { return Bytes(s, s + std::strlen(s)); }
+
+// the player table with the id the console import needs
+const std::vector<Field> kPlayId = [] {
+    std::vector<Field> f = kPlay;
+    f.push_back({"PGID", 3, 420, 14});
+    return f;
+}();
+
+std::vector<uint8_t> Named(uint32_t id, uint32_t team, uint32_t jersey, uint32_t pos, const char* first, const char* last) {
+    std::vector<uint8_t> r = Player(team, jersey, pos, last);
+    roster::SetString(r.data(), kPlayId[0], first);
+    roster::SetInt(r.data(), kPlayId[8], id);
+    return r;
+}
+std::vector<uint8_t> Depth(uint32_t id, uint32_t team, uint32_t pos) {
+    std::vector<uint8_t> r(4, 0);
+    roster::SetInt(r.data(), kDcht[0], id), roster::SetInt(r.data(), kDcht[1], team), roster::SetInt(r.data(), kDcht[2], pos);
+    return r;
+}
+std::vector<uint8_t> Team(uint32_t id, uint32_t index) {
+    std::vector<uint8_t> r(4, 0);
+    roster::SetInt(r.data(), kTrmp[0], id), roster::SetInt(r.data(), kTrmp[1], index);
+    return r;
+}
+
+roster::DiscData ConsoleDisc() {
+    roster::DiscData d = MakeDisc();
+    d.template_dat = MakeDb({{"TRMP", 4, 4, kTrmp, {}}, {"DCHT", 4, 16, kDcht, {}}, {"PLAY", 60, 8, kPlayId, {}}});
+    return d;
+}
+
+std::vector<TableSpec> ConsoleTables() {
+    return {{"TRMP", 4, 4, kTrmp, {Team(1, 0), Team(143, 1)}},
+            {"DCHT", 4, 16, kDcht, {Depth(10, 1, 0), Depth(16383, 143, 16), Depth(11, 1, 24)}},
+            {"PLAY", 60, 8, kPlayId, {Named(10, 1, 16, 0, "Alex", "Quarterback"), Named(11, 1, 4, 17, "Abcdefghij", "O'Safety-Two"),
+                                      Named(16383, 143, 7, 16, "Dana", "Corner")}}};
+}
+
+// the same database as a GameCube writes it (docs/roster-format.md)
+Bytes BigEndian(const std::vector<TableSpec>& tables) {
+    const Bytes le = MakeDb(tables);
+    Bytes b(le.size(), 0);
+    auto swap32 = [&](size_t at) { PutBe32(b, at, U32(le, at)); };
+    std::memcpy(b.data(), le.data(), 4);
+    b[4] = 1;
+    swap32(8), swap32(16);
+    PutBe32(b, 20, roster::Crc32Mpeg(b.data(), 20));
+    const size_t index_end = 24 + 8 * tables.size();
+    size_t p = index_end;
+    for (size_t i = 0; i < tables.size(); i++) {
+        const TableSpec& t = tables[i];
+        swap32(24 + 8 * i), swap32(28 + 8 * i);
+        for (size_t at = p + 4; at < p + 20; at += 4) swap32(at);
+        PutBe16(b, p + 20, t.capacity), PutBe16(b, p + 22, uint32_t(t.records.size()));
+        b[p + 28] = le[p + 28];
+        PutBe32(b, p + 36, roster::Crc32Mpeg(b.data() + p + 4, 32));
+        const size_t data = p + 40 + 16 * t.fields.size(), end = data + size_t(t.capacity) * t.record_bytes;
+        for (size_t at = p + 40; at < data; at += 4) swap32(at);
+        for (size_t r = 0; r < t.records.size(); r++)
+            for (const Field& f : t.fields) {
+                uint8_t* out = b.data() + data + r * t.record_bytes;
+                if (f.type == 0) {
+                    std::memcpy(out + f.bit / 8, t.records[r].data() + f.bit / 8, f.bits / 8);
+                    continue;
+                }
+                const uint32_t v = roster::GetInt(t.records[r].data(), f);
+                for (uint32_t k = 0; k < f.bits; k++)
+                    if (v >> (f.bits - 1 - k) & 1) out[(f.bit + k) >> 3] |= uint8_t(0x80 >> ((f.bit + k) & 7));
+            }
+        PutBe32(b, end, roster::Crc32Mpeg(b.data() + p + 40, end - p - 40));
+        p = end;
+    }
+    PutBe32(b, index_end, roster::Crc32Mpeg(b.data() + 24, index_end - 24));
+    return b;
+}
+
+struct ZipFile {
+    std::string name;
+    Bytes packed;
+    uint32_t method, size;
+};
+Bytes MakeZip(const std::vector<ZipFile>& files) {
+    Bytes z, dir;
+    for (const ZipFile& f : files) {
+        Bytes l(30, 0), c(46, 0);
+        std::memcpy(l.data(), "PK\3\4", 4), std::memcpy(c.data(), "PK\1\2", 4);
+        Put16(l, 26, uint32_t(f.name.size()));
+        Put16(c, 10, f.method), Put32(c, 20, uint32_t(f.packed.size())), Put32(c, 24, f.size);
+        Put16(c, 28, uint32_t(f.name.size())), Put32(c, 42, uint32_t(z.size()));
+        Append(z, l), Append(z, Text(f.name.c_str())), Append(z, f.packed);
+        Append(dir, c), Append(dir, Text(f.name.c_str()));
+    }
+    Bytes e(22, 0);
+    std::memcpy(e.data(), "PK\5\6", 4);
+    Put16(e, 10, uint32_t(files.size())), Put32(e, 12, uint32_t(dir.size())), Put32(e, 16, uint32_t(z.size()));
+    Append(z, dir), Append(z, e);
+    return z;
+}
+
+// an 8 MB PS2 card holding one save folder with one file, whose clusters run backwards; ecc: with the check bytes
+Bytes MakePs2Card(const std::string& folder, const Bytes& file, bool ecc) {
+    constexpr size_t C = 1024, kIfc = 8, kFat = 9, kAlloc = 41;
+    Bytes d(8u << 20, 0);
+    const char magic[] = "Sony PS2 Memory Card Format 1.2.0.0";
+    std::memcpy(d.data(), magic, sizeof magic - 1);
+    Put16(d, 0x28, 512), Put16(d, 0x2A, 2), Put32(d, 0x34, kAlloc), Put32(d, 0x3C, 0), Put32(d, 0x50, kIfc);
+    for (size_t i = 0; i < 32; i++) Put32(d, kIfc * C + 4 * i, uint32_t(kFat + i));
+    auto fat = [&](size_t n, uint32_t v) { Put32(d, kFat * C + 4 * n, v); };
+    auto entry = [&](size_t cluster, size_t half, uint32_t mode, uint32_t len, uint32_t first, const std::string& name) {
+        const size_t at = (kAlloc + cluster) * C + half * 512;
+        Put16(d, at, mode), Put32(d, at + 4, len), Put32(d, at + 0x10, first);
+        std::memcpy(d.data() + at + 0x40, name.data(), name.size());
+    };
+    // the root in clusters 0 and 5, the folder in 6 and 7, the file from 300 down
+    entry(0, 0, 0x8427, 3, 0, "."), entry(0, 1, 0xA426, 0, 0, ".."), entry(5, 0, 0x8427, 3, 6, folder);
+    fat(0, 0x80000005u), fat(5, 0xFFFFFFFFu);
+    entry(6, 0, 0x8427, 0, 0, "."), entry(6, 1, 0xA426, 0, 0, ".."), entry(7, 0, 0x8417, uint32_t(file.size()), 300, folder);
+    fat(6, 0x80000007u), fat(7, 0xFFFFFFFFu);
+    const size_t n = (file.size() + C - 1) / C;
+    for (size_t i = 0; i < n; i++) {
+        std::memcpy(d.data() + (kAlloc + 300 - i) * C, file.data() + i * C, std::min(C, file.size() - i * C));
+        fat(300 - i, i + 1 < n ? 0x80000000u | uint32_t(299 - i) : 0xFFFFFFFFu);
+    }
+    if (!ecc) return d;
+    Bytes e;
+    for (size_t i = 0; i < d.size(); i += 512) e.insert(e.end(), d.begin() + ptrdiff_t(i), d.begin() + ptrdiff_t(i + 512)), e.resize(e.size() + 16, 0xEE);
+    return e;
+}
+
+// a 4 Mbit GameCube card with one save, its blocks out of order; the second directory and map are the newer ones
+Bytes MakeGcCard(Bytes save) {
+    constexpr size_t B = 0x2000;
+    Bytes d(64 * B, 0xFF);
+    PutBe16(d, 0x22, 4);
+    save.resize((save.size() + B - 1) / B * B, 0);
+    const size_t n = save.size() / B, dir = 2 * B, map = 4 * B;
+    PutBe16(d, B + 0x1FFA, 7), PutBe16(d, dir + 0x1FFA, 8), PutBe16(d, 3 * B + 4, 7), PutBe16(d, map + 4, 8);
+    std::memcpy(d.data() + dir, "GNXE69", 6);
+    std::memset(d.data() + dir + 8, 0, 32);
+    std::memcpy(d.data() + dir + 8, "TestRoster", 10);
+    PutBe16(d, dir + 0x36, 40), PutBe16(d, dir + 0x38, uint32_t(n));
+    for (size_t i = 0; i < n; i++) {
+        std::memcpy(d.data() + (40 - i) * B, save.data() + i * B, B);
+        PutBe16(d, map + 0xA + 2 * (40 - i - 5), i + 1 < n ? uint32_t(39 - i) : 0xFFFF);
+    }
+    return d;
+}
+
+void TestConsole() {
+    const roster::DiscData disc = ConsoleDisc();
+    const Bytes db = MakeDb(ConsoleTables()), big = BigEndian(ConsoleTables());
+    std::string error;
+    roster::ConsoleReport rep;
+    Bytes save, want;
+
+    // a file with the database somewhere inside: .psv, .psu, .gci. Every byte of the database comes through.
+    Bytes psv(0x154, 0);
+    Append(psv, db), psv.resize(psv.size() + 50, 0);
+    CHECK(roster::BuildFromConsole(disc, psv, want, rep, error) && rep.console == "PlayStation 2" && rep.players == 3 && rep.named == 3 && rep.cleaned == 0);
+    CHECK(want.size() == 0x6C000 && std::equal(db.begin(), db.end(), want.begin() + 0x25));
+    // the game's own save, read back, gives itself
+    CHECK(roster::BuildFromConsole(disc, want, save, rep, error) && rep.console == "Xbox" && save == want);
+
+    auto same = [&](const Bytes& file, const char* console) {
+        save.clear(), error.clear();
+        const bool ok = roster::BuildFromConsole(disc, file, save, rep, error);
+        if (!ok) std::fprintf(stderr, "%s: %s\n", console, error.c_str());
+        return ok && save == want && rep.console == console;
+    };
+    Bytes gci(0x40, 0);
+    Append(gci, Text("GNXE69")), Append(gci, big);
+    CHECK(same(gci, "GameCube"));
+    CHECK(same(MakeGcCard(big), "GameCube") && rep.name == "GNXE69/TestRoster");
+    CHECK(same(MakePs2Card("BASLUS-20719RTest", db, false), "PlayStation 2") && rep.name == "BASLUS-20719RTest/BASLUS-20719RTest");
+    CHECK(same(MakePs2Card("BASLUS-20719RTest", db, true), "PlayStation 2"));
+    const Bytes zip = MakeZip({{"readme.txt", Text("hello"), 0, 5}, {"a/save.psv", psv, 0, uint32_t(psv.size())}});
+    CHECK(same(zip, "PlayStation 2") && rep.name == "a/save.psv");
+
+    // what is not a roster, or not one the game could use
+    auto refused = [&](const Bytes& file, const char* why) {
+        error.clear();
+        const bool ok = roster::BuildFromConsole(disc, file, save, rep, error);
+        if (ok || error.find(why) == std::string::npos) std::fprintf(stderr, "wanted \"%s\", got \"%s\"\n", why, error.c_str());
+        return !ok && error.find(why) != std::string::npos;
+    };
+    CHECK(refused({}, "no NCAA Football 2004 roster") && refused(Text("some text"), "no NCAA Football 2004 roster"));
+    CHECK(refused(Text("xx BASLUS-20719LClass03"), "draft class") && refused(Text("BASLUS-99999Rost"), "another PS2 game"));
+    CHECK(refused(MakeDb({{"GOPT", 4, 1, kTrmp, {}}, {"SOPT", 4, 1, kTrmp, {}}}), "settings save"));
+    CHECK(refused(BigEndian({{"COCH", 4, 1, kTrmp, {}}, {"DCHT", 4, 1, kTrmp, {}}}), "Dynasty save"));
+    for (const Bytes* d : {&db, &big}) {
+        Bytes bad = *d;
+        bad[bad.size() - 200] ^= 1;
+        CHECK(refused(bad, "damaged"));
+        CHECK(refused(Bytes(d->begin(), d->end() - 40), "no NCAA Football 2004 roster"));  // cut short
+    }
+    auto with = [&](auto change) {
+        std::vector<TableSpec> t = ConsoleTables();
+        change(t);
+        return MakeDb(t);
+    };
+    CHECK(refused(with([](auto& t) { t[2].fields[0].bits = 72; }), "laid out differently"));
+    CHECK(refused(with([](auto& t) { t[0].records.pop_back(); }), "teams are not"));
+    CHECK(refused(with([](auto& t) { t[2].records[1] = Named(10, 1, 4, 17, "A", "B"); }), "listed twice"));
+    CHECK(refused(with([](auto& t) { t[2].records[1] = Named(11, 1, 4, 21, "A", "B"); }), "wrong team or position"));
+    CHECK(refused(with([](auto& t) { t[2].records[1] = Named(11, 2, 4, 17, "A", "B"); }), "wrong team or position"));
+    CHECK(refused(with([](auto& t) { t[1].records[0] = Depth(12, 1, 0); }), "depth charts"));
+    CHECK(refused(with([](auto& t) { t[1].records[0] = Depth(10, 143, 0); }), "depth charts"));
+    CHECK(refused(with([](auto& t) { t[2].records.pop_back(), t[1].records.erase(t[1].records.begin() + 1); }), "without players"));
+    CHECK(roster::BuildFromConsole(disc, with([](auto& t) { t[2].records[0] = Named(10, 1, 16, 0, "Al\x1C" "ex", "Quarterback"); }), save, rep, error) &&
+          rep.cleaned == 1 && save == want);
+    Bytes cut = zip;
+    cut.resize(cut.size() - 30);
+    CHECK(refused(cut, ".zip"));
+    Bytes locked = zip;
+    for (size_t i = 0; i + 4 < locked.size(); i++)
+        if (std::memcmp(locked.data() + i, "PK\1\2", 4) == 0) locked[i + 8] = 1;
+    CHECK(refused(locked, "password"));
+
+    // damaged files: anything may be refused, nothing may crash or hang (CI's sanitizer build watches the memory)
+    std::mt19937 rng(2004);
+    Bytes max = Text("Ps2PowerSave");
+    max.resize(0x5C, 0), Put32(max, 0x54, 1), Put32(max, 0x58, 5000);
+    for (int i = 0; i < 3000; i++) max.push_back(uint8_t(rng()));
+    Bytes deflated(4000, 0);
+    for (uint8_t& c : deflated) c = uint8_t(rng());
+    const std::vector<Bytes> seeds = {psv, gci, want, zip, max, MakeZip({{"x", deflated, 8, 9000}})};
+    for (const Bytes& seed : seeds)
+        for (int i = 0; i < 400; i++) {
+            Bytes f = seed;
+            for (uint32_t k = 0, n = 1 + rng() % 8; k < n; k++) f[rng() % (i % 2 ? std::min<size_t>(f.size(), 700) : f.size())] = uint8_t(rng());
+            if (i % 5 == 0) f.resize(rng() % f.size());
+            roster::BuildFromConsole(disc, f, save, rep, error);
+        }
+    for (const Bytes& card : {MakePs2Card("BASLUS-20719RTest", db, false), MakeGcCard(big)})
+        for (int i = 0; i < 40; i++) {
+            Bytes f = card;
+            for (int k = 0; k < 40; k++) f[rng() % 0xC000] = uint8_t(rng());
+            roster::BuildFromConsole(disc, f, save, rep, error);
+        }
+}
+
+void TestInflate() {
+    // forty numbered lines  by zlib: once with its own codes, once with the fixed ones, once stored
+    const Bytes dynamic = {69, 208, 187, 17, 195, 48, 12, 131, 225, 222, 83, 120, 4, 2, 212, 115, 160, 212, 185, 147,
+        179, 255, 165, 240, 17, 232, 254, 74, 31, 133, 243, 125, 126, 159, 115, 199, 117, 222, 152, 21, 104, 85, 132,
+        106, 85, 101, 175, 106, 84, 237, 170, 62, 170, 70, 234, 97, 19, 50, 150, 140, 45, 99, 203, 64, 8, 1, 232, 20,
+        3, 202, 65, 166, 15, 15, 167, 191, 211, 101, 97, 192, 105, 109, 90, 91, 214, 150, 181, 45, 141, 145, 30, 39,
+        156, 210, 72, 175, 151, 158, 47, 165, 177, 73, 99, 167, 83, 26, 135, 181, 153, 215, 31};
+    const Bytes fixed = {43, 202, 47, 46, 73, 45, 82, 48, 224, 42, 130, 48, 204, 97, 12, 67, 19, 24, 203, 200, 16,
+        206, 178, 128, 177, 140, 77, 97, 44, 19, 35, 56, 203, 18, 198, 50, 53, 131, 177, 204, 140, 225, 6, 35, 172,
+        128, 219, 97, 1, 183, 195, 18, 110, 135, 37, 220, 14, 67, 3, 184, 37, 134, 134, 70, 8, 38, 220, 26, 67, 35,
+        184, 61, 134, 198, 198, 8, 135, 27, 32, 152, 8, 239, 152, 194, 237, 50, 52, 51, 68, 48, 17, 182, 153, 35,
+        108, 179, 64, 216, 102, 129, 176, 205, 18, 110, 155, 145, 129, 49, 34, 112, 12, 16, 76, 184, 109, 70, 70,
+        136, 208, 51, 70, 4, 159, 49, 220, 54, 35, 19, 184, 109, 70, 166, 70, 8, 38, 220, 54, 35, 51, 132, 109, 230,
+        198, 92, 0};
+    std::string text;
+    for (int i = 0; i < 40; i++) text += "roster " + std::to_string(i * 7) + "\n";
+    Bytes out;
+    for (const Bytes& d : {dynamic, fixed}) {
+        CHECK(roster::Inflate(d.data(), d.size(), text.size(), out) && std::string(out.begin(), out.end()) == text);
+        CHECK(!roster::Inflate(d.data(), d.size(), text.size() - 1, out) && !roster::Inflate(d.data(), d.size() / 2, text.size(), out));
+    }
+    const Bytes stored = {1, 3, 0, 0xFC, 0xFF, 'a', 'b', 'c'};
+    CHECK(roster::Inflate(stored.data(), stored.size(), 3, out) && out == Text("abc"));
+}
+
+void TestSheets() {
+    // the same sheet as the spreadsheet programs write it
+    const roster::DiscData disc = MakeDisc();
+    std::string error;
+    roster::ImportReport rep;
+    Bytes want, save;
+    const std::string sheet = "team_id,jersey,position,first_name,last_name\r\n1,16,QB,Jose,Munoz-O'Neil\r\n";
+    std::istringstream plain(sheet);
+    CHECK(roster::BuildRosterSave(disc, plain, want, rep, error) && rep.applied == 1);
+    auto same = [&](const std::string& s) {
+        std::istringstream in(s);
+        return roster::BuildRosterSave(disc, in, save, rep, error) && rep.applied == 1 && rep.problems.empty() && save == want;
+    };
+    auto swap = [](std::string s, char a, const std::string& b) {
+        std::string o;
+        for (char c : s) o += c == a ? b : std::string(1, c);
+        return o;
+    };
+    CHECK(same(swap(sheet, ',', ";")) && same(swap(sheet, ',', "\t")));
+    CHECK(same(swap(sheet, '\n', "")) && same(swap(sheet, '\r', "")));  // old Mac and Unix line ends
+    std::string le = "\xFF\xFE", be = "\xFE\xFF";
+    for (char c : swap(sheet, ',', "\t")) le += c, le += '\0', be += '\0', be += c;
+    CHECK(same(le) && same(be));
+    CHECK(same("team_id,jersey,position,first_name,last_name\n1,16,QB,Jos\xC3\xA9,Mu\xC3\xB1oz\xE2\x80\x93O\xE2\x80\x99Neil\n"));
+    CHECK(same("team_id,jersey,position,first_name,last_name\n1,16,QB,Jos\xE9,Mu\xF1oz\x96O\x92Neil\n"));
+    CHECK(roster::PlainName("\xC3\x98stergaard") == "Ostergaard" && roster::PlainName("\xE5\xB1\xB1") == "\xE5\xB1\xB1");
+    CHECK(roster::IsSheet("a/b.CSV") && !roster::IsSheet("Rost-Rost1") && !roster::IsSheet("x.psv"));
 }
 
 }  // namespace
@@ -289,6 +597,9 @@ int main() {
     TestDb();
     TestCsv();
     TestImport();
+    TestSheets();
+    TestInflate();
+    TestConsole();
     if (g_failed) {
         std::fprintf(stderr, "%d check(s) failed\n", g_failed);
         return 1;

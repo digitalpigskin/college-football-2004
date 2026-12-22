@@ -60,6 +60,11 @@ jobs:
         run: cmake --build --preset host-tools
       - name: Roster tool tests
         run: out/build/host-tools/test_roster
+      - name: Roster tool tests under the address and undefined-behaviour sanitizers (damaged console saves)
+        run: |
+          clang++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -Isrc -Isdk/runtime \
+            tools/test_roster.cpp src/roster/*.cpp sdk/runtime/kernel/disc.cpp sdk/runtime/kernel/crypto.cpp -o test_roster_san
+          ./test_roster_san
       - name: Last game advice tests
         run: out/build/host-tools/test_last_game
       - name: Python tools parse

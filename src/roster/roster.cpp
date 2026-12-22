@@ -10,12 +10,14 @@
 #include <iterator>
 #include <map>
 #include <ostream>
+#include <set>
 #include <sstream>
 #include <system_error>
 #include <tuple>
 
 #include "kernel/crypto.h"
 #include "kernel/disc.h"
+#include "roster/unpack.h"
 
 namespace roster {
 
@@ -173,6 +175,66 @@ struct PlayFields {
         return false;
     }
 };
+
+// the game's empty roster database and the players' and teams' fields in it
+struct EmptyRoster {
+    Db db;
+    const Table *trmp = nullptr, *dcht = nullptr, *play = nullptr;
+    const Field *trmp_team = nullptr, *trmp_index = nullptr;
+    PlayFields pf;
+    bool Load(const DiscData& disc, std::string& error) {
+        const std::vector<size_t> at = FindDbs(disc.template_dat, {"TRMP", "DCHT", "PLAY"});
+        if (at.empty()) {
+            error = "no roster template in Data/TEMPLATE.DAT";
+            return false;
+        }
+        if (!ParseAt(disc.template_dat, at[0], db, error)) return false;
+        trmp = db.Find("TRMP"), dcht = db.Find("DCHT"), play = db.Find("PLAY");
+        if (!trmp || !dcht || !play || !pf.Bind(*play, error)) {
+            if (error.empty()) error = "unexpected roster template";
+            return false;
+        }
+        trmp_team = trmp->Find("TGID"), trmp_index = trmp->Find("TRID");
+        if (!trmp_team || !trmp_index) {
+            error = "unexpected team table";
+            return false;
+        }
+        return true;
+    }
+};
+
+using Records = std::vector<std::vector<uint8_t>>;
+
+// the complete save file around the empty database, filled: teams in order, depth chart, players
+bool MakeSave(EmptyRoster& r, const std::vector<uint32_t>& team_ids, const Records& depth, const Records& players,
+              std::vector<uint8_t>& save, std::string& error) {
+    for (size_t i = 0; i < team_ids.size(); i++) {
+        uint8_t* rec = r.db.Record(*r.trmp, uint32_t(i));
+        std::memset(rec, 0, r.trmp->record_bytes);
+        SetInt(rec, *r.trmp_team, team_ids[i]);
+        SetInt(rec, *r.trmp_index, uint32_t(i));
+    }
+    for (size_t i = 0; i < depth.size(); i++) std::memcpy(r.db.Record(*r.dcht, uint32_t(i)), depth[i].data(), r.dcht->record_bytes);
+    for (size_t i = 0; i < players.size(); i++) std::memcpy(r.db.Record(*r.play, uint32_t(i)), players[i].data(), r.play->record_bytes);
+    r.db.SetCount(*r.trmp, uint32_t(team_ids.size()));
+    r.db.SetCount(*r.dcht, uint32_t(depth.size()));
+    r.db.SetCount(*r.play, uint32_t(players.size()));
+    r.db.RefreshCrcs();
+
+    const std::vector<uint8_t>& db = r.db.Bytes();
+    if (kSaveDbAt + db.size() + 20 + 20 > kSaveSize) {
+        error = "the roster does not fit a save";
+        return false;
+    }
+    save.assign(kSaveSize, 0);
+    std::memcpy(save.data(), kSaveName, sizeof kSaveName - 1);
+    Sign(reinterpret_cast<const uint8_t*>(kSaveName), sizeof kSaveName - 1, save.data() + kSaveSigAt);
+    std::memcpy(save.data() + kSaveDbAt, db.data(), db.size());
+    const size_t pad = kSaveDbAt + db.size() + 20;
+    Sign(db.data(), db.size(), save.data() + kSaveDbAt + db.size());
+    Sign(save.data() + pad, kSaveSize - 20 - pad, save.data() + kSaveSize - 20);
+    return true;
+}
 
 std::string CsvQuote(std::string_view s) {
     if (s.find_first_of(",\"\r\n") == std::string_view::npos) return std::string(s);
@@ -431,7 +493,91 @@ bool WriteTemplate(const DiscData& disc, std::ostream& csv, std::string& error) 
     return true;
 }
 
-std::vector<std::string> SplitCsvLine(std::string_view line) {
+namespace {
+
+void PutUtf8(std::string& o, uint32_t c) {
+    if (c < 0x80) o += char(c);
+    else if (c < 0x800) o += char(0xC0 | c >> 6), o += char(0x80 | (c & 0x3F));
+    else if (c < 0x10000) o += char(0xE0 | c >> 12), o += char(0x80 | (c >> 6 & 0x3F)), o += char(0x80 | (c & 0x3F));
+    else o += char(0xF0 | c >> 18), o += char(0x80 | (c >> 12 & 0x3F)), o += char(0x80 | (c >> 6 & 0x3F)), o += char(0x80 | (c & 0x3F));
+}
+
+// the length of the UTF-8 sequence at i, 0 when it is not one; c is its character
+size_t Utf8At(std::string_view s, size_t i, uint32_t& c) {
+    const uint8_t b = uint8_t(s[i]);
+    const size_t n = b < 0x80 ? 1 : b >= 0xC2 && b < 0xE0 ? 2 : b >= 0xE0 && b < 0xF0 ? 3 : b >= 0xF0 && b < 0xF5 ? 4 : 0;
+    if (n == 0 || i + n > s.size()) return 0;
+    c = n == 1 ? b : b & (0x7Fu >> n);
+    for (size_t k = 1; k < n; k++) {
+        if ((uint8_t(s[i + k]) & 0xC0) != 0x80) return 0;
+        c = c << 6 | (uint8_t(s[i + k]) & 0x3F);
+    }
+    return n;
+}
+
+// a spreadsheet's text as UTF-8 with \n line ends. Excel saves UTF-8 with a mark, UTF-16 ("Unicode Text"), or, for
+// plain "CSV", the PC's own code page, taken here as Windows-1252, which western PCs use.
+std::string CsvText(std::string in) {
+    std::string s;
+    if (in.size() >= 2 && ((in[0] == '\xFF' && in[1] == '\xFE') || (in[0] == '\xFE' && in[1] == '\xFF'))) {
+        const size_t lo = in[0] == '\xFF' ? 0 : 1;
+        for (size_t i = 2; i + 1 < in.size(); i += 2) {
+            const uint32_t c = uint32_t(uint8_t(in[i + lo])) | uint32_t(uint8_t(in[i + 1 - lo])) << 8;
+            PutUtf8(s, c >= 0xD800 && c < 0xE000 ? uint32_t('?') : c);  // no name has a character outside the first plane
+        }
+    } else {
+        if (in.compare(0, 3, "\xEF\xBB\xBF") == 0) in.erase(0, 3);
+        uint32_t c = 0;
+        bool utf8 = true;
+        for (size_t i = 0, n = 0; i < in.size() && utf8; i += n) utf8 = (n = Utf8At(in, i, c)) != 0;
+        if (utf8) s = std::move(in);
+        else
+            for (char ch : in) {
+                const uint8_t b = uint8_t(ch);
+                PutUtf8(s, b == 0x91 || b == 0x92 ? 0x2019u : b == 0x96 || b == 0x97 ? 0x2013u : b == 0x8A || b == 0x9A ? 0x160u
+                           : b == 0x8E || b == 0x9E ? 0x17Du : b);
+            }
+    }
+    std::string o;
+    o.reserve(s.size());
+    for (size_t i = 0; i < s.size(); i++) {
+        if (s[i] == '\r') {
+            o += '\n';
+            if (i + 1 < s.size() && s[i + 1] == '\n') i++;
+        } else o += s[i];
+    }
+    return o;
+}
+
+}  // namespace
+
+// Latin-1 and the few letters beyond it that names in western languages use, without their accents
+std::string PlainName(std::string_view name) {
+    static const char* const kLatin1[] = {
+        "A", "A", "A", "A", "A", "A", "AE", "C", "E", "E", "E", "E", "I", "I", "I", "I", "D", "N", "O", "O", "O", "O",
+        "O", nullptr, "O", "U", "U", "U", "U", "Y", "Th", "ss", "a", "a", "a", "a", "a", "a", "ae", "c", "e", "e", "e",
+        "e", "i", "i", "i", "i", "d", "n", "o", "o", "o", "o", "o", nullptr, "o", "u", "u", "u", "u", "y", "th", "y"};
+    std::string o;
+    for (size_t i = 0; i < name.size();) {
+        uint32_t c = 0;
+        const size_t n = std::max<size_t>(Utf8At(name, i, c), 1);
+        const char* plain = nullptr;
+        if (c >= 0xC0 && c <= 0xFF) plain = kLatin1[c - 0xC0];
+        else if (c == 0x2018 || c == 0x2019 || c == 0x02BB || c == 0x02BC || c == 0xB4 || c == 0x60) plain = "'";
+        else if (c >= 0x2010 && c <= 0x2014) plain = "-";
+        else if (c == 0xA0) plain = " ";
+        else if (c == 0x160) plain = "S";
+        else if (c == 0x161) plain = "s";
+        else if (c == 0x17D) plain = "Z";
+        else if (c == 0x17E) plain = "z";
+        if (plain) o += plain;
+        else o += name.substr(i, n);
+        i += n;
+    }
+    return Trim(o);
+}
+
+std::vector<std::string> SplitCsvLine(std::string_view line, char sep) {
     std::vector<std::string> out(1);
     bool quoted = false;
     for (size_t i = 0; i < line.size(); i++) {
@@ -441,7 +587,7 @@ std::vector<std::string> SplitCsvLine(std::string_view line) {
             else if (c == '"') quoted = false;
             else out.back() += c;
         } else if (c == '"') quoted = true;
-        else if (c == ',') out.emplace_back();
+        else if (c == sep) out.emplace_back();
         else if (c != '\r' && c != '\n') out.back() += c;
     }
     return out;
@@ -467,28 +613,13 @@ bool ValidName(std::string_view name, int max, std::string& why) {
 bool BuildRosterSave(const DiscData& disc, std::istream& csv, std::vector<uint8_t>& save, ImportReport& report,
                      std::string& error) {
     report = {};
-    // the empty roster template and the default players, as records
-    const std::vector<size_t> tmpl_at = FindDbs(disc.template_dat, {"TRMP", "DCHT", "PLAY"});
-    if (tmpl_at.empty()) {
-        error = "no roster template in Data/TEMPLATE.DAT";
-        return false;
-    }
-    Db roster;
-    if (!ParseAt(disc.template_dat, tmpl_at[0], roster, error)) return false;
-    const Table *trmp = roster.Find("TRMP"), *dcht = roster.Find("DCHT"), *play = roster.Find("PLAY");
-    PlayFields pf;
-    if (!trmp || !dcht || !play || !pf.Bind(*play, error)) {
-        if (error.empty()) error = "unexpected roster template";
-        return false;
-    }
-    const Field *trmp_team = trmp->Find("TGID"), *trmp_index = trmp->Find("TRID");
-    if (!trmp_team || !trmp_index) {
-        error = "unexpected team table";
-        return false;
-    }
+    EmptyRoster roster;
+    if (!roster.Load(disc, error)) return false;
+    const Table *trmp = roster.trmp, *dcht = roster.dcht, *play = roster.play;
+    const PlayFields& pf = roster.pf;
     std::vector<Db> teams;
     if (!TeamDbs(disc, teams, error)) return false;
-    std::vector<std::vector<uint8_t>> players, depth;
+    Records players, depth;
     std::vector<uint32_t> team_ids;
     for (const Db& db : teams) {
         const Table *tp = db.Find("PLAY"), *td = db.Find("DCHT");
@@ -514,14 +645,20 @@ bool BuildRosterSave(const DiscData& disc, std::istream& csv, std::vector<uint8_
     std::map<std::tuple<uint32_t, uint32_t, uint32_t>, size_t> used;
 
     // the CSV
-    std::string line;
+    const std::string text = CsvText(std::string(std::istreambuf_iterator<char>(csv), std::istreambuf_iterator<char>()));
     int line_no = 0;
+    char sep = ',';
     std::map<std::string, size_t> col;
-    while (std::getline(csv, line)) {
+    for (size_t at = 0; at < text.size();) {
+        const size_t end = std::min(text.find('\n', at), text.size());
+        const std::string line = text.substr(at, end - at);
+        at = end + 1;
         line_no++;
-        if (line_no == 1 && line.size() >= 3 && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);  // UTF-8 BOM
         if (Trim(line).empty()) continue;
-        std::vector<std::string> v = SplitCsvLine(line);
+        if (col.empty())  // the header says what separates the columns: Excel writes ; where the comma is the decimal point
+            for (char c : {';', '\t'})
+                if (std::count(line.begin(), line.end(), c) > std::count(line.begin(), line.end(), sep)) sep = c;
+        std::vector<std::string> v = SplitCsvLine(line, sep);
         if (col.empty()) {
             for (size_t i = 0; i < v.size(); i++) col[Lower(Trim(v[i]))] = i;
             for (const char* need : {"team_id", "jersey", "position", "first_name", "last_name"})
@@ -533,7 +670,7 @@ bool BuildRosterSave(const DiscData& disc, std::istream& csv, std::vector<uint8_
         }
         auto get = [&](const char* name) { return col[name] < v.size() ? Trim(v[col[name]]) : std::string(); };
         report.rows++;
-        const std::string first = get("first_name"), last = get("last_name");
+        const std::string first = PlainName(get("first_name")), last = PlainName(get("last_name"));
         if (first.empty() && last.empty()) continue;
         report.named++;
         const std::string where = "line " + std::to_string(line_no) + ": ";
@@ -579,34 +716,216 @@ bool BuildRosterSave(const DiscData& disc, std::istream& csv, std::vector<uint8_
         return false;
     }
 
-    // fill the template: teams, depth chart, players
-    for (size_t i = 0; i < team_ids.size(); i++) {
-        uint8_t* r = roster.Record(*trmp, uint32_t(i));
-        std::memset(r, 0, trmp->record_bytes);
-        SetInt(r, *trmp_team, team_ids[i]);
-        SetInt(r, *trmp_index, uint32_t(i));
-    }
-    for (size_t i = 0; i < depth.size(); i++) std::memcpy(roster.Record(*dcht, uint32_t(i)), depth[i].data(), dcht->record_bytes);
-    for (size_t i = 0; i < players.size(); i++) std::memcpy(roster.Record(*play, uint32_t(i)), players[i].data(), play->record_bytes);
-    roster.SetCount(*trmp, uint32_t(team_ids.size()));
-    roster.SetCount(*dcht, uint32_t(depth.size()));
-    roster.SetCount(*play, uint32_t(players.size()));
-    roster.RefreshCrcs();
+    return MakeSave(roster, team_ids, depth, players, save, error);
+}
 
-    // the save file around it
-    const std::vector<uint8_t>& db = roster.Bytes();
-    if (kSaveDbAt + db.size() + 20 + 20 > kSaveSize) {
-        error = "the roster does not fit a save";
+// ---- a roster from a console's save ----
+
+namespace {
+
+// a database in either byte order. The GameCube's is big-endian: numbers and table and field names are reversed, and
+// a bit field counts from the record's most significant bit. Offsets, field positions and checksums are the same.
+struct AnyDb {
+    struct T {
+        std::string name;
+        size_t pos = 0, data = 0;
+        uint32_t record_bytes = 0, capacity = 0, count = 0;
+        std::vector<Field> fields;
+        bool usable = true;  // false for the kinds of table a roster doesn't have, whose records are elsewhere
+    };
+    const uint8_t* b = nullptr;
+    size_t size = 0;
+    bool big = false;
+    std::vector<T> tables;
+    bool sums_ok = false;
+
+    uint32_t N32(size_t at) const { return big ? uint32_t(b[at]) << 24 | uint32_t(b[at + 1]) << 16 | uint32_t(b[at + 2]) << 8 | b[at + 3] : U32(b + at); }
+    uint32_t N16(size_t at) const { return big ? uint32_t(b[at]) << 8 | b[at + 1] : U16(b + at); }
+    std::string Tag(size_t at) const {
+        std::string s(reinterpret_cast<const char*>(b + at), 4);
+        if (big) std::reverse(s.begin(), s.end());
+        return s;
+    }
+    // a database at buf[at], every table in bounds; sums_ok says whether its checksums hold
+    bool Open(const std::vector<uint8_t>& buf, size_t at) {
+        if (at + kDbHeader > buf.size() || std::memcmp(buf.data() + at, kDbMagic, 4) != 0) return false;
+        b = buf.data() + at, big = b[4] == 1, size = N32(8);
+        const uint32_t count = N32(16);
+        const size_t index_end = kDbHeader + size_t(count) * 8;
+        if (size > buf.size() - at || count == 0 || count > 256 || index_end + 4 > size) return false;
+        sums_ok = N32(20) == Crc32Mpeg(b, 20) && N32(index_end) == Crc32Mpeg(b + kDbHeader, index_end - kDbHeader);
+        tables.clear();
+        for (uint32_t i = 0; i < count; i++) {
+            T t;
+            t.name = Tag(kDbHeader + 8 * i);
+            t.pos = index_end + N32(kDbHeader + 8 * i + 4);
+            if (t.pos + kTableHeader > size) return false;
+            t.record_bytes = N32(t.pos + 8), t.capacity = N16(t.pos + 20), t.count = N16(t.pos + 22);
+            const uint32_t fields = b[t.pos + 28];
+            t.data = t.pos + kTableHeader + size_t(fields) * kFieldDef;
+            const size_t end = t.data + size_t(t.capacity) * t.record_bytes;
+            t.usable = t.count <= t.capacity && t.record_bytes <= size && end + 4 <= size;
+            if (!t.usable) {
+                tables.push_back(std::move(t));
+                continue;
+            }
+            for (uint32_t k = 0; k < fields; k++) {
+                const size_t d = t.pos + kTableHeader + k * kFieldDef;
+                t.fields.push_back({Tag(d + 8), N32(d), N32(d + 4), N32(d + 12)});
+            }
+            sums_ok = sums_ok && N32(t.pos + 36) == Crc32Mpeg(b + t.pos + 4, 32) &&
+                      N32(end) == Crc32Mpeg(b + t.pos + kTableHeader, end - t.pos - kTableHeader);
+            tables.push_back(std::move(t));
+        }
+        return true;
+    }
+    const T* Find(std::string_view name) const {
+        for (const T& t : tables)
+            if (t.name == name) return &t;
+        return nullptr;
+    }
+    // every record as the game's own table `to` lays it out; false when the two tables differ
+    bool Copy(std::string_view name, const Table& to, Records& out) const {
+        const T* t = Find(name);
+        if (!t || !t->usable || t->record_bytes != to.record_bytes || t->count > to.capacity || t->fields.size() != to.fields.size()) return false;
+        for (size_t k = 0; k < to.fields.size(); k++) {
+            const Field &x = t->fields[k], &y = to.fields[k];
+            if (x.name != y.name || x.type != y.type || x.bit != y.bit || x.bits != y.bits) return false;
+        }
+        for (uint32_t i = 0; i < t->count; i++) {
+            const uint8_t* r = b + t->data + size_t(i) * t->record_bytes;
+            if (!big) {
+                out.emplace_back(r, r + t->record_bytes);
+                continue;
+            }
+            std::vector<uint8_t> rec(t->record_bytes, 0);
+            for (const Field& f : to.fields) {
+                if (f.type == 0) {
+                    std::memcpy(rec.data() + f.bit / 8, r + f.bit / 8, f.bits / 8);
+                    continue;
+                }
+                uint32_t v = 0;
+                for (uint32_t k = 0; k < f.bits; k++) v = v << 1 | ((r[(f.bit + k) >> 3] >> (7 - ((f.bit + k) & 7))) & 1);
+                SetInt(rec.data(), f, v);
+            }
+            out.push_back(std::move(rec));
+        }
+        return true;
+    }
+};
+
+// what a save without a roster is, for the player who picked the wrong file; "" when there is nothing to say
+std::string WhatElse(const SaveBlob& s) {
+    // the PS2's folder name: BASLUS-20719, a letter for the kind of save, its name. The file's own bytes first: a .psv
+    // file's name has the part after the number in hexadecimal.
+    std::string head(s.bytes.begin(), s.bytes.begin() + ptrdiff_t(std::min<size_t>(s.bytes.size(), 0x400)));
+    head += '\n' + s.name;
+    if (const size_t at = head.find("BASLUS-"); at != std::string::npos && at + 13 <= head.size()) {
+        if (head.compare(at + 7, 5, "20719") != 0) return "a save from another PS2 game";
+        if (head[at + 12] == 'L') return "a draft class, which this game makes for Madden NFL 2004 to read";
+    }
+    AnyDb db;
+    for (size_t i = 0; i + kDbHeader <= s.bytes.size(); i++) {
+        if (std::memcmp(s.bytes.data() + i, kDbMagic, 4) != 0 || !db.Open(s.bytes, i)) continue;
+        if (db.Find("COCH") && db.Find("DCHT")) return "a Dynasty save";
+        if (db.Find("GOPT") && db.Find("SOPT")) return "a settings save";
+    }
+    return "";
+}
+
+}  // namespace
+
+bool IsSheet(const fs::path& file) {
+    const std::string ext = Lower(U8(file.extension()));
+    return ext == ".csv" || ext == ".txt" || ext == ".tsv";
+}
+
+bool BuildFromConsole(const DiscData& disc, const std::vector<uint8_t>& file, std::vector<uint8_t>& save, ConsoleReport& report,
+                      std::string& error) {
+    report = {};
+    std::vector<SaveBlob> blobs;
+    if (!Unpack(file, blobs, error)) return false;
+    AnyDb db;
+    const SaveBlob* from = nullptr;
+    for (const SaveBlob& s : blobs)
+        for (size_t i = 0; i + kDbHeader <= s.bytes.size(); i++) {
+            if (std::memcmp(s.bytes.data() + i, kDbMagic, 4) != 0) continue;
+            AnyDb d;
+            if (!d.Open(s.bytes, i) || d.tables.size() != 3 || !d.Find("TRMP") || !d.Find("DCHT") || !d.Find("PLAY")) continue;
+            if (++report.rosters == 1) db = std::move(d), from = &s;
+        }
+    if (!from) {
+        std::string what;
+        for (const SaveBlob& s : blobs)
+            if (what = WhatElse(s); !what.empty()) break;
+        error = what.empty() ? "no NCAA Football 2004 roster in this file" : "this is " + what + ", not a roster";
         return false;
     }
-    save.assign(kSaveSize, 0);
-    std::memcpy(save.data(), kSaveName, sizeof kSaveName - 1);
-    Sign(reinterpret_cast<const uint8_t*>(kSaveName), sizeof kSaveName - 1, save.data() + kSaveSigAt);
-    std::memcpy(save.data() + kSaveDbAt, db.data(), db.size());
-    const size_t pad = kSaveDbAt + db.size() + 20;
-    Sign(db.data(), db.size(), save.data() + kSaveDbAt + db.size());
-    Sign(save.data() + pad, kSaveSize - 20 - pad, save.data() + kSaveSize - 20);
-    return true;
+    if (!db.sums_ok) {
+        error = "the roster in this file is damaged (its checksums don't match)";
+        return false;
+    }
+    report.name = from->name;
+    // an Xbox save starts with its name; the PS2's file is the database alone, in whatever it was packed in
+    report.console = db.big ? "GameCube" : std::memcmp(from->bytes.data(), kSaveName, sizeof kSaveName) == 0 ? "Xbox" : "PlayStation 2";
+
+    EmptyRoster roster;
+    if (!roster.Load(disc, error)) return false;
+    Records teams, depth, players;
+    if (!db.Copy("TRMP", *roster.trmp, teams) || !db.Copy("DCHT", *roster.dcht, depth) || !db.Copy("PLAY", *roster.play, players)) {
+        error = "this roster is laid out differently: it is from another game or another year";
+        return false;
+    }
+
+    // The game trusts a roster it loads, so one that doesn't hold together is refused here. All rosters seen, edited
+    // ones included, pass these.
+    std::vector<Player> stock;
+    if (!DefaultPlayers(disc, stock, error)) return false;
+    std::set<uint32_t> known;
+    for (const Player& p : stock) known.insert(p.team);
+    std::vector<uint32_t> team_ids;
+    for (const auto& r : teams) team_ids.push_back(GetInt(r.data(), *roster.trmp_team));
+    const Field *id = roster.play->Find("PGID"), *d_id = roster.dcht->Find("PGID"), *d_team = roster.dcht->Find("TGID");
+    if (!id || !d_id || !d_team) {
+        error = "the player table lacks a field this tool needs";
+        return false;
+    }
+    if (std::set<uint32_t>(team_ids.begin(), team_ids.end()) != known || team_ids.size() != known.size()) {
+        error = "this roster's teams are not this game's";
+        return false;
+    }
+    const PlayFields& pf = roster.pf;
+    std::map<uint32_t, uint32_t> team_of;
+    for (auto& r : players) {
+        const uint32_t team = GetInt(r.data(), *pf.team);
+        if (!known.count(team) || GetInt(r.data(), *pf.pos) >= std::size(kPositions) ||
+            !team_of.emplace(GetInt(r.data(), *id), team).second) {
+            error = "this roster has players that don't fit the game (a wrong team or position, or one listed twice)";
+            return false;
+        }
+        bool cleaned = false;
+        for (const Field* f : {pf.first, pf.last}) {  // a stray byte in a name: the game's font has nothing for it
+            const std::string name = GetString(r.data(), *f);
+            std::string ok;
+            for (char c : name)
+                if (uint8_t(c) >= 0x20 && uint8_t(c) < 0x7F) ok += c;
+            if (ok != name) SetString(r.data(), *f, ok), cleaned = true;
+        }
+        report.cleaned += cleaned;
+        report.players++;
+        report.named += !GetString(r.data(), *pf.first).empty();
+    }
+    for (uint32_t t : known)
+        if (std::none_of(team_of.begin(), team_of.end(), [&](const auto& p) { return p.second == t; })) {
+            error = "this roster has a team without players";
+            return false;
+        }
+    for (const auto& r : depth)
+        if (auto it = team_of.find(GetInt(r.data(), *d_id)); it == team_of.end() || it->second != GetInt(r.data(), *d_team)) {
+            error = "this roster's depth charts name players who are not on the team";
+            return false;
+        }
+    return MakeSave(roster, team_ids, depth, players, save, error);
 }
 
 namespace {
@@ -625,6 +944,7 @@ bool BackUp(const fs::path& dir, const fs::path& backup_dir, fs::path& backed_up
 #endif
     std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &tm);
     backed_up = backup_dir / stamp;
+    for (int n = 2; fs::exists(backed_up, ec) && n < 1000; n++) backed_up = backup_dir / (std::string(stamp) + "-" + std::to_string(n));
     fs::create_directories(backed_up, ec);
     for (const auto& e : fs::directory_iterator(dir, ec)) {
         if (ec) break;

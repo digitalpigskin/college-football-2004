@@ -66,6 +66,36 @@ On the recomp (and on xbased) the HMAC key is 16 zero bytes: the game derives it
 `XboxSignatureKey`, which the runtime leaves zero. A real console signs with its own key, so saves
 copied from one do not verify here, and recomp-written saves would not verify on a console.
 
+## Console saves
+
+The Xbox, PS2 and GameCube versions keep the same three tables with the same fields, positions and capacities, and
+the same checksums (checked with saves from the Xbox and PS2, and with the GameCube disc's rosters).
+
+| | Database | Around it |
+|---|---|---|
+| Xbox | little-endian | the save file above, signed with the console's key |
+| PS2 | little-endian | the file is the database, then zeros to 430,080 bytes. Folder `BASLUS-20719`, a letter for the kind of save (`R` roster, `L` draft class), and its name |
+| GameCube | big-endian | game code `GNXE69` |
+
+**Big-endian databases.** Byte 4 of the header is 1 (0 when little-endian). Every number in the headers, the index and
+the field definitions is big-endian, and so are the table and field names, read as numbers: `PLAY` is stored `YALP`.
+Strings are not reversed. A bit field's offset counts from the most significant bit of the record's first byte, and
+its own first bit is its most significant. All 12,311 player and depth-chart records on the GameCube disc read this
+way equal the Xbox disc's. The CRCs are over the bytes as stored.
+
+**Containers** (`src/roster/unpack.cpp`):
+- `.psv`, `.psu`, `.xps`, `.sps`, `.gci`, `.gcs` and `.sav` hold the save's bytes in one piece, so the database is
+  found by its header.
+- `.max`: a 0x5C-byte header (`Ps2PowerSave`; the file count at 0x54, the unpacked size at 0x58), then the files packed
+  with LZARI.
+- A PS2 memory card: 512-byte pages, with or without 16 check bytes after each, two to a cluster. The superblock gives
+  the first data cluster (0x34), the root folder (0x3C) and the clusters listing the allocation table (0x50).
+- A GameCube memory card: 8 KiB blocks. Two copies each of the directory (blocks 1, 2) and the block map (3, 4); the
+  one with the higher counter is current.
+
+**Dynasty saves** hold one database of 85 tables, whose empty form is in `Data/TEMPLATE.DAT`. All 126 databases in that
+file have the same tables and fields on the Xbox and GameCube discs. They are not imported yet.
+
 ## The default roster on the disc
 
 - `Data/TEMPLATE.DAT` holds an empty roster DB with the same three tables and capacities as the save

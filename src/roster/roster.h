@@ -111,6 +111,24 @@ struct ImportReport {
 bool BuildRosterSave(const DiscData& disc, std::istream& csv, std::vector<uint8_t>& save, ImportReport& report,
                      std::string& error);
 
+// a filled-in template, by its name's ending (.csv, .txt, .tsv); anything else is taken as a console's save
+bool IsSheet(const std::filesystem::path& file);
+
+struct ConsoleReport {
+    std::string console;  // "Xbox", "PlayStation 2" or "GameCube"
+    std::string name;     // the save's name in the file, if it has one
+    int rosters = 0;      // in the file; the first is taken
+    int players = 0;
+    int named = 0;    // players with a first name; the game's own have none
+    int cleaned = 0;  // players whose name had bytes the game can't show, dropped
+};
+
+// a complete Rost-Rost1 file with the players, ratings and depth charts of a roster saved by this game on an Xbox, a
+// PS2 or a GameCube. file: the save as it was copied off the console, or packed (unpack.h says how). Fails, saying
+// why, for anything else: other saves, other games, a damaged file, a roster the game could not use.
+bool BuildFromConsole(const DiscData& disc, const std::vector<uint8_t>& file, std::vector<uint8_t>& save, ConsoleReport& report,
+                      std::string& error);
+
 // writes the save into <title_dir>/F02F301C3DB7 (title_dir is .../UDATA/45410035), with SaveMeta.xbx and the
 // roster icon from the disc. An existing roster save is first copied to <backup_dir>/<time>/ when backup_dir is
 // not empty; backed_up says where.
@@ -123,7 +141,9 @@ bool RemoveRosterSave(const std::filesystem::path& title_dir, const std::filesys
                       std::filesystem::path& backed_up, std::string& error);
 
 // CSV fields of one line; quotes as RFC 4180. Exposed for tests.
-std::vector<std::string> SplitCsvLine(std::string_view line);
+std::vector<std::string> SplitCsvLine(std::string_view line, char sep = ',');
+// a name in the game's letters where that is only a matter of accents and typographic marks: "José" is "Jose"
+std::string PlainName(std::string_view name);
 // a name check: printable ASCII letters, digits, space, . ' - only, and within max letters; empty is valid
 bool ValidName(std::string_view name, int max, std::string& why);
 
