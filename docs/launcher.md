@@ -18,6 +18,26 @@ Settings are saved as soon as they change ("Saved automatically" in the hint ban
 is found, the launcher offers settings for this PC; **Choose myself** goes to Graphics instead. **Exit** asks first
 (**Stay** has the focus, **Exit** is red), and so does the window's close button.
 
+### After a game
+
+The game measures how it ran on the field, and Home may offer one step of settings under **Play**. **Try** (Y, or T on a
+keyboard) applies it from the next Play; **Keep** (X, or K) leaves things alone, and that step isn't offered again for
+the same settings. Nothing changes without one of those.
+
+| Last game | Offer |
+|---|---|
+| Below 57 fps in more than 5 % of the seconds, with the graphics card busy 14 ms or more of each frame in them | One step down: render scale to 100 % first, then anti-aliasing, then render scale below 100 % |
+| 5 minutes or more, at most 1 % of the seconds below 57, and the card busy 7 ms or less a frame (95th percentile) | One step up: render scale to 100 %, then anti-aliasing (within the limit for a PC with little memory). Never back to settings that dipped |
+
+- **What counts:** seconds on the field from the kickoff on (play call, the play, play over, presentation), at normal
+  speed and 60 fps, and at least two minutes of them. Menus, the pregame, loads and the in-game panel don't count.
+- **No offer** when the card wasn't the cause (a dip from the processor or the display isn't cured by a step down), when
+  the settings, display size or renderer changed since, at a 30 fps lock, or with temporal upscaling.
+- **Where it's kept:** `last-game.toml` beside `settings.toml`, on this PC only; the log has the same summary
+  (`last game: ...`). Deleting it is safe.
+- **Code:** `sdk/runtime/app/last_game.h` (the rules, tested by `tools/test_last_game.cpp`) and `last_game.cpp`. The
+  game says when it's in play (`GameInfo::in_play`, `InPlay()` in `src/game/hooks.cpp`).
+
 ## File browser
 
 Every file choice uses the launcher's own browser, so nothing needs a mouse or keyboard. A strip above

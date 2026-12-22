@@ -60,6 +60,8 @@ jobs:
         run: cmake --build --preset host-tools
       - name: Roster tool tests
         run: out/build/host-tools/test_roster
+      - name: Last game advice tests
+        run: out/build/host-tools/test_last_game
       - name: Python tools parse
         run: python3 -m py_compile tools/*.py
 
@@ -82,6 +84,8 @@ jobs:
         run: cmake --build --preset windows-host-tools
       - name: Roster tool tests
         run: out/build/windows-host-tools/test_roster.exe
+      - name: Last game advice tests
+        run: out/build/windows-host-tools/test_last_game.exe
       # The game itself needs default.xbe (generated code, the image hash) and cannot build here.
       - name: build.ps1 parses
         shell: pwsh

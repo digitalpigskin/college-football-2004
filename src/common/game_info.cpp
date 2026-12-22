@@ -283,4 +283,5 @@ const app::GameInfo app::kGame = {
     .picture_height = 0,
     .mouse = kbm::NoteMouse,
     .prepare = launcher::Prepare,
+    .in_play = &InPlay,
 };
