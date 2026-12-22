@@ -65,10 +65,14 @@ the rest are in this repo (`src/game/hooks.cpp`, `src/common/game_info.cpp`).
 - **Coplanar field layers.** The field's base mesh (3526 indices) and grass (190 indices) lie at z = 0
   with depth test LESS:
   - Rounding let the base win ties in wedges. The reference emulator shows the same bands.
-  - The title defaults `XBE_VK_ZLESS_AS_LEQUAL=1`, so ties pass and the later layer wins.
   - Vulkan uses reversed depth (`XBE_VK_REVERSED_Z`). It removes the precision loss near 1.0 that made
-    the turf overlay flash.
-  - With reversed depth off, a per-mesh bias (`XBE_VK_ZBIAS_INDEXED`) stands in.
+    the turf overlay flash, and the turf is clean with the game's own LESS.
+  - Player shadows need that LESS. Their meshes are flattened onto one plane; with ties passing,
+    overlapping triangles darkened twice and shadows on grass turned near-navy.
+  - With reversed depth off, passing ties (`XBE_VK_ZLESS_AS_LEQUAL`) and a per-mesh bias
+    (`XBE_VK_ZBIAS_INDEXED`) stand in.
+  - Open: with LESS, players cast no shadows on snow on either renderer; the reference emulator shows
+    them, but its depth ties aren't reliable (#6).
 - **Immediate mode keeps attributes (SDK).** The light-flare routine (`0x202190`, called for each flare
   object from `0x1230F0`) sets the flare's fade colour before `Begin`. The runtime had kept only
   attributes written between `Begin` and `End`, so hidden flares (fade 0) drew full white, through
