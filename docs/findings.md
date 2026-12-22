@@ -71,7 +71,9 @@ the rest are in this repo (`src/game/hooks.cpp`, `src/common/game_info.cpp`).
     overlapping triangles darkened twice and shadows on grass turned near-navy.
   - With reversed depth off, passing ties (`XBE_VK_ZLESS_AS_LEQUAL`) and a per-mesh bias
     (`XBE_VK_ZBIAS_INDEXED`) stand in.
-  - Open: on Direct3D 12, overlapping shadows of different players still darken twice (#6).
+  - Each player has four shadows, cast in four directions, drawn with depth offsets of 0, -1, -2 and -3
+    steps so they darken where they cross. On a 32-bit float buffer with reversed depth, Vulkan's own
+    constant offset rounds away there, so the vertex shader adds it.
 - **Fog a vertex program doesn't write (SDK).** The player shadow program never writes `oFog`. The
   runtime started it at 0, full fog, so shadows on snow blended to the fog colour and all but
   disappeared. It now starts at 1, no fog. The console carries over the fog of earlier vertices, with no
