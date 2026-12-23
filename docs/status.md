@@ -25,7 +25,7 @@ names them but does not repeat them.
 - **Input.** Gamepads through SDL3, with analog trigger and button pressure passed through. The
   keyboard and mouse work as player 1's pad. Pads can be plugged in or removed while the game runs.
 - **Performance and stability.**
-  - 60 frames per second in menus and on the field, on a low-end integrated GPU too.
+  - 60 frames per second in menus and on the field, on a low-end integrated GPU too (at 1080p without MSAA).
   - An hour of play with flat memory, and no guest faults, traps or device loss.
   - The remaining slow frames are one or two dropped frames at play transitions. They come from the
     game's own work at the transition and from real texture rewrites.
@@ -46,7 +46,7 @@ scripted 12-minute game, headless.
 | Machine | CPU | GPU | RAM | OS | What was run | Result |
 | --- | --- | --- | --- | --- | --- | --- |
 | Desktop | Ryzen 5 5600X | Radeon RX 6800 | 32 GB | Linux | Development and play: every mode, the launcher, the in-game panel, the regression run before each runtime merge | Passes; 60 fps |
-| Desktop | Ryzen 3 2200G | Radeon Vega 8 (integrated) | 8 GB | Windows | Play on Vulkan and Direct3D 12, the launcher, the in-game panel; the Windows check of every runtime change | Passes; 60 fps in menus and on the field |
+| Desktop | Ryzen 3 2200G | Radeon Vega 8 (integrated) | 8 GB | Windows | Play on Vulkan and Direct3D 12, the launcher, the in-game panel; the Windows check of every runtime change | Passes; 60 fps in menus and on the field at 1080p without MSAA |
 | Desktop | Core i7-6700K | GeForce RTX 3060 | 16 GB | Linux | Build and the regression run | Passes: no faults, 42 play calls, no sound or commentary gaps |
 | Steam Deck (LCD) | Steam Deck APU | Steam Deck APU (integrated) | 16 GB | Linux | The Linux build copied over as-is, and the regression run | Passes: no faults, 43 play calls, no sound or commentary gaps |
 
@@ -67,13 +67,28 @@ measured (#11). On the GeForce, the game on a screen, controllers and sound outp
 
 On a Radeon Vega 8, 2160 lines without MSAA take about 24 ms a frame, so 4K at 60 needs a dedicated card (#8).
 
+## Integrated graphics
+
+1920×1080 output on a Ryzen 3 PRO 2200G / Radeon Vega 8 with one 8 GB memory module (Vulkan, Windows, 4x texture
+filtering): headless, one run of 180 s on the field each (#11).
+
+| Render scale | MSAA | Seconds below 57 fps | GPU ms a frame, median / 95th percentile |
+| --- | --- | --- | --- |
+| 100 % | 2x | 123 | 19.7 / 22.7 |
+| 100 % | off | 0 | 11.1 / 12.2 |
+| 75 % | 2x | 0 | 11.6 / 13.6 |
+| 75 % | off | 0 | 6.9 / 7.9 |
+| 67 % | 2x | 0 | 11.1 / 12.3 |
+
+So the launcher recommends no MSAA on integrated graphics, and a render scale of about 1080 lines on taller displays.
+
 ## Open
 
 - One or two dropped frames at each cut between plays, from the game's own CPU work there (#3): 34–39 ms
   frames on a Ryzen 5 5600X, 39–43 ms on a Ryzen 3 2200G. Pregame scene-cut hitches are mostly fixed; the tunnel
   cut takes 24 ms on the 5600X and 39 ms on the 2200G once shaders are cached, mostly texture uploads. A shader's
   first build costs more, once.
-- Distant yard lines shimmer as the camera pans, on both renderers: aliasing of lines thinner than a pixel. The `msaa` setting fixes it on both renderers; the launcher's recommended settings turn it on.
+- Distant yard lines shimmer as the camera pans, on both renderers: aliasing of lines thinner than a pixel. The `msaa` setting fixes it on both renderers; the launcher's recommended settings turn it on, except on integrated graphics.
 - Not exercised: memory units, stick clicks, and comparison with real hardware.
 
 Technical notes behind these results are in [findings.md](findings.md).

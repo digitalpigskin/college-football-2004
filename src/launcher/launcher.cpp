@@ -222,10 +222,11 @@ float DrawLockup(float x, float y, const char* eyebrow) {
 // ---- recommended settings (issue #11): the rules, from measured runs ----
 
 Rule Row(Rule::Machine m, uint64_t min_gpu_mib, uint32_t max_display_h, app::DisplayMode display, uint32_t msaa,
-         uint32_t aniso, const char* basis) {
+         uint32_t aniso, const char* basis, uint32_t render_percent = 100) {
     Rule r;
     r.machine = m, r.min_gpu_mib = min_gpu_mib, r.max_display_h = max_display_h;
     r.values.display = display, r.values.msaa = msaa, r.values.aniso = aniso, r.values.basis = basis;
+    r.values.render_percent = render_percent;
     return r;
 }
 
@@ -243,7 +244,14 @@ Rules MakeRules() {
               Row(M::Discrete, 6 * 1024, 0, kBorderless, 4, 16,
                   "Above 1440p, 8x is only tested on a faster card, so 4x."),
               Row(M::Discrete, 0, 0, kBorderless, 4, 8, "Tested on a similar card: well within 60 at these."),
-              Row(M::Integrated, 0, 0, kBorderless, 2, 4, "Tested on similar graphics at 1080p: a steady 60 with these.")};
+              // Vulkan on a Radeon Vega 8 at 1080 lines: 11 ms a frame without anti-aliasing, 20 with 2x. Taller
+              // displays are drawn at about 1080 lines.
+              Row(M::Integrated, 0, 1200, kBorderless, 0, 4,
+                  "Tested on similar graphics at 1080p: a steady 60 with these."),
+              Row(M::Integrated, 0, 1600, kBorderless, 0, 4,
+                  "Similar graphics hold 60 at about 1080 lines, so a lower render scale on this display.", 75),
+              Row(M::Integrated, 0, 0, kBorderless, 0, 4,
+                  "Similar graphics hold 60 at about 1080 lines, so a lower render scale on this display.", 50)};
     r.no_match = "The graphics card couldn't be read, so the game's own look.";
     r.low_ram_mib = 8 * 1024, r.low_ram_max_msaa = 2;
     return r;
