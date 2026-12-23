@@ -39,7 +39,7 @@ Details, how they were checked and what is open: [docs/status.md](docs/status.md
 
 ## Controls
 
-A gamepad works as the original Xbox controller: Xbox, PlayStation, Switch Pro and most other pads SDL knows, up to four players. Pads can be plugged in or removed while the game runs. Each pad takes the lowest free port (player 1 to 4) and keeps it. A pad that disconnects, such as a wireless pad going to sleep, gets the same port back when it returns, and a newly connected pad doesn't take that port while a free one remains.
+A gamepad works as the original Xbox controller: Xbox, PlayStation, Switch Pro and most other pads SDL knows, up to four players. Pads can be plugged in or removed while the game runs. Each pad takes the lowest free port (player 1 to 4) and keeps it. A pad that disconnects, such as a wireless pad going to sleep, gets the same port back when it returns, and a newly connected pad doesn't take that port while a free one remains. When player 1's pad is unplugged, the game pauses and says so, as on the console; plug it back in, or press a key to go on with the keyboard.
 
 | Xbox controller | Xbox-style pad | Keyboard and mouse (player 1) |
 | --- | --- | --- |
