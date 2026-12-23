@@ -58,7 +58,7 @@ The keyboard and a pad on player 1 can be used together. Keys only count while t
 
 **A pad that isn't recognised** is named in the log (`has no controller mapping`) with its GUID. Add a line for it, in SDL's `gamecontrollerdb.txt` format, to a `gamecontrollerdb.txt` file beside `settings.toml`, or map it in Steam Input.
 
-To quit from a controller, hold L + R + Back + Start on the main menu for half a second; the menu's button bar shows it as EXIT. The combo closes the program. It works only on the main menu, so it can't end a game in progress: to leave one, pause with Start, choose Quit Game to return to the main menu, then hold the combo. Closing the window also quits.
+To quit from a controller, hold L + R + Back + Start on the main menu for half a second; the menu's button bar shows it as EXIT. The combo closes the program. It works only on the main menu, so it can't end a game in progress: to leave one, pause with Start, choose Quit Game to return to the main menu, then hold the combo. Closing the window also quits, after asking.
 
 On offense, pick a play on the play-call screen with the button shown beside it. Once the players have walked to the line and are set, A snaps the ball. A pressed before the offense is set does nothing, as on the original console, so wait a moment after the huddle breaks. The play clock keeps running meanwhile.
 

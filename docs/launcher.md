@@ -79,7 +79,7 @@ has a `device:` line with the signals used.
 Confirmed on a Steam Deck in Gaming Mode (`v0.2.0`): the detected profile, full screen, the pad hints, the microSD place and touch. Not yet confirmed on a PC handheld or in Big Picture.
 
 Only folders and the files that fit are listed: disc images and xbe files for the game, CSV files for the names, and
-for a console save the save files it reads and files without an ending, as Xbox saves are.
+for a console save the save files it reads and files without an ending that hold a save, as Xbox saves do.
 Hidden entries are left out: names starting with `.` or `$`, and on Windows anything with the hidden or system
 attribute. Names in Latin script show with their accents; other scripts (CJK, Cyrillic and so on) show as `?`,
 because the typeface has no such letters. The files still open.
