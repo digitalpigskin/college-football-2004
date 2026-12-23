@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -162,11 +163,14 @@ Job ImportConsole(std::string game, std::string path) {
     if (rep.dynasty) roster::Rename(save, roster::FreeName(save, "Dyn", TitleDir()));  // never over another Dynasty
     fs::path backed_up;
     const char* const kind = rep.dynasty ? "Dynasty" : rep.school.empty() ? "roster" : "school";
+    const std::string file = save.kind + "-" + save.name;
+    const bool there = rep.dynasty && fs::exists(TitleDir() / roster::SaveFolder(file) / file, ec);
     if (!roster::InstallSave(disc, save, TitleDir(), BackupDir(), backed_up, error))
         return {false, std::string("Could not save the ") + kind, {error}};
-    Job j{true, rep.console + " " + kind + (rep.dynasty || !rep.school.empty() ? " added" : " loaded"), {}};
+    Job j{true, rep.console + " " + kind + (there ? " already loaded" : rep.dynasty || !rep.school.empty() ? " added" : " loaded"), {}};
     if (rep.dynasty) {
-        j.lines.push_back("It's saved as " + save.name + ", beside any others.");
+        // the name is taken only by this same Dynasty
+        j.lines.push_back(there ? "The same Dynasty was already here as " + save.name + "." : "It's saved as " + save.name + ", beside any others.");
         j.lines.push_back("In the game: Game Modes, Dynasty Mode, Load.");
         return j;
     }
@@ -300,7 +304,16 @@ const BrowseMode& ImportMode() {
     return m;
 }
 
-// Xbox saves have no file ending (Rost-Rost1), so files without one are listed too, after the kinds that say what they are
+// Xbox saves have no file ending (Rost-Rost1), nor do a PS2 save's own files, so a file without one is listed when it
+// starts as they do: a database after an Xbox save's name and signature, or at once
+bool LooksLikeSave(const fs::path& p) {
+    if (!p.extension().empty()) return true;
+    std::ifstream f(p, std::ios::binary);
+    char b[0x29] = {};
+    f.read(b, sizeof(b));
+    return f && (std::memcmp(b, "DB\0\x08", 4) == 0 || std::memcmp(b + 0x25, "DB\0\x08", 4) == 0);
+}
+
 const BrowseMode& ConsoleMode() {
     static const BrowseMode m = [] {
         BrowseMode b;
@@ -308,8 +321,9 @@ const BrowseMode& ConsoleMode() {
         b.kinds = {{".PSV", "PS2 save"},      {".MAX", "PS2 save"},      {".PSU", "PS2 save"},
                    {".XPS", "PS2 save"},      {".SPS", "PS2 save"},      {".PS2", "PS2 memory card"}, {".GCI", "GameCube save"},
                    {".GCS", "GameCube save"},  {".SAV", "GameCube save"}, {".RAW", "GameCube memory card"}, {".GCP", "GameCube memory card"},
-                   {".ZIP", "Zip file"},       {"", "File"}};
+                   {".ZIP", "Zip file"},       {"", "Save"}};
         for (const auto& [ext, words] : b.kinds) b.extensions.push_back(ext);
+        b.shown = LooksLikeSave;
         b.help = "Pick a roster, a created school or a Dynasty saved by this game on an Xbox, a PS2 or a GameCube. It can be inside a .zip.";
         b.history = "console-roster";
         b.dialog_name = "Console save";
