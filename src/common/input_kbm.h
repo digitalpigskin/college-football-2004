@@ -18,7 +18,8 @@ void NoteWheel(int notches);
 void NoteMouse(float x, float y, bool right, bool middle);
 
 // app::GameInfo::pad: any guest thread, each poll. ORs the keyboard and mouse into port 0 and
-// reports that port connected, pad or no pad. Never clears what a real controller pressed.
+// reports that port connected, pad or no pad, except between its pad being unplugged and the pad
+// coming back or a key being pressed. Never clears what a real controller pressed.
 void Apply(int port, input::Pad& pad);
 
 }  // namespace kbm

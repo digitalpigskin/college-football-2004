@@ -3,8 +3,9 @@
 // The game gets its controllers from the runtime as the console's pad report (input::Pad,
 // core/input.h, which every controller read passes through): there is no second input path to add
 // a PC control scheme to, so the keyboard and the mouse are translated into the same report a
-// controller produces. Port 0 is reported connected whether or
-// not a pad is plugged in - a PC always has a keyboard - and a real pad on that port is merged
+// controller produces. Port 0 is reported connected with no pad plugged in - a PC always has a
+// keyboard - except after its pad is unplugged: then it is empty until the pad is back or a key is
+// pressed, so the game pauses and says so, as on the console. A real pad on that port is merged
 // with, never overridden: buttons are ORed in and an axis is only moved if the keys push it further
 // than the stick already does. Both can be used at once, which is what the right-stick-on-the-mouse,
 // left-stick-on-the-keys layout below is for.
@@ -164,6 +165,9 @@ std::mutex g_drag_lock;
 bool g_drag_rmb = false;                     // the button was down at the last poll
 float g_anchor_x = 0.0f, g_anchor_y = 0.0f;  // where the drag started
 
+// port 0 is a pad's: set while one is plugged in, and after it is unplugged until a key is pressed
+std::atomic<bool> g_pad_in_use{false};
+
 bool PlatformFocused() { return app::platform::HasFocus(); }
 
 // the snapshot: the keys straight from SDL, the mouse from the window thread's sample
@@ -235,7 +239,9 @@ void NoteMouse(float x, float y, bool right, bool middle) {
 
 void Apply(int port, input::Pad& pad) {
     if (port != 0) return;
-    pad.connected = true;  // the keyboard is the port 0 pad when no controller is plugged in
+    // the keyboard is the port 0 pad when no controller is plugged in, but not in place of one just unplugged
+    if (pad.connected) g_pad_in_use.store(true, std::memory_order_relaxed);
+    else pad.connected = !g_pad_in_use.load(std::memory_order_relaxed);
     // no focus: nothing is held. The overlay's settings panel owns both devices while it is up
     if (!PlatformFocused() || overlay::SettingsOpen()) return;
 
@@ -286,6 +292,10 @@ void Apply(int port, input::Pad& pad) {
 
     const bool active = buttons != 0 || lx != 0.0f || ly != 0.0f || rx != 0.0f || ry != 0.0f ||
                         std::any_of(std::begin(analog), std::end(analog), [](uint8_t b) { return b != 0; });
+    if (active && !pad.connected) {  // the keyboard takes over from an unplugged pad
+        g_pad_in_use.store(false, std::memory_order_relaxed);
+        pad.connected = true;
+    }
     if (active && !logged.exchange(true))
         LOGI("input: keyboard and mouse on port 0 (WASD left stick, arrows D-pad, right drag and wheel right stick)");
 }
