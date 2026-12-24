@@ -33,7 +33,7 @@ minutes; later starts go straight to the game. Linux needs glibc 2.38 and libstd
 | Audio | DirectSound through SDL3. |
 | Input | Gamepads through SDL3, with analog pressure; the keyboard and mouse as player 1's pad. |
 | Performance | 60 fps in menus and on the field. |
-| Tested on | Radeon RX 6800 and Radeon Vega 8 (Linux, Windows); Steam Deck (Linux, Gaming Mode); GeForce RTX 3060 (Linux, headless). See [tested hardware](docs/status.md#tested-hardware). |
+| Tested on | Radeon RX 6800 and Radeon Vega 8 (Linux, Windows); Steam Deck (Linux, Gaming Mode); GeForce RTX 3060 (Linux, no monitor). See [tested hardware](docs/status.md#tested-hardware). |
 
 Details, how they were checked and what is open: [docs/status.md](docs/status.md).
 

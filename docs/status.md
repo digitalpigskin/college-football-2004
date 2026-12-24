@@ -47,12 +47,13 @@ scripted 12-minute game, headless.
 | --- | --- | --- | --- | --- | --- | --- |
 | Desktop | Ryzen 5 5600X | Radeon RX 6800 | 32 GB | Linux | Development and play: every mode, the launcher, the in-game panel, the regression run before each runtime merge | Passes; 60 fps |
 | Desktop | Ryzen 3 2200G | Radeon Vega 8 (integrated) | 8 GB | Windows | Play on Vulkan and Direct3D 12, the launcher, the in-game panel; the Windows check of every runtime change | Passes; 60 fps in menus and on the field at 1080p without MSAA |
-| Desktop | Core i7-6700K | GeForce RTX 3060 | 16 GB | Linux | Build and the regression run | Passes: no faults, 42 play calls, no sound or commentary gaps |
+| Desktop | Core i7-6700K | GeForce RTX 3060 | 16 GB | Linux | The regression run with its picture check; the `v0.3.2` download in an Ubuntu 24.04 container: first start, launcher and play in a window on a virtual screen | Passes: no faults, 42 play calls, no sound or commentary gaps; speed under [NVIDIA](#nvidia) |
 | Steam Deck (LCD) | Steam Deck APU | Steam Deck APU (integrated) | 16 GB | Linux | A full game in Gaming Mode (`v0.3.2`); the regression run on an earlier build | Passes: 60 fps, no errors; in the regression run no faults, 43 play calls, no sound or commentary gaps |
 
 The regression runs are headless. On the Steam Deck the game was also checked by hand in Gaming Mode
 (`v0.2.0`): the picture, the launcher, and two controllers at once. Its
-frame times are under [Integrated graphics](#integrated-graphics). On the GeForce, the game on a screen, controllers and sound output are not yet checked.
+frame times are under [Integrated graphics](#integrated-graphics). On the GeForce, a real
+monitor, controllers, sound output and Windows are not yet checked.
 
 ## 4K
 
@@ -66,6 +67,25 @@ frame times are under [Integrated graphics](#integrated-graphics). On the GeForc
 | 8x | 0 | 5.3 / 6.1 | 61 / 60 |
 
 On a Radeon Vega 8, 2160 lines without MSAA take about 24 ms a frame, so 4K at 60 needs a dedicated card (#8).
+
+## NVIDIA
+
+GeForce RTX 3060 / Core i7-6700K, Vulkan, Linux (driver 535), the `v0.3.2` download, 16x texture filtering, no window:
+
+| Output | MSAA | Seconds in play | Seconds below 57 fps | GPU ms a frame, median / 95th percentile |
+| --- | --- | --- | --- | --- |
+| 1920×1080 | off | 228 | 0 | 4.4 / 5.6 |
+| 1920×1080 | 4x | 230 | 6 | 3.7 / 7.5 |
+| 1920×1080 | 8x | 226 | 10 | 5.2 / 6.2 |
+| 2560×1440 | 8x | 211 | 11 | 5.5 / 6.5 |
+| 3840×2160 | 8x | 226 | 1 | 6.2 / 6.7 |
+
+- **The card has room to spare.** These times are at low clocks (often 210 to 250 MHz of 1807), so they aren't its limit.
+- **8x drops frames after the play-call screen.** The card idles there, and when the field comes back it takes about
+  0.3 s to raise its clock: 4 to 7 frames of 30 ms or more. It didn't happen at 4x or without MSAA, so the launcher
+  recommends 4x on dedicated cards. A Radeon RX 6800 doesn't show it.
+- **The rest at 4x** is the game's own CPU work at the same moment (#3), slower here because this processor was saving power.
+- The picture matches the Radeon's in the scenes compared.
 
 ## Integrated graphics
 

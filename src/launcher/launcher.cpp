@@ -236,13 +236,10 @@ Rules MakeRules() {
     Rules r;
     r.rows = {Row(M::SteamDeck, 0, 0, app::DisplayMode::Fullscreen, 2, 4,
                   "Measured on a Steam Deck: a full game at a steady 60 with these."),
-              // 11 GiB, not 12: a 12 GB card can report slightly less. Memory stands in for speed here.
-              Row(M::Discrete, 11 * 1024, 0, kBorderless, 8, 16,
-                  "Tested on a similar card at up to 4K: a steady 60 with these."),
-              Row(M::Discrete, 6 * 1024, 1440, kBorderless, 8, 16,
-                  "Tested on a similar card at up to 1440p: a steady 60 with these."),
+              // 4x, not 8x: a GeForce RTX 3060 idles on the play-call screen, and at 8x it drops 4 to 7 frames when
+              // the field comes back, until its clock is up (docs/status.md, NVIDIA)
               Row(M::Discrete, 6 * 1024, 0, kBorderless, 4, 16,
-                  "Above 1440p, 8x is only tested on a faster card, so 4x."),
+                  "Tested on similar cards. 8x can drop a few frames after the play-call screen on some."),
               Row(M::Discrete, 0, 0, kBorderless, 4, 8, "Tested on a similar card: well within 60 at these."),
               // Vulkan on a Radeon Vega 8 at 1080 lines: 11 ms a frame without anti-aliasing, 20 with 2x. Taller
               // displays are drawn at about 1080 lines.
