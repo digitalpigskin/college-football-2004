@@ -1,47 +1,46 @@
-name: Bug report
-description: Something in the recompiled build behaves differently from the original game.
+name: Problem report
+description: Something crashes, won't start, or looks, sounds or plays wrong.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Do **not** attach game files, savestates, RAM dumps or decompiled code.
-        Screenshots of the problem are fine in issues, but keep them out of commits.
-  - type: input
-    id: commit
-    attributes:
-      label: Commit
-      description: Output of `git rev-parse --short HEAD`
-    validations:
-      required: true
-  - type: input
-    id: xbe
-    attributes:
-      label: default.xbe SHA-1
-      description: Output of `sha1sum assets/default.xbe` (supported is 479dac8b5430c74438aa0a2a3dbb4fc006ff0ccb)
-    validations:
-      required: true
-  - type: input
-    id: system
-    attributes:
-      label: OS, GPU and driver
-      placeholder: operating system, GPU model, driver version
-    validations:
-      required: true
+        Do **not** attach disc images, game files, savestates, RAM dumps or decompiled code.
+        A screenshot of the problem is fine here, but keep them out of commits.
   - type: textarea
     id: what
     attributes:
-      label: What happened, and what the original game does instead
-      description: If you checked against the original game (real hardware or an emulator), say so.
+      label: What happened?
+      description: If you know what the original game does instead, say so, and whether you checked on a console or an emulator.
     validations:
       required: true
   - type: textarea
     id: repro
     attributes:
-      label: Steps to reproduce
-      description: The menu route, or the probe command and environment variables
+      label: What were you doing just before?
+      description: The mode, the menus you went through, the teams. Does it happen every time?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release you downloaded, or the commit if you built it yourself.
+      placeholder: "v0.4.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and graphics card
+      placeholder: "Windows 11, GeForce RTX 4060"
+    validations:
+      required: true
   - type: textarea
     id: log
     attributes:
-      label: Log excerpt
-      render: text
+      label: Log file
+      description: >-
+        Drag in the newest file from the `logs` folder beside the program (zip it if it's too big). It names your PC's
+        parts and folders, which can include your user name, so look through it first. If the first start failed while
+        building the game, say what the window showed.

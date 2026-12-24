@@ -1,0 +1,68 @@
+title: "[graphics card, Windows / Linux / Steam Deck]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying it! Good and bad results both help. It takes about a minute.
+        Please don't post game files, disc images or links to them.
+  - type: dropdown
+    id: result
+    attributes:
+      label: How does it run?
+      options:
+        - "Great: I played with no problems"
+        - "Playable, with small problems"
+        - "It starts, but isn't really playable"
+        - "It doesn't start, or I couldn't get into a game"
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics card
+      placeholder: "GeForce RTX 4060, Radeon RX 7600, Intel Iris Xe, Steam Deck OLED..."
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux
+        - Steam Deck or SteamOS
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release you downloaded.
+      placeholder: "v0.4.0"
+    validations:
+      required: true
+  - type: input
+    id: display
+    attributes:
+      label: Display size and anti-aliasing
+      description: Anti-aliasing is under Graphics in the launcher.
+      placeholder: "2560 x 1440, 4x"
+  - type: input
+    id: controller
+    attributes:
+      label: Controller
+      placeholder: "Xbox Series, DualSense, keyboard and mouse..."
+  - type: input
+    id: lastgame
+    attributes:
+      label: Frame rate line from the log (optional, very useful)
+      description: >-
+        After at least two minutes on the field, close the game, open the newest file in the `logs` folder beside the
+        program and search for `last game:`. Paste the last line you find.
+      placeholder: "last game: 812 s in play, 3 below 57 fps; GPU 4.1 ms a frame..."
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: What you played, what looked or felt wrong, what you liked.

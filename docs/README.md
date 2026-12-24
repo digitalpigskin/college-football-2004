@@ -2,6 +2,8 @@
 
 | Doc | Contents |
 | --- | --- |
+| [controls.md](controls.md) | Controllers, keyboard and mouse, Steam Input |
+| [building.md](building.md) | Building from source on Linux and Windows, and the repository layout |
 | [status.md](status.md) | What works, how it's checked, and what's open |
 | [findings.md](findings.md) | The behaviour behind the port's fixes and defaults, by subsystem |
 | [testing.md](testing.md) | The regression run, scripted input, headless runs and captures |

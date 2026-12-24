@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: It works on my PC (or runs badly)
+    url: https://github.com/digitalpigskin/college-football-2004/discussions/new?category=works-on-my-pc
+    about: Tell us your graphics card and how the game runs. Good results help too.
+  - name: Question or idea
+    url: https://github.com/digitalpigskin/college-football-2004/discussions
+    about: Getting started, settings, rosters, or something you'd like to see.
