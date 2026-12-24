@@ -10,6 +10,7 @@ body:
     attributes:
       label: How does it run?
       options:
+        - "(choose one)"
         - "Great: I played with no problems"
         - "Playable, with small problems"
         - "It starts, but isn't really playable"
@@ -28,6 +29,7 @@ body:
     attributes:
       label: System
       options:
+        - "(choose one)"
         - Windows 11
         - Windows 10
         - Linux
@@ -49,7 +51,7 @@ body:
       description: Anti-aliasing is under Graphics in the launcher.
       placeholder: "2560 x 1440, 4x"
   - type: input
-    id: controller
+    id: gamepad
     attributes:
       label: Controller
       placeholder: "Xbox Series, DualSense, keyboard and mouse..."
