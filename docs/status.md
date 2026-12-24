@@ -48,11 +48,11 @@ scripted 12-minute game, headless.
 | Desktop | Ryzen 5 5600X | Radeon RX 6800 | 32 GB | Linux | Development and play: every mode, the launcher, the in-game panel, the regression run before each runtime merge | Passes; 60 fps |
 | Desktop | Ryzen 3 2200G | Radeon Vega 8 (integrated) | 8 GB | Windows | Play on Vulkan and Direct3D 12, the launcher, the in-game panel; the Windows check of every runtime change | Passes; 60 fps in menus and on the field at 1080p without MSAA |
 | Desktop | Core i7-6700K | GeForce RTX 3060 | 16 GB | Linux | Build and the regression run | Passes: no faults, 42 play calls, no sound or commentary gaps |
-| Steam Deck (LCD) | Steam Deck APU | Steam Deck APU (integrated) | 16 GB | Linux | The Linux build copied over as-is, and the regression run | Passes: no faults, 43 play calls, no sound or commentary gaps |
+| Steam Deck (LCD) | Steam Deck APU | Steam Deck APU (integrated) | 16 GB | Linux | A full game in Gaming Mode (`v0.3.2`); the regression run on an earlier build | Passes: 60 fps, no errors; in the regression run no faults, 43 play calls, no sound or commentary gaps |
 
 The regression runs are headless. On the Steam Deck the game was also checked by hand in Gaming Mode
-(`v0.2.0`): the picture, the launcher, and two controllers at once. Its frame times on the field are not yet
-measured (#11). On the GeForce, the game on a screen, controllers and sound output are not yet checked.
+(`v0.2.0`): the picture, the launcher, and two controllers at once. Its
+frame times are under [Integrated graphics](#integrated-graphics). On the GeForce, the game on a screen, controllers and sound output are not yet checked.
 
 ## 4K
 
@@ -69,7 +69,7 @@ On a Radeon Vega 8, 2160 lines without MSAA take about 24 ms a frame, so 4K at 6
 
 ## Integrated graphics
 
-1920×1080 output on a Ryzen 3 PRO 2200G / Radeon Vega 8 with one 8 GB memory module (Vulkan, Windows, 4x texture
+**Radeon Vega 8.** 1920×1080 output on a Ryzen 3 PRO 2200G / Radeon Vega 8 with one 8 GB memory module (Vulkan, Windows, 4x texture
 filtering): headless, one run of 180 s on the field each (#11).
 
 | Render scale | MSAA | Seconds below 57 fps | GPU ms a frame, median / 95th percentile |
@@ -81,6 +81,11 @@ filtering): headless, one run of 180 s on the field each (#11).
 | 67 % | 2x | 0 | 11.1 / 12.3 |
 
 So the launcher recommends no MSAA on integrated graphics, and a render scale of about 1080 lines on taller displays.
+
+**Steam Deck (LCD).** A full game in Gaming Mode at the recommended settings (`v0.3.2`, Vulkan, 1280×800 full screen,
+100 %, 2x MSAA, 4x texture filtering), 2692 s in play: 1 second below 57 fps, in the first two minutes, with the graphics
+card nearly idle in it. GPU time was 3.3 ms a frame, 95th percentile 3.6. More MSAA would likely fit but isn't measured;
+the launcher offers the next step itself after such a game.
 
 ## Open
 

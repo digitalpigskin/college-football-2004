@@ -235,7 +235,7 @@ Rules MakeRules() {
     constexpr app::DisplayMode kBorderless = app::DisplayMode::Borderless;
     Rules r;
     r.rows = {Row(M::SteamDeck, 0, 0, app::DisplayMode::Fullscreen, 2, 4,
-                  "A starting guess for the Steam Deck: not yet measured there."),
+                  "Measured on a Steam Deck: a full game at a steady 60 with these."),
               // 11 GiB, not 12: a 12 GB card can report slightly less. Memory stands in for speed here.
               Row(M::Discrete, 11 * 1024, 0, kBorderless, 8, 16,
                   "Tested on a similar card at up to 4K: a steady 60 with these."),
