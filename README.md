@@ -27,7 +27,8 @@ straight to the game. Nothing is downloaded, and nothing is sent anywhere.
 **If Windows shows a blue "Windows protected your PC" window:** the program isn't signed. If you downloaded it from this page, choose **More info**, then **Run anyway**.
 
 **Updating:** unpack the new version into a new folder. To keep your saves and settings, copy `hdd/` and
-`settings.toml` over from the old one before the first start.
+`settings.toml` over from the old one before the first start, and `gamecontrollerdb.txt` if there is one (a controller
+you set up).
 
 ## Will it run on my PC?
 
@@ -62,7 +63,7 @@ The measurements are in [docs/status.md](docs/status.md#tested-hardware).
 
 - One or two frames can drop when the picture cuts between plays ([#3](https://github.com/digitalpigskin/college-football-2004/issues/3)).
 - Generic controllers on Windows, and controllers through Steam Input on a desktop PC, haven't been tested ([#12](https://github.com/digitalpigskin/college-football-2004/issues/12)).
-- On Windows, put the game in a folder whose full path has only plain English letters, such as `C:\Games\NCAA2004`. With accented letters in the path your settings aren't kept, and with others, such as Japanese, the game doesn't start. A Windows user name counts, so Downloads or the Desktop can be affected.
+- `v0.4.0` on Windows only: letters outside plain English in the game's folder path (your user name counts) lose your settings or stop the game from starting. Fixed in `v0.4.1`; with `v0.4.0`, use a folder such as `C:\Games\NCAA2004`.
 - Ultrawide displays show the game at 16:9 with black bars at the sides.
 - A save copied from a real console hasn't been tried yet. If you have one, please say how it went.
 
