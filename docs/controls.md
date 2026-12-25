@@ -21,7 +21,9 @@ Started from Steam with Steam Input on, pads come through Steam Input, and the l
 
 ## A pad that isn't recognised
 
-It is named in the log (`has no controller mapping`) with its GUID. Add a line for it, in SDL's `gamecontrollerdb.txt` format, to a `gamecontrollerdb.txt` file beside `settings.toml`, or map it in Steam Input.
+The launcher then shows **Set up controller** on its first screen. Choose it with the keyboard or mouse, and press each button when asked; skip the ones the pad doesn't have. It takes about a minute, and the pad then works in the launcher and the game. To do it again, go to Settings, Set up controller.
+
+The result is a line in `gamecontrollerdb.txt`, beside `settings.toml`, in SDL's format. A line from elsewhere for the same pad can be added there by hand. Mapping the pad in Steam Input works too.
 
 ## Quitting from a controller
 

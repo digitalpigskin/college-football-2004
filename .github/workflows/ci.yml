@@ -67,6 +67,8 @@ jobs:
           ./test_roster_san
       - name: Last game advice tests
         run: out/build/host-tools/test_last_game
+      - name: Controller setup tests
+        run: out/build/host-tools/test_pad_capture
       - name: Python tools parse
         run: python3 -m py_compile tools/*.py
 
@@ -91,6 +93,8 @@ jobs:
         run: out/build/windows-host-tools/test_roster.exe
       - name: Last game advice tests
         run: out/build/windows-host-tools/test_last_game.exe
+      - name: Controller setup tests
+        run: out/build/windows-host-tools/test_pad_capture.exe
       # The game itself needs default.xbe (generated code, the image hash) and cannot build here.
       - name: build.ps1 parses
         shell: pwsh
