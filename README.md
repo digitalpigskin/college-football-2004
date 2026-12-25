@@ -62,6 +62,7 @@ The measurements are in [docs/status.md](docs/status.md#tested-hardware).
 
 - One or two frames can drop when the picture cuts between plays ([#3](https://github.com/digitalpigskin/college-football-2004/issues/3)).
 - Generic controllers on Windows, and controllers through Steam Input on a desktop PC, haven't been tested ([#12](https://github.com/digitalpigskin/college-football-2004/issues/12)).
+- On Windows, put the game in a folder whose full path has only plain English letters, such as `C:\Games\NCAA2004`. With accented letters in the path your settings aren't kept, and with others, such as Japanese, the game doesn't start. A Windows user name counts, so Downloads or the Desktop can be affected.
 - Ultrawide displays show the game at 16:9 with black bars at the sides.
 - A save copied from a real console hasn't been tried yet. If you have one, please say how it went.
 
