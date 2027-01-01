@@ -34,7 +34,7 @@ jobs:
           sudo apt-get install -y clang lld cmake ninja-build
       - name: Cache the toolchain
         id: toolchain
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: toolchain-linux
           key: toolchain-linux-${{ env.LLVM_VERSION }}-ubuntu-24.04
@@ -82,7 +82,7 @@ jobs:
           tag=$(sed -n 's/^VULKAN_TAG="\(.*\)"/\1/p' scripts/dev-setup.sh)
           git clone -q --branch "$tag" --depth 1 https://github.com/KhronosGroup/Vulkan-Headers.git vulkan-headers
       - name: Restore the toolchain
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: toolchain-linux
           key: toolchain-linux-${{ env.LLVM_VERSION }}-ubuntu-24.04
@@ -124,7 +124,7 @@ jobs:
       # Vulkan: the loader's import library, and DXC (its headers, and dxcompiler.dll, which ships beside the exe)
       - name: Cache the Vulkan SDK
         id: vulkan
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: C:\VulkanSDK
           key: vulkan-sdk-${{ env.VULKAN_SDK_VERSION }}-windows
@@ -143,7 +143,7 @@ jobs:
       # the player's compiler: LLVM's own clang.exe and lld-link.exe, which need only Windows' own DLLs
       - name: Cache the toolchain
         id: toolchain
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: toolchain-windows
           key: toolchain-windows-${{ env.LLVM_VERSION }}
